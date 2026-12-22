@@ -6,7 +6,7 @@ window.SERVICE_EXAMS = [
   "blurb": "The fundamentals interviewers check before trusting you with production systems: transformers and attention, tokens and decoding, embeddings, adapting models (prompting, RAG, fine-tuning, LoRA), and the classic ML metrics you still get asked about.",
   "count": 14,
   "sections": 5,
-  "file": "data/exams/found.js?v=b7a88ff2e3"
+  "file": "data/exams/found.js?v=bb30a55d98"
  },
  {
   "id": "agents",
@@ -15,7 +15,7 @@ window.SERVICE_EXAMS = [
   "blurb": "Building agents that complete real workflows: tool and function calling, structured outputs, state and orchestration with LangGraph, workflows vs agents and multi-agent design, the Model Context Protocol, and prompt and context engineering.",
   "count": 16,
   "sections": 6,
-  "file": "data/exams/agents.js?v=844b0761e0"
+  "file": "data/exams/agents.js?v=2d65394f98"
  },
  {
   "id": "rag",
@@ -24,7 +24,7 @@ window.SERVICE_EXAMS = [
   "blurb": "Production-grade retrieval: ingestion and chunking, vector indexes (HNSW and pgvector), hybrid search and rank fusion, reranking and query rewriting, permission-aware retrieval with citations, retrieval metrics, and Arabic and multilingual search.",
   "count": 15,
   "sections": 7,
-  "file": "data/exams/rag.js?v=1b61fced1e"
+  "file": "data/exams/rag.js?v=322f04defc"
  },
  {
   "id": "evals",
@@ -33,7 +33,7 @@ window.SERVICE_EXAMS = [
   "blurb": "Proving AI systems work and keeping them working: evaluation sets and CI gates, hallucination and LLM-as-judge, evaluating agents and tool use, tracing and failure analysis, reliability patterns (timeouts, retries, idempotency, fallbacks), and latency and cost.",
   "count": 14,
   "sections": 6,
-  "file": "data/exams/evals.js?v=52b8ece13b"
+  "file": "data/exams/evals.js?v=2187393cdd"
  },
  {
   "id": "sec",
@@ -42,7 +42,7 @@ window.SERVICE_EXAMS = [
   "blurb": "Governed AI for regulated clients: direct and indirect prompt injection, the OWASP Top 10 for LLM applications, identity and least privilege for agents, human approval, audit trails, rollback and policy enforcement, and PII, DLP and data residency.",
   "count": 11,
   "sections": 5,
-  "file": "data/exams/sec.js?v=38c08ef557"
+  "file": "data/exams/sec.js?v=49e45399d5"
  },
  {
   "id": "prod",
@@ -51,7 +51,7 @@ window.SERVICE_EXAMS = [
   "blurb": "The software engineering behind deployable AI: FastAPI and async Python, queues and background workers, PostgreSQL data modeling and multi-tenancy, Docker and Kubernetes, testing and CI/CD for LLM systems, and serving open-weight models with vLLM and quantization.",
   "count": 13,
   "sections": 6,
-  "file": "data/exams/prod.js?v=6a374563ae"
+  "file": "data/exams/prod.js?v=78be2e9e46"
  },
  {
   "id": "design",
@@ -60,7 +60,7 @@ window.SERVICE_EXAMS = [
   "blurb": "Whiteboard-style cases like the ones a consultancy's AI division gets: an IT-support agent on device telemetry and ITSM, a permission-aware Arabic policy assistant for a bank, a real-time voice agent, Arabic/English document extraction, and a reusable platform for many client projects. Mostly open questions with model answers.",
   "count": 10,
   "sections": 5,
-  "file": "data/exams/design.js?v=6073f20687"
+  "file": "data/exams/design.js?v=9143e9d593"
  },
  {
   "id": "lead",
@@ -69,6 +69,6 @@ window.SERVICE_EXAMS = [
   "blurb": "The technical side of leading an AI team: reviewing a junior's agent code, turning vague client requests into measurable outcomes, making and recording architecture decisions, and delegating while staying accountable for quality.",
   "count": 7,
   "sections": 3,
-  "file": "data/exams/lead.js?v=21bddaaa8f"
+  "file": "data/exams/lead.js?v=648d94ef1b"
  }
 ];

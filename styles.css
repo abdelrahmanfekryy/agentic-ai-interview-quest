@@ -391,3 +391,13 @@ details.examples table, details.scenario table { font-size: 13px; }
 .math-block { overflow-x: auto; overflow-y: hidden; margin: 10px 0; padding: 4px 0; }
 .math-block .katex-display { margin: 0; }
 .md .katex { font-size: 1.08em; }
+.nb-path { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 4px; font-weight: 700; }
+.nb-path span { padding: 3px 12px; border-radius: 999px; background: var(--card2); border: 1px solid var(--line); }
+.nb-path i { color: var(--muted); font-style: normal; }
+.nb-toc { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; margin-top: 12px; }
+.nb-toc-item { display: block; padding: 8px 12px; border-radius: 10px; background: var(--card2); border: 1px solid var(--line); color: var(--text); text-decoration: none; }
+.nb-toc-item:hover { border-color: var(--accent); }
+.nb-toc-item b { color: var(--accent); margin-right: 4px; }
+.nb-sec.lv0 { --dc: #9aa7b8; } .nb-sec.lv1 { --dc: var(--d2); } .nb-sec.lv2 { --dc: var(--d1); } .nb-sec.lv3 { --dc: var(--d3); } .nb-sec.lv4 { --dc: var(--gold); }
+.nb-sec .md h4:first-child { margin-top: 4px; }
+.nb-practice { flex-wrap: wrap; gap: 8px; }

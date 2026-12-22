@@ -1,0 +1,112 @@
+"""Study notebooks: zero-to-hero chapters, independent of the exam's section order.
+
+Each notebook file (src/notebooks/<exam id>.py) defines
+
+    NOTEBOOK = {"intro": md, "chapters": [
+        {"id": "1", "level": 0, "title": "...", "practice": ["2"], "terms": {"Token": "…"}, "md": "…"},
+        ...]}
+
+level: 0 Zero · 1 Basics · 2 Builder · 3 Pro · 4 Hero.
+practice: exam section ids this chapter prepares you for (every section needs at least one chapter).
+terms: the new words this chapter introduces, shown in a "New words" box at the top of the chapter.
+
+The no-forward-reference check: every term that any notebook defines is jargon. If a notebook uses a
+jargon word (or its plural or hyphenated form) in a chapter, that same notebook must define it in that
+chapter or an earlier one. So each notebook is self-contained and never uses a word before explaining it.
+"""
+import html
+import re
+
+LEVELS = [("🥚", "Zero"), ("🐣", "Basics"), ("🛠️", "Builder"), ("🚀", "Pro"), ("🦸", "Hero")]
+
+# Extra spellings that count as the same term (the plural/-es form and hyphen/space variants are automatic).
+ALIASES = {
+    "KV cache": [r"KV-cache"],
+    "LLM": [r"LLMs"],
+    "embedding": [r"embed", r"embedded", r"embeds", r"embedding model"],
+    "tokenizer": [r"tokenizers"],
+    "softmax": [r"soft-max"],
+    "idempotent": [r"idempotency"],
+    "on-behalf-of": [r"OBO"],
+    "RBAC": [r"role-based access control"],
+    "PII": [r"personal data"],
+    "TTFT": [r"time to first token"],
+    "API": [r"APIs"],
+    "JSON": [r"JSON"],
+    "ACL": [r"ACLs"],
+}
+
+
+def _pattern(term):
+    t = term.strip()
+    core = r"[\s\-]+".join(re.escape(w) for w in re.split(r"[\s\-]+", t))
+    acronymish = any(c.isupper() for c in t[1:]) or t.isupper()
+    flags = 0 if acronymish else re.IGNORECASE
+    alts = [core + r"(?:s|es)?"] + ALIASES.get(t, [])
+    return re.compile(r"(?<![\w\-@])(?:" + "|".join(alts) + r")(?![\w\-]|\.\w)", flags)  # not file names like requirements.txt
+
+
+def visible_text(md):
+    """What the reader sees: markdown and SVG text, without tags or attributes."""
+    s = re.sub(r"<(svg|figure)[^>]*>", " ", md)
+    s = re.sub(r"<[^>]+>", " ", s)
+    return html.unescape(s)
+
+
+def terms_box(terms):
+    rows = "\n".join(f"| **{t}** | {d} |" for t, d in terms.items())
+    return f"#### 🆕 New words in this chapter\n| Word | What it means |\n|---|---|\n{rows}\n\n"
+
+
+def check_all(notebooks):
+    """notebooks: {exam_id: NOTEBOOK}. Raises SystemExit listing every forward reference."""
+    jargon = {}
+    for nb in notebooks.values():
+        for ch in nb["chapters"]:
+            for t in ch.get("terms", {}):
+                jargon.setdefault(t, _pattern(t))
+    problems = []
+    for exam_id, nb in notebooks.items():
+        defined_at = {}
+        for i, ch in enumerate(nb["chapters"]):
+            for t in ch.get("terms", {}):
+                if t in defined_at:
+                    problems.append(f"{exam_id}: '{t}' defined twice (chapters {defined_at[t] + 1} and {i + 1})")
+                defined_at.setdefault(t, i)
+        texts = [visible_text(nb["intro"])] + [visible_text(ch["title"] + "\n" + terms_box(ch.get("terms", {})) + ch["md"]) for ch in nb["chapters"]]
+        for t, pat in jargon.items():
+            # a word inside a longer term this notebook defines ("routing" in "model routing") doesn't count on its own
+            longer = [jargon[T] for T in defined_at if T != t and t.lower() in T.lower()]
+            for i, text in enumerate(texts):
+                for L in longer:
+                    text = L.sub(" ", text)
+                m = pat.search(text)
+                if not m:
+                    continue
+                chap = i - 1  # -1 = intro
+                where = "the intro" if chap < 0 else f"chapter {chap + 1}"
+                if t not in defined_at:
+                    problems.append(f"{exam_id}: {where} uses '{m.group(0)}' ({t}) but this notebook never defines it")
+                elif defined_at[t] > chap:
+                    problems.append(f"{exam_id}: {where} uses '{m.group(0)}' before chapter {defined_at[t] + 1} defines '{t}'")
+                break
+    if problems:
+        raise SystemExit("Notebook forward references:\n  " + "\n  ".join(problems))
+    return len(jargon)
+
+
+def render(nb, sec_ids):
+    covered = {s for ch in nb["chapters"] for s in ch.get("practice", [])}
+    missing = [s for s in sec_ids if s not in covered]
+    unknown = sorted(covered - set(sec_ids))
+    if missing or unknown:
+        raise SystemExit(f"notebook practice mapping: sections without a chapter {missing}, unknown sections {unknown}")
+    chapters = []
+    for ch in nb["chapters"]:
+        icon, name = LEVELS[ch["level"]]
+        chapters.append({
+            "id": ch["id"], "title": ch["title"], "level": ch["level"], "levelName": f"{icon} {name}",
+            "practice": ch.get("practice", []),
+            "md": (terms_box(ch["terms"]) if ch.get("terms") else "") + ch["md"].strip(),
+        })
+    return {"intro": nb["intro"].strip(), "chapters": chapters}

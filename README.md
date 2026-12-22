@@ -18,16 +18,25 @@ side of the job, with explanations under every answer.
 | 🏗️ System design case studies | IT-support agent · Arabic bank policy assistant (on-prem) · Real-time voice agent · Document extraction · Reusable platform |
 | 🧭 Technical leadership & code review | Reviewing agent code · Vague request → measurable outcome · Decisions & delegation |
 
-## 📓 Study notebooks
+## 📓 Study notebooks: from zero to hero
 
-Every exam has a notebook to read first, with one chapter per section. Each chapter has:
+Every exam has a notebook to read first. Notebooks are **courses, not question lists**: chapters follow the
+order you need to learn things (🥚 Zero → 🐣 Basics → 🛠️ Builder → 🚀 Pro → 🦸 Hero), and each notebook starts from
+scratch on its own, without relying on another notebook.
 
+Each chapter has:
+
+- 🆕 a **New words** box defining every term it introduces
 - a 🪨 **caveman version**: the idea in plain words, with an everyday analogy
-- **SVG diagrams**: flows, attention grids, timelines, funnels, charts
-- **comparison tables** and **worked numbers** (costs, memory, latency, metrics by hand)
-- a 🧠 **Remember** list, and a button to practice just that section
+- **SVG diagrams**, **comparison tables** and **worked numbers** (formulas in LaTeX)
+- a 🧠 **Remember** list, and buttons to practice the exam sections it prepares you for
 
-Open it from the exam card ("Read the study notebook first"), or press **📓 Notes** during an exam to jump to the current section's chapter.
+**No word is used before it's explained.** The build enforces this: every term any notebook defines is
+treated as jargon, and if a notebook uses it (including plurals and hyphenated forms) before the chapter that
+defines it, or never defines it, the build fails with the exact place.
+
+Open a notebook from the exam card ("Read the study notebook first"), or press **📓 Notes** during an exam
+to jump to the chapter that teaches the current section.
 
 Question types: single and multiple choice, Yes/No statements, matching (drag and drop), and **open
 interview questions**: answer out loud, reveal the model answer, then grade yourself.
@@ -41,7 +50,7 @@ interview questions**: answer out loud, reveal the model answer, then grade your
 
 Questions live in `src/exams/*.py` (helpers in `src/qlib.py`), and their examples in `src/examples/<exam id>.py`,
 keyed by a unique piece of the question's text. The build fails if a question has no example.
-Notebooks live in `src/notebooks/<exam id>.py` (one markdown chapter per section; diagrams come from `src/svg.py`). Rebuild the site data with:
+Notebooks live in `src/notebooks/<exam id>.py` as ordered chapters with `terms` and `practice` lists (see `tools/notebooks.py`); diagrams come from `src/svg.py`. Rebuild the site data with:
 
 ```bash
 python3 tools/build.py

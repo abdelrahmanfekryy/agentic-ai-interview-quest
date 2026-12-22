@@ -12,6 +12,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 OUT = ROOT / "data" / "exams"
 sys.path.insert(0, str(SRC))
+sys.path.insert(0, str(ROOT / "tools"))
 
 FORMAT = {"hotspot": "YES / NO", "dragdrop": "MATCH", "self": "OPEN QUESTION"}
 
@@ -61,8 +62,12 @@ def attach_examples(exam_id, qs):
 
 
 def build():
+    import notebooks as nbtools
     OUT.mkdir(parents=True, exist_ok=True)
     index, total = [], 0
+    nbs = {path.stem: load(path).NOTEBOOK for path in sorted((SRC / "notebooks").glob("*.py"))}
+    n_terms = nbtools.check_all(nbs)
+    print(f"notebooks: {len(nbs)}, {sum(len(n['chapters']) for n in nbs.values())} chapters, {n_terms} terms, no forward references")
     for path in sorted((SRC / "exams").glob("e*.py")):
         mod = load(path)
         ex, qs = mod.EXAM, mod.QUESTIONS
@@ -91,16 +96,7 @@ def build():
         empty = [s for s in sec_ids if s not in counters]
         if empty:
             raise SystemExit(f"{ex['id']}: sections without questions: {empty}")
-        nb_path = SRC / "notebooks" / f"{ex['id']}.py"
-        notebook = None
-        if nb_path.exists():
-            notebook = load(nb_path).NOTEBOOK
-            missing = [s for s in sec_ids if not notebook["sections"].get(s)]
-            extra = [s for s in notebook["sections"] if s not in sec_ids]
-            if missing or extra:
-                raise SystemExit(f"{ex['id']} notebook: missing sections {missing}, unknown sections {extra}")
-            notebook = {"intro": notebook["intro"].strip(),
-                        "sections": {k: v.strip() for k, v in notebook["sections"].items()}}
+        notebook = nbtools.render(nbs[ex["id"]], sec_ids) if ex["id"] in nbs else None
         bank = {
             "name": ex["name"], "icon": ex["icon"], "blurb": ex["blurb"], "order": len(index),
             "notebook": notebook,

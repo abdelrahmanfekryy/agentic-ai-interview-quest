@@ -935,21 +935,24 @@
     const bank = BANKS[id], nb = bank && bank.notebook;
     if (!nb) return renderHome();
     const inExam = session && !session.finished && session.mode === "svc" && session.exam === id;
+    const secs = Object.fromEntries(bank.sections.map((s) => [s.id, s]));
     const per = (sid) => bank.questions.filter((q) => q.section === sid).length;
+    const levels = [...new Set(nb.chapters.map((c) => c.levelName))];
     app.innerHTML = `
       <div class="card nb-head">
-        <div class="row"><h2>📓 ${esc(bank.name)}: study notebook</h2><span class="spacer"></span>
+        <div class="row"><h2>📓 ${esc(bank.name)}: from zero to hero</h2><span class="spacer"></span>
           ${inExam ? `<button class="btn primary" data-act="nb-back">↩ Back to question ${session.idx + 1}</button>` : `<button class="btn ghost" data-act="home">← Home</button>`}</div>
         <div class="md">${md(nb.intro)}</div>
-        <div class="chips nb-toc">${bank.sections.map((s) => `<a class="chip" href="#nb-${esc(s.id)}">${esc(s.id)}. ${esc(s.name)}</a>`).join("")}</div>
+        <div class="nb-path">${levels.map((l) => `<span>${esc(l)}</span>`).join("<i>→</i>")}</div>
+        <div class="nb-toc">${nb.chapters.map((c) => `<a class="nb-toc-item" href="#nb-ch-${esc(c.id)}"><b>${esc(c.id)}</b> ${esc(c.title)} <span class="muted small">${esc(c.levelName)}</span></a>`).join("")}</div>
       </div>
-      ${bank.sections.map((s, i) => `
-      <section class="card nb-sec d${(i % 3) + 1}" id="nb-${esc(s.id)}">
-        <div class="nb-sec-tag">Section ${esc(s.id)} of ${bank.sections.length}</div>
-        <h2>${esc(s.name)}</h2>
-        <div class="md">${md(nb.sections[s.id] || "")}</div>
-        <div class="actions"><span class="spacer"></span>
-          <button class="btn primary" data-act="nb-practice" data-sec="${esc(s.id)}">Practice section ${esc(s.id)} (${per(s.id)} question${per(s.id) === 1 ? "" : "s"}) ▶</button></div>
+      ${nb.chapters.map((c) => `
+      <section class="card nb-sec lv${c.level}" id="nb-ch-${esc(c.id)}">
+        <div class="nb-sec-tag">Chapter ${esc(c.id)} of ${nb.chapters.length} · ${esc(c.levelName)}</div>
+        <h2>${esc(c.title)}</h2>
+        <div class="md">${md(c.md)}</div>
+        ${c.practice.length ? `<div class="actions nb-practice"><span class="muted small">Practice what you just learned:</span><span class="spacer"></span>
+          ${c.practice.map((sid) => `<button class="btn primary" data-act="nb-practice" data-sec="${esc(sid)}">${esc(sid)}. ${esc(secs[sid]?.name || sid)} (${per(sid)} question${per(sid) === 1 ? "" : "s"}) ▶</button>`).join("")}</div>` : ""}
       </section>`).join("")}
       <div class="actions">
         ${inExam ? `<button class="btn" data-act="nb-back">↩ Back to the exam</button>` : `<button class="btn" data-act="home">🏠 Home</button>`}
@@ -957,7 +960,8 @@
         <button class="btn primary big" data-act="nb-start">Start the full ${esc(bank.name)} exam ▶</button>
       </div>`;
     nbExam = id;
-    if (secId) document.getElementById("nb-" + secId)?.scrollIntoView();
+    const target = secId && nb.chapters.find((c) => c.practice.includes(secId));
+    if (target) document.getElementById("nb-ch-" + target.id)?.scrollIntoView();
     else window.scrollTo(0, 0);
   }
   let nbExam = null;
