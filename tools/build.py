@@ -42,12 +42,31 @@ def check(q, exam_id):
         raise SystemExit(f"missing explanation: {where}")
 
 
+def attach_examples(exam_id, qs):
+    """src/examples/<exam id>.py maps a unique piece of each question's stem to a worked example."""
+    path = SRC / "examples" / f"{exam_id}.py"
+    if not path.exists():
+        raise SystemExit(f"{exam_id}: missing {path.relative_to(ROOT)}")
+    examples = load(path).EXAMPLES
+    used = set()
+    for q in qs:
+        keys = [k for k in examples if k in q["stem"]]
+        if len(keys) != 1:
+            raise SystemExit(f"{exam_id}: {len(keys)} examples match {q['stem'][:70]!r}")
+        q["examples"] = examples[keys[0]].strip()
+        used.add(keys[0])
+    unused = set(examples) - used
+    if unused:
+        raise SystemExit(f"{exam_id}: examples that match no question: {sorted(unused)}")
+
+
 def build():
     OUT.mkdir(parents=True, exist_ok=True)
     index, total = [], 0
     for path in sorted((SRC / "exams").glob("e*.py")):
         mod = load(path)
         ex, qs = mod.EXAM, mod.QUESTIONS
+        attach_examples(ex["id"], qs)
         sec_ids = [s for s, _ in ex["sections"]]
         sec_name = dict(ex["sections"])
         counters, questions = {}, []

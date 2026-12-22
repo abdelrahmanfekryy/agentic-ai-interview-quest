@@ -117,7 +117,7 @@
   const app = $("#app");
   const md = (s) => (s ? marked.parse(s) : "");
   // Examples of the options a question explains only in its answer, each with the result it gave.
-  const examplesHTML = (q) => (q.examples ? `<details class="examples" open><summary>🧪 The other options, by example (real results)</summary><div class="md">${md(q.examples)}</div></details>` : "");
+  const examplesHTML = (q) => (q.examples ? `<details class="examples" open><summary>💡 Example</summary><div class="md">${md(q.examples)}</div></details>` : "");
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const dom = (id) => DOMAINS.find((d) => d.id === id);
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };

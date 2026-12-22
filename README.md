@@ -21,13 +21,15 @@ side of the job, with explanations under every answer.
 Question types: single and multiple choice, Yes/No statements, matching (drag and drop), and **open
 interview questions**: answer out loud, reveal the model answer, then grade yourself.
 
+- Every answer has a **💡 Example** panel: worked numbers, code, a sample query or a real-world scenario
 - No timer; your place is saved if you leave
 - Section filters, a "mistakes only" mode, and a score out of 1000 per section
 - XP, levels, combos and badges. Progress stays in your browser.
 
 ## Editing questions
 
-Questions live in `src/exams/*.py` (helpers in `src/qlib.py`). Rebuild the site data with:
+Questions live in `src/exams/*.py` (helpers in `src/qlib.py`), and their examples in `src/examples/<exam id>.py`,
+keyed by a unique piece of the question's text. The build fails if a question has no example. Rebuild the site data with:
 
 ```bash
 python3 tools/build.py
