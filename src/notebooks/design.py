@@ -1,6 +1,6 @@
 from svg import flow, bars, grid, versus, funnel, stack, hub, gantt, curves
 
-HOW = """
+HOW = r"""
 **How to answer any design question (5 minutes):** 1) restate the goal and constraints, 2) draw the flow, 3) name the tools and their permissions, 4) safety controls, 5) how you measure success, 6) how you roll it out.
 """
 
@@ -10,7 +10,7 @@ S1 = HOW + """
 
 #### The architecture
 """ + hub("Orchestrator\n(LangGraph + policy)", ["Teams bot\n(user + identity)", "Telemetry\n(read-only)", "KB search\n(hybrid + citations)", "Remote actions\n(allow-listed)", "ITSM tickets\n(create / update)", "Audit log\n+ traces"],
-          "Every tool runs with the user's identity; every action passes the policy check first", kinds=[7, 1, 2, 4, 6, 3], h=340) + """
+          "Every tool runs with the user's identity; every action passes the policy check first", kinds=[7, 1, 2, 4, 6, 3], h=340) + r"""
 #### Compare: key decisions and why
 | Decision | Choice | Why |
 |---|---|---|
@@ -20,8 +20,10 @@ S1 = HOW + """
 | How does it start? | Shadow mode, top 3 categories | Measure before it acts |
 
 #### Numbers: the business case
-- 13,000 L1 tickets a month; the top 3 categories are 22% = **2,860 tickets**
-- If 45% are auto-resolved → **1,287 tickets** × 22 min saved = **≈ 470 hours a month** (about 3 full-time people)
+$$13{,}000\times0.22=2{,}860\ \text{tickets}\qquad2{,}860\times0.45\times22\ \text{min}\approx28{,}300\ \text{min}\approx470\ \text{h/month}$$
+
+That's about 3 full-time people.
+
 - AI cost at ~$0.05 per conversation × 2,860 ≈ **$143 a month**, plus hosting and engineering
 - Gate: **unsafe actions = 0**, and repeat contacts not higher than before
 
@@ -37,7 +39,7 @@ S2 = HOW + """
 
 #### The query path
 """ + flow(["Employee asks\n(Arabic dialect)", "SSO → AD groups", "Normalize +\nrewrite query", "Hybrid search\nfiltered by ACL", "Rerank → top 5", "Self-hosted LLM\n(vLLM) answers\nwith citations"],
-           "Everything in the bank's data center: embeddings, indexes, the LLM, logs", kinds=[7, 4, 1, 2, 3, 6]) + """
+           "Everything in the bank's data center: embeddings, indexes, the LLM, logs", kinds=[7, 4, 1, 2, 3, 6]) + r"""
 #### Compare: the on-prem stack
 | Layer | Option | Note |
 |---|---|---|
@@ -50,7 +52,7 @@ S2 = HOW + """
 
 #### Numbers: sizing the GPUs
 - Load test: one GPU serves **40 concurrent conversations** within the target (p95 first token < 1.5 s)
-- Peak: **150** concurrent conversations → 150 ÷ 40 = 3.75 → **4 GPUs**, plus **1 spare** for failover = **5**
+- Peak: **150** concurrent conversations → \(\lceil150/40\rceil+1_{\text{spare}}=4+1=5\) GPUs
 - If the evaluation shows a smaller model is good enough (say 32B instead of 70B), it may fit **twice** the conversations per GPU → re-run the test
 
 #### 🧠 Remember
@@ -66,7 +68,7 @@ S3 = HOW + """
 #### The latency budget
 """ + gantt([("Naive · wait for silence", 0, 1000, 5), ("Naive · speech-to-text", 1000, 600, 5), ("Naive · LLM full reply", 1600, 1500, 5), ("Naive · TTS full reply", 3100, 800, 5),
              ("Streaming · turn detection", 0, 400, 6), ("Streaming · STT final words", 400, 150, 6), ("Streaming · LLM first sentence", 550, 350, 6), ("Streaming · TTS first audio", 900, 150, 6)], 4000,
-            "Naive: the caller hears something after ≈ 3.9 s. Streaming end to end: ≈ 1.05 s", marks=[(1050, "first audio")]) + """
+            "Naive: the caller hears something after ≈ 3.9 s. Streaming end to end: ≈ 1.05 s", marks=[(1050, "first audio")]) + r"""
 #### Compare: voice-specific problems
 | Problem | Fix |
 |---|---|
@@ -92,9 +94,9 @@ S4 = HOW + """
 
 #### The pipeline
 """ + flow(["Scan intake", "Classify type\n(cheque, contract,\nID, form)", "OCR / vision model\n(Arabic + English)", "Extract fields\n(typed schema)", "Validate +\nconfidence", "Auto → DB\nor → review queue"],
-           "Every field carries a confidence and passes rule checks before it reaches the database", kinds=[7, 1, 3, 2, 4, 6]) + """
+           "Every field carries a confidence and passes rule checks before it reaches the database", kinds=[7, 1, 3, 2, 4, 6]) + r"""
 """ + funnel([("2,000 documents a day", 7), ("Auto-approved: 1,882 (94.1%)", 6), ("Human review: 118 (5.9%)", 4), ("Wrong values found in audit: 0 of 2,000 sampled", 2)],
-             "Straight-through processing with a review safety net") + """
+             "Straight-through processing with a review safety net") + r"""
 #### Compare: validation rules per field
 | Field | Rule |
 |---|---|
@@ -105,8 +107,8 @@ S4 = HOW + """
 | Names | Match the customer record (fuzzy match for Arabic spellings) |
 
 #### Numbers: the time saved
-- Manual entry: 2,000 documents × 3 min = **100 hours a day**
-- With the pipeline: 118 reviews × 20 s ≈ **40 minutes a day**, plus spot audits
+$$\text{manual: }2{,}000\times3\ \text{min}=100\ \text{h/day}\qquad\text{pipeline: }118\times20\ \text{s}\approx40\ \text{min/day (plus spot audits)}$$
+
 - What finance cares about is the **error rate in the database**, not the model's raw accuracy
 
 #### 🧠 Remember
@@ -115,7 +117,7 @@ S4 = HOW + """
 - Human corrections become new training and evaluation data.
 """
 
-S5 = """
+S5 = r"""
 **How to answer:** what's shared, what's per client, what standards make juniors safe, and how you'd measure that the platform helps.
 
 #### 🪨 Caveman version
@@ -125,7 +127,7 @@ S5 = """
 """ + stack([("Client project: its tools, prompts, evaluation sets, configuration", 6), ("Shared components: MCP connectors (ITSM, DEX, CRM, SharePoint), RAG module with Arabic", 2),
              ("Agent template: FastAPI + LangGraph + policy hooks + tool template", 1), ("Platform services: auth/RBAC, model gateway, tracing, PII masking, retries", 3),
              ("Delivery: Docker images, Helm/Compose, CI with eval gates, cloud + on-prem", 7)],
-            "Each client project starts with the bottom four layers already built and tested", title="A reusable stack for the AI division") + """
+            "Each client project starts with the bottom four layers already built and tested", title="A reusable stack for the AI division") + r"""
 #### Compare: shared vs per client
 | Shared (built once) | Per client |
 |---|---|
@@ -137,8 +139,8 @@ S5 = """
 
 #### Numbers: why it pays off
 """ + bars([("Project 1 without a platform", 12, 5, "12 weeks"), ("Project 1 while building the platform", 14, 4, "14 weeks"), ("Projects 2–10 with the platform", 5, 6, "~5 weeks each")],
-           "Illustrative: the first project costs a bit more; every later one starts 60–70% done", maxv=14) + """
-Over 8 more projects that's roughly 8 × 7 = **56 weeks** of engineering saved, and every project inherits the same security and evaluation by default.
+           "Illustrative: the first project costs a bit more; every later one starts 60–70% done", maxv=14) + r"""
+Over 8 more projects that's roughly \(8\times(12-5)=56\) weeks of engineering saved, and every project inherits the same security and evaluation by default.
 
 #### 🧠 Remember
 - Build the boring, risky parts once: auth, policy, tracing, evaluation, deployment.

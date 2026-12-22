@@ -49,3 +49,6 @@ python3 tools/build.py
 
 The app engine (`app.js`, `styles.css`) is adapted from [DP-800 Exam Quest](https://github.com/abdelrahmanfekryy/dp800-exam-quest).
 Model answers show one strong way to answer; check claims against the linked papers and docs.
+
+**Math:** formulas use LaTeX, rendered with [KaTeX](https://katex.org) (vendored in `vendor/katex/`, MIT license).
+Write `$$…$$` for a display formula and `\(…\)` inline. A single `$` is left alone, so prices like $0.04 are safe.

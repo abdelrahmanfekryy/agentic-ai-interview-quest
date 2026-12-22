@@ -115,7 +115,23 @@
   // ------------------------------------------------------------------ helpers
   const $ = (sel, el = document) => el.querySelector(sel);
   const app = $("#app");
-  const md = (s) => (s ? marked.parse(s) : "");
+  // Markdown with LaTeX math: $$…$$ for display, \(…\) inline. Single $ is left alone (prices like $0.04).
+  // Math is lifted out before markdown runs (so _ and * inside formulas survive), rendered by KaTeX, then put back.
+  const MATH = /(```[\s\S]*?```|`[^`\n]*`)|\$\$([\s\S]+?)\$\$|\\\(([\s\S]+?)\\\)/g;
+  const md = (s) => {
+    if (!s) return "";
+    const out = [];
+    const src = s.replace(MATH, (m, code, disp, inl) => {
+      if (code) return code;
+      const tex = disp ?? inl;
+      let html;
+      try { html = window.katex ? katex.renderToString(tex, { displayMode: disp != null, throwOnError: false }) : esc(m); }
+      catch { html = esc(m); }
+      out.push(disp != null ? `<div class="math-block">${html}</div>` : html);
+      return `@@MATH${out.length - 1}@@`;
+    });
+    return marked.parse(src).replace(/<p>@@MATH(\d+)@@<\/p>|@@MATH(\d+)@@/g, (m, a, b) => out[+(a ?? b)]);
+  };
   // Examples of the options a question explains only in its answer, each with the result it gave.
   const examplesHTML = (q) => (q.examples ? `<details class="examples" open><summary>💡 Example</summary><div class="md">${md(q.examples)}</div></details>` : "");
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));

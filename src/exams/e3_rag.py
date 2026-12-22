@@ -137,10 +137,10 @@ And the query shape must be `ORDER BY embedding <op> $1 LIMIT k`. Check with `EX
          "Add the raw scores together.",
          "Keep only documents that appear in both lists.",
          "Multiply the two scores."],
-        """
-**RRF** uses only each document's **rank** in each list, so different score scales don't matter. A document ranked high in either list rises; one ranked high in both rises most. With k = 60:
+        r"""
+**RRF** uses only each document's **rank** in each list, so different score scales don't matter. A document ranked high in either list rises; one ranked high in both rises most. With \(k=60\):
 
-`rrf(d) = 1/(60 + rank_bm25(d)) + 1/(60 + rank_vector(d))`
+$$\operatorname{rrf}(d)=\frac{1}{60+\operatorname{rank}_{\text{bm25}}(d)}+\frac{1}{60+\operatorname{rank}_{\text{vector}}(d)}$$
 
 It's simple and robust, and many engines support it natively (Elasticsearch, OpenSearch, Azure AI Search, Qdrant). A weighted sum of normalized scores can do better once you've tuned it, but RRF is the strong default.
 

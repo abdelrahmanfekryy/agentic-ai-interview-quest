@@ -108,9 +108,9 @@ RRF with k = 60:
 
 | Doc | BM25 rank | Vector rank | RRF score |
 |---|---|---|---|
-| C | 2 | 2 | 1/62 + 1/62 = **0.0323** |
-| A | 1 | 5 | 1/61 + 1/65 = **0.0318** |
-| B | – | 3 | 1/63 = 0.0159 |
+| C | 2 | 2 | \(\dfrac{1}{62}+\dfrac{1}{62}=\mathbf{0.0323}\) |
+| A | 1 | 5 | \(\dfrac{1}{61}+\dfrac{1}{65}=\mathbf{0.0318}\) |
+| B | – | 3 | \(\dfrac{1}{63}=0.0159\) |
 
 Final order: **C, A, B**. C is solid in both lists, so it beats A, which is top in only one. Raw scores (35 vs 0.9) never enter the calculation.
 
@@ -198,10 +198,10 @@ A query whose relevant chunks are **{d2, d7}**. The system returns **[d5, d2, d9
 
 | Metric | Calculation | Value |
 |---|---|---|
-| Recall@3 | relevant in top 3 (d2) / 2 relevant | **0.5** |
-| Recall@5 | d2 and d7 / 2 | **1.0** |
-| Precision@3 | 1 relevant / 3 returned | **0.33** |
-| MRR | first relevant at rank 2 → 1/2 | **0.5** |
+| Recall@3 | \(\dfrac{\lvert\{d_2\}\rvert}{\lvert\{d_2,d_7\}\rvert}=\dfrac{1}{2}\) | **0.5** |
+| Recall@5 | \(\dfrac{\lvert\{d_2,d_7\}\rvert}{\lvert\{d_2,d_7\}\rvert}=\dfrac{2}{2}\) | **1.0** |
+| Precision@3 | \(\dfrac{1\ \text{relevant}}{3\ \text{returned}}\) | **0.33** |
+| MRR | \(\dfrac{1}{\text{rank of first hit}}=\dfrac{1}{2}\) | **0.5** |
 
 So the facts are retrieved (recall@5 = 1.0) but ranked low; if only the top 3 go into the prompt, d7 is lost. That points to adding a reranker rather than changing the embedding model.
 """,

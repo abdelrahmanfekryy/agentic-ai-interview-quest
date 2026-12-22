@@ -206,10 +206,10 @@ These are the levers for self-hosting:
          "About 70 GB in FP16 and 7 GB in 4-bit.",
          "About 280 GB in FP16 and 140 GB in 4-bit.",
          "The same in both, because quantization only speeds up compute."],
-        """
-**Rule of thumb:** parameters × bytes per parameter.
-- FP16/BF16: 70B × 2 bytes ≈ **140 GB** → at least two 80 GB GPUs.
-- 4-bit: 70B × 0.5 bytes ≈ **35 GB**, plus scales and other overhead → fits on one 80 GB GPU (or two 48 GB GPUs) **with room for the KV cache**.
+        r"""
+**Rule of thumb:** \(M\approx P\times b\) (parameters × bytes per parameter).
+- FP16/BF16: \(70\times10^{9}\times2\ \text{B}\approx140\ \text{GB}\) → at least two 80 GB GPUs.
+- 4-bit: \(70\times10^{9}\times0.5\ \text{B}\approx35\ \text{GB}\), plus scales and other overhead → fits on one 80 GB GPU (or two 48 GB GPUs) **with room for the KV cache**.
 
 Then add the **KV cache** (grows with context length × concurrent requests) and the runtime overhead. In an interview, show the arithmetic, then say you'd confirm with a load test.
 """),

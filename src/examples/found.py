@@ -1,6 +1,6 @@
 EXAMPLES = {
 "why are the scores divided by": r"""
-Take dₖ = 64, so √dₖ = 8, and three raw scores q·k = **[24, 8, 0]**.
+Take \(d_k=64\), so \(\sqrt{d_k}=8\), and three raw scores \(q\cdot k=[24,\,8,\,0]\).
 
 | | Scores fed to softmax | Softmax output |
 |---|---|---|
@@ -39,7 +39,7 @@ That's why a 4× longer prompt can cost far more than 4× the time before the fi
 "grouped-query attention": r"""
 **Llama 3 8B** has 32 layers, 32 query heads, **8 K/V heads**, and head size 128. KV cache per token in FP16:
 
-`2 (K and V) × 32 layers × 8 heads × 128 × 2 bytes = 131,072 bytes = 128 KiB`
+$$\underbrace{2}_{K,V}\times\underbrace{32}_{\text{layers}}\times\underbrace{8}_{h_{kv}}\times\underbrace{128}_{d_{\text{head}}}\times\underbrace{2}_{\text{bytes}}=131{,}072\ \text{B}=128\ \text{KiB}$$
 
 | Attention type | K/V heads | KV cache per token | One 8k-token conversation |
 |---|---|---|---|
@@ -156,8 +156,7 @@ One client, five requests, five different tools:
 "How does LoRA fine-tune": r"""
 **Parameter count** for one 4096 × 4096 attention projection, LoRA rank r = 16:
 
-- Full fine-tune: 4096 × 4096 = **16.8 M** trainable parameters
-- LoRA: B (4096 × 16) + A (16 × 4096) = **131 k** trainable parameters (**0.8%**)
+$$\underbrace{4096\times4096}_{\text{full fine-tune}}=16.8\text{M}\qquad\underbrace{4096\times16}_{B}+\underbrace{16\times4096}_{A}=131\text{k trainable}\ (0.8\%)$$
 
 ```python
 from peft import LoraConfig, get_peft_model

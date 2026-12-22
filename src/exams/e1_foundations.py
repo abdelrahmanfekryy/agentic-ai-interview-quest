@@ -20,8 +20,10 @@ QUESTIONS = [
          "It normalizes every key vector to unit length so attention becomes cosine similarity.",
          "It makes the attention matrix sparse so long sequences fit in memory.",
          "It turns the scores into probabilities, so the softmax becomes optional."],
-        """
-**Scaling stabilizes the softmax.** If the components of q and k have variance 1, their dot product has variance dₖ. With dₖ = 128, scores spread widely, the softmax becomes almost one-hot and its gradients vanish. Dividing by √dₖ brings the variance back to about 1.
+        r"""
+**Scaling stabilizes the softmax.** If the components of \(q\) and \(k\) have variance 1, then \(\operatorname{Var}(q\cdot k)=d_k\). With \(d_k=128\), scores spread widely, the softmax becomes almost one-hot and its gradients vanish. Dividing by \(\sqrt{d_k}\) brings the variance back to about 1:
+
+$$\operatorname{Attention}(Q,K,V)=\operatorname{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V$$
 
 **Why the others are wrong**
 - It doesn't normalize the vectors. Cosine similarity would divide by the vector norms, not by a constant.
@@ -103,8 +105,12 @@ In interviews, add that **temperature 0 is not guaranteed to be deterministic** 
          "It caches whole answers to repeated prompts so the model can skip generation.",
          "It stores the model weights in GPU memory in a compressed form.",
          "It stores embeddings of retrieved documents for RAG."],
-        """
-**Without a KV cache,** generating token t would recompute K and V for all t−1 earlier tokens. The cache keeps them, so decoding is one step per token. The price is memory: roughly `2 × layers × kv_heads × head_dim × seq_len × batch × bytes`. That's why long contexts and big batches run out of GPU memory, and why GQA (fewer K/V heads), KV quantization and **PagedAttention** (vLLM) exist.
+        r"""
+**Without a KV cache,** generating token t would recompute K and V for all t−1 earlier tokens. The cache keeps them, so decoding is one step per token. The price is memory, roughly
+
+$$\text{KV bytes}\approx2\times L\times h_{kv}\times d_{\text{head}}\times n_{\text{seq}}\times n_{\text{batch}}\times b$$
+
+That's why long contexts and big batches run out of GPU memory, and why GQA (fewer K/V heads), KV quantization and **PagedAttention** (vLLM) exist.
 
 **Why the others are wrong:** caching whole answers is a response cache or semantic cache; weights aren't the KV cache; retrieved-document embeddings belong to the vector store.
 """),
@@ -115,8 +121,8 @@ In interviews, add that **temperature 0 is not guaranteed to be deterministic** 
          ("You can compare an embedding from model A with an embedding from model B as long as both have 1536 dimensions.", False),
          ("When you switch embedding models, you must re-embed the whole corpus.", True),
          ("A bi-encoder embeds the query and the document separately, so document vectors can be precomputed.", True)],
-        """
-- **Dot product = cosine for unit vectors: Yes.** cos(a,b) = a·b / (‖a‖‖b‖). With ‖a‖ = ‖b‖ = 1 they're equal, which is why many systems normalize and use inner product (it's faster).
+        r"""
+- **Dot product = cosine for unit vectors: Yes.** \(\cos(a,b)=\frac{a\cdot b}{\lVert a\rVert\,\lVert b\rVert}\). With \(\lVert a\rVert=\lVert b\rVert=1\) they're equal, which is why many systems normalize and use inner product (it's faster).
 - **Mixing models: No.** Each model has its own vector space. Equal dimension count means nothing.
 - **Re-embed on model change: Yes.** Plan it as a migration: a new column or index, a backfill, a dual-read comparison, then the switch.
 - **Bi-encoder: Yes.** That's what makes vector search scale. A **cross-encoder** reads query and document together, which is more accurate but has to run for each pair at query time (used for reranking).
@@ -157,8 +163,8 @@ A rule of thumb interviewers like: **prompt → RAG/tools → fine-tune**, in ri
          "It prunes the model to a lower rank permanently, making it smaller.",
          "It trains only the final output layer and freezes everything else.",
          "It quantizes the weights to 4 bits and retrains them."],
-        """
-**LoRA (Low-Rank Adaptation):** for a weight matrix W (d×k), train two small matrices B (d×r) and A (r×k) with r around 8–64. The forward pass uses W + B·A. You train often under 1% of the parameters, need far less GPU memory, and can keep one base model with many small adapters (one per client or task). You can merge the adapter into W for serving.
+        r"""
+**LoRA (Low-Rank Adaptation):** for a weight matrix \(W\in\mathbb{R}^{d\times k}\), train two small matrices \(B\in\mathbb{R}^{d\times r}\) and \(A\in\mathbb{R}^{r\times k}\) with \(r\) around 8–64. The forward pass uses \(W+BA\). You train often under 1% of the parameters, need far less GPU memory, and can keep one base model with many small adapters (one per client or task). You can merge the adapter into W for serving.
 
 **QLoRA** adds a 4-bit (NF4) quantized frozen base model, so large models can be fine-tuned on one GPU. The LoRA weights themselves stay in higher precision.
 
@@ -189,8 +195,8 @@ Where fine-tuning **does** help: a consistent output format or tone, domain jarg
          "Recall: catch every case where the fix applies.",
          "Accuracy over all classes.",
          "F1, because it always balances the trade-off correctly."],
-        """
-**Match the metric to the cost of each error.** Here a false positive (running the fix when it doesn't apply) is expensive, while a false negative (sending it to a human) is cheap. So you want **high precision** on the action class, and you tune the confidence threshold until precision meets the target (for example ≥ 99%), accepting lower recall.
+        r"""
+**Match the metric to the cost of each error.** Here a false positive (running the fix when it doesn't apply) is expensive, while a false negative (sending it to a human) is cheap. So you want **high precision**, \(\frac{TP}{TP+FP}\), on the action class, and you tune the confidence threshold until precision meets the target (for example ≥ 99%), accepting lower recall.
 
 **Why the others are wrong**
 - **Recall first** would run the fix more often, including wrongly.

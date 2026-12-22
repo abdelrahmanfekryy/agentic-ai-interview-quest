@@ -388,3 +388,6 @@ details.examples table, details.scenario table { font-size: 13px; }
   .nb-fig { overflow-x: auto; }
   .nb-fig svg { min-width: 600px; }
 }
+.math-block { overflow-x: auto; overflow-y: hidden; margin: 10px 0; padding: 4px 0; }
+.math-block .katex-display { margin: 0; }
+.md .katex { font-size: 1.08em; }

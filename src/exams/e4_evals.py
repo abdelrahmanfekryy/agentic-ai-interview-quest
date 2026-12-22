@@ -60,8 +60,8 @@ The common mistake is relying only on vibes or only on one aggregate score.
          "Ship the new prompt: it's 3 points better.",
          "The old prompt is better because the change is too small.",
          "Accuracy can't be compared between prompts."],
-        """
-**Small evaluation sets are noisy.** With n = 60, the standard error of an 85% score is about √(0.85×0.15/60) ≈ 4.6 points, so a 3-point gap means little. LLM outputs also vary between runs.
+        r"""
+**Small evaluation sets are noisy.** With \(n=60\), the standard error of an 85% score is about \(\sqrt{0.85\times0.15/60}\approx4.6\) points, so a 3-point gap means little. LLM outputs also vary between runs.
 
 **Better practice:** a **paired comparison** (which items flipped from wrong to right and right to wrong?), several runs per item, a larger set (a few hundred), and confidence intervals or a significance test before you call it. Weight critical slices (unsafe actions, top intents) over the average.
 """),
