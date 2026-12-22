@@ -6,7 +6,7 @@ window.SERVICE_EXAMS = [
   "blurb": "The fundamentals interviewers check before trusting you with production systems: transformers and attention, tokens and decoding, embeddings, adapting models (prompting, RAG, fine-tuning, LoRA), and the classic ML metrics you still get asked about.",
   "count": 14,
   "sections": 5,
-  "file": "data/exams/found.js?v=3f313732b2"
+  "file": "data/exams/found.js?v=a58ced3e0c"
  },
  {
   "id": "agents",
@@ -24,7 +24,7 @@ window.SERVICE_EXAMS = [
   "blurb": "Production-grade retrieval: ingestion and chunking, vector indexes (HNSW and pgvector), hybrid search and rank fusion, reranking and query rewriting, permission-aware retrieval with citations, retrieval metrics, and Arabic and multilingual search.",
   "count": 15,
   "sections": 7,
-  "file": "data/exams/rag.js?v=7d6303ad8a"
+  "file": "data/exams/rag.js?v=d76f2b74cf"
  },
  {
   "id": "evals",
@@ -42,7 +42,7 @@ window.SERVICE_EXAMS = [
   "blurb": "Governed AI for regulated clients: direct and indirect prompt injection, the OWASP Top 10 for LLM applications, identity and least privilege for agents, human approval, audit trails, rollback and policy enforcement, and PII, DLP and data residency.",
   "count": 11,
   "sections": 5,
-  "file": "data/exams/sec.js?v=3b262c5012"
+  "file": "data/exams/sec.js?v=c418155b55"
  },
  {
   "id": "prod",
@@ -51,7 +51,7 @@ window.SERVICE_EXAMS = [
   "blurb": "The software engineering behind deployable AI: FastAPI and async Python, queues and background workers, PostgreSQL data modeling and multi-tenancy, Docker and Kubernetes, testing and CI/CD for LLM systems, and serving open-weight models with vLLM and quantization.",
   "count": 13,
   "sections": 6,
-  "file": "data/exams/prod.js?v=b172473d80"
+  "file": "data/exams/prod.js?v=9ff6362ef3"
  },
  {
   "id": "design",
@@ -69,6 +69,6 @@ window.SERVICE_EXAMS = [
   "blurb": "The technical side of leading an AI team: reviewing a junior's agent code, turning vague client requests into measurable outcomes, making and recording architecture decisions, and delegating while staying accountable for quality.",
   "count": 7,
   "sections": 3,
-  "file": "data/exams/lead.js?v=2ce6bcb314"
+  "file": "data/exams/lead.js?v=f8f6d85df8"
  }
 ];

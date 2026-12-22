@@ -610,70 +610,63 @@ def kv_cache():
 
 
 def head_sharing():
-    """Chapter 5: MHA, GQA and MQA as eight query heads wired to 8, 2 or 1 sets of keys and values."""
-    s = Scene(4)
-    ys, H = s.rows([132, 132, 132, 128], 14)
-    n, x0, step = 8, 252, 56.5
-    w = step - 7
-    for r, (title, why, groups, kinds, total) in enumerate([
-            ("MHA: nobody shares", "Multi-head attention. Every head\nasks its own question (Q) and\nkeeps its own notes: keys and\nvalues (K V). Best quality,\nbiggest cache.", 8, [1], "8 questions, 8 sets of notes"),
-            ("GQA: small teams share", "Grouped-query attention. Each\nteam of 4 heads shares one set\nof notes. Still 8 different\nquestions, but 4× fewer notes.", 2, [2, 3], "8 questions, 2 sets of notes"),
-            ("MQA: everyone shares", "Multi-query attention. All heads\nread the same single set of\nnotes. Smallest cache, but\nquality drops a bit.", 1, [4], "8 questions, 1 set of notes")]):
-        y, size = ys[r][0], n // groups
-        s.panel(r, *ys[r], (1, 2, 4)[r], title, why)
-        for i in range(n):
-            g = i // size
-            k = kinds[g % len(kinds)]
-            x = x0 + i * step
-            box_mid = x0 + g * size * step + (size * step - 7) / 2
-            s.add(_box(x, y + 10, w, 26, k, f"Q{i + 1}", 13, rx=6),
-                  s.draw(f"M{x + w / 2:.1f},{y + 37} L{box_mid:.1f},{y + 73}", r, k, .3 + i * .1, .5, width=2))
-        for g in range(groups):
-            s.add(s.appear(_box(x0 + g * size * step, y + 74, size * step - 7, 28, kinds[g % len(kinds)],
-                                "K V" if groups == 8 else "one shared K V", 13, rx=6), r, 1.1 + g * .1, 0))
-        s.add(s.appear(_t(MID, y + 118, total, 12.5, "middle", "tw"), r, 1.9, 0))
+    """Chapter 5: MHA, GQA and MQA side by side; keys and values slide together to be shared, then the cache fills.
+    The three-column layout follows Figure 2 of the GQA paper (Ainslie et al., 2023)."""
+    s = Scene(5, 6.0)
+    Q, K, V = 1, 4, 2                                 # one color per role, everywhere
+    colw, bw, gap = 228, 48, 53
+    cols = [6, 246, 486]
+    yv, yk, yq = 126, 162, 238
+    for i, text in enumerate([
+            "4 heads read the same text. Each head asks its own question (Q).\nAll three designs start exactly like this.",
+            "MHA: every head also gets its own key (K) and value (V).\nNothing is shared.",
+            "GQA: take MHA and merge the K and V boxes in pairs.\nHeads 1 and 2 share one pair, heads 3 and 4 share the other.",
+            "MQA: merge all of them. The 4 heads still ask 4 different\nquestions, but they all read the same single K and V.",
+            "Every token's K and V must be saved in the KV cache.\nFewer K and V boxes per token = a smaller cache."]):
+        s.add(s.during(_box(14, 10, 92, 40, 4, f"Step {i + 1} of 5", 13.5) + _text(122, 30, text, 13.5, anchor="start", weight="600", lh=19), i, i))
 
-    y = ys[3][0]
-    s.panel(3, *ys[3], 6, "Same notes, own answers", "Q1 and Q2 read the same keys but\nask different things, so they\nscore the words differently.\nThat's why sharing costs so\nlittle quality.")
-    for i, wd in enumerate(("The", "cat", "sat")):
-        s.add(_box(340 + i * 122, y + 10, 112, 26, 2, f"🏷 key: {wd}", 12.5, rx=6))
-    s.add(_t(326, y + 23, "shared", 12.5, "end", "tm", None))
-    for row, (q, vals) in enumerate((("Q1: who?", (.10, .65, .25)), ("Q2: did what?", (.05, .15, .80)))):
-        ry = y + 50 + row * 38
-        s.add(_t(326, ry + 13, q, 12.5, "end"))
-        for i, v in enumerate(vals):
-            x = 340 + i * 122
-            s.add(f'<rect class="k0" x="{x}" y="{ry}" width="112" height="28" rx="6"/>',
-                  s.grow(f'<rect class="k2" x="{x + 6}" y="{ry + 19}" width="{100 * v:.0f}" height="5" rx="2.5"/>', 3, x + 6, .3 + row * 1.1 + i * .2),
-                  s.appear(_t(x + 56, ry + 10, f"{v:.0%}", 12.5, "middle"), 3, .5 + row * 1.1 + i * .2, 0))
-    return s.fig(H, "8 heads are drawn to keep it readable; Llama 3 8B has 32 query heads sharing 8 sets of keys and values, "
-                    "also teams of 4 (example scores)")
+    def boxes(x):
+        return _box(x, yv, bw, 30, V, "V", 14, rx=6) + _box(x, yk, bw, 30, K, "K", 14, rx=6)
 
+    for c, (name, sub, groups) in enumerate((("MHA", "nobody shares", 4), ("GQA", "pairs share", 2), ("MQA", "everyone shares", 1))):
+        x0, step, size = cols[c], c + 1, 4 // groups
+        hx = [x0 + 10 + h * gap for h in range(4)]
+        s.glow(step, x0, 64, colw, 246, 7)
+        s.add(f'<rect class="k7 dash" x="{x0}" y="64" width="{colw}" height="412" rx="12"/>',
+              _t(x0 + colw / 2, 84, name, 17, "middle", weight="800"), _t(x0 + colw / 2, 105, sub, 12.5, "middle", "tm", None))
+        t0 = step * s.step
+        for h in range(4):
+            g = h // size
+            target = sum(hx[g * size:(g + 1) * size]) / size
+            leader = h % size == 0
+            away = f"transform:translate({hx[h] - target:.1f}px,0)"
+            merge = t0 + (.3 if size == 1 else 2.0)
+            end = "opacity:1" if leader else "opacity:0"
+            frames = [(0, "opacity:0;" + away), (t0 + .3, "opacity:0;" + away), (t0 + .7, "opacity:1;" + away)]
+            if size > 1:
+                frames += [(merge, "opacity:1;" + away), (merge + 1.1, "opacity:1;transform:none"), (merge + 1.2, end + ";transform:none")]
+            frames += [(s.total - .4, end + ";transform:none"), (s.total, "opacity:0;transform:none")]
+            moving = s.animate(boxes(target), frames)
+            s.add(moving if leader else moving.replace("<g ", '<g opacity="0" ', 1))
+            s.add(s.draw(f"M{hx[h] + bw / 2},{yq - 2} L{target + bw / 2:.1f},{yk + 33}", step, 1, .9 if size == 1 else 3.3, .6, width=2),
+                  s.appear(_box(hx[h], yq, bw, 30, Q, f"Q{h + 1}", 14, rx=6)
+                           + _t(hx[h] + bw / 2, yq + 42, ("who?", "what?", "where?", "when?")[h], 11.5, "middle", "tm", None), 0, .3 + h * .5))
+        s.add(s.appear(_t(x0 + colw / 2, 298, f"4 questions, {groups} K, {groups} V", 13, "middle", "tw"), step, 1.6 if size == 1 else 4.0, 0))
 
-def head_memory():
-    """Chapter 5: what one token, then a busy server, costs in cache for each variant."""
-    s = Scene(3)
-    ys, H = s.rows([116, 102, 102], 36)
-    names, kinds = ["MHA", "GQA", "MQA"], [1, 2, 4]
-    y = ys[0][0]
-    s.panel(0, *ys[0], 7, "One new token arrives", "In every layer, each set of notes\nstores one key and one value.\nOne square = one saved pair.\nMHA saves 32 of them, GQA 8,\nand MQA only 1.")
-    x0 = LEFT + 62
-    for r, (name, k, c) in enumerate(zip(names, kinds, (32, 8, 1))):
-        ry = y + 16 + r * 32
-        s.add(_t(x0 - 10, ry + 10, name, 13, "end"))
-        for i in range(c):
-            s.add(s.appear(f'<rect class="k{k}" x="{x0 + i * 10.6:.1f}" y="{ry}" width="8.4" height="20" rx="2"/>', 0, .2 + r * .3 + i * .04, 0))
-        s.add(s.appear(_t(x0 + c * 10.6 + 8, ry + 10, f"{c} pair" + "s" * (c > 1), 13), 0, .5 + r * .3 + c * .04, 0))
-    s.wire(MID, y + 118, ys[1][0] - 2)
-    for st, (title, why, vals, unit) in enumerate([
-            ("Add up all 32 layers", "128 numbers per key and per\nvalue, 2 bytes each. This is the\nmemory for a single token.", (512, 128, 16), "KiB"),
-            ("Now serve 32 users", "4,096 tokens per user. Same\nmodel size, same questions:\nonly the sharing changed.", (64, 16, 2), "GiB")], 1):
-        y = ys[st][0]
-        s.panel(st, *ys[st], (3, 6)[st - 1], title, why)
-        for j, (name, k, v) in enumerate(zip(names, kinds, vals)):
-            s.bar(st, y + 12 + j * 28, name, v, k, f"{v} {unit}", maxv=vals[0], label_w=46, delay=.2 + j * .4, area=310)
-    s.wire(MID, ys[1][0] + 104, ys[2][0] - 2)
-    return s.fig(H, "Cache memory for a model shaped like Llama 3 8B, which really uses GQA. The MHA and MQA rows show what it would need instead")
+        s.add(f'<line class="ax" x1="{x0 + 10}" y1="314" x2="{x0 + colw - 10}" y2="314"/>', _t(x0 + colw / 2, 331, "💾 saved in the KV cache", 12.5, "middle"))
+        for r, w in enumerate(("The", "cat", "sat")):
+            y = 346 + r * 29
+            s.add(_t(x0 + 38, y + 12, w, 12.5, "end", weight=None))
+            for b in range(8):                        # K boxes, then V boxes; unused slots stay empty
+                bx = x0 + 46 + b * 22
+                s.add(_box(bx, y, 19, 24, 0, "", rx=4))
+                if b < 2 * groups:
+                    s.add(s.appear(_box(bx, y, 19, 24, K if b < groups else V, "K" if b < groups else "V", 11, rx=4), 4, .4 + r * 1.1 + b * .06, 0))
+        s.add(s.appear(_t(x0 + colw / 2, 444, f"{2 * groups} boxes per token", 13, "middle"), 4, 3.6, 0),
+              s.appear(_t(x0 + colw / 2, 463, ("full size", "2× smaller", "4× smaller")[c], 13, "middle", "tw"), 4, 4.0, 0))
+    for x, k, lab in ((76, Q, "Q = what a head asks"), (270, K, "K = what a word is about"), (490, V, "V = what a word passes on")):
+        s.add(f'<rect class="k{k}" x="{x}" y="490" width="16" height="16" rx="4"/>', _t(x + 23, 498, lab, 12.5, weight=None))
+    return s.fig(516, "Same questions, fewer notes. The question words are only labels: real heads learn for themselves what to look for")
 
 
 def lost_in_middle():

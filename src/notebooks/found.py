@@ -248,16 +248,33 @@ $$\text{KV per token}=2\times L\times h_{kv}\times d_{\text{head}}\times b$$
 $$2\times32\times8\times128\times2=131{,}072\ \text{B}=128\ \text{KiB per token}\qquad32\ \text{users}\times4{,}096\ \text{tokens}\times128\ \text{KiB}=16\ \text{GiB}$$
 
 #### Sharing the notes: MHA, GQA and MQA
-A layer has many attention heads. Each one asks its own question, but do they all need their own notes? The three designs differ only in **how many heads share one set of keys and values**:
+Think of 4 detectives (the heads) reading the same book. Each one has a different question. While reading, they keep notes about every word: a key and a value.
+- **MHA:** every detective keeps a private notebook. 4 notebooks to store.
+- **GQA:** detectives work in pairs and share a notebook. 2 notebooks.
+- **MQA:** all of them share one notebook. 1 notebook.
+
+The questions never change. **Only the number of notebooks does**, and the notebooks are what fills the KV cache:
 """ + anim.head_sharing() + r"""
-Fewer sets of notes means a smaller cache. The number of sets is \(h_{kv}\) in the formula above, so memory shrinks by exactly that factor:
-""" + anim.head_memory() + r"""
+*Layout inspired by Figure 2 of the [GQA paper](https://arxiv.org/abs/2305.13245) and Sebastian Raschka's [GQA page](https://www.sebastianraschka.com/llm-architecture-gallery/gqa/).*
+
+**If two heads read the same notes, don't they give the same answer?** No, because they ask different questions. Two heads, one shared set of keys (example scores):
+
+| Shared keys → | The | cat | sat |
+|---|---|---|---|
+| Head 1 asks "who?" | 10% | **65%** | 25% |
+| Head 2 asks "did what?" | 5% | 15% | **80%** |
+
+What they lose is variety: one shared notebook has to serve every question, so quality drops a little. GQA keeps enough notebooks that you barely notice.
+
+**With real numbers.** The number of notebooks is \(h_{kv}\) in the formula above, so the cache shrinks by exactly that factor. For a model the size of Llama 3 8B (which uses GQA, in teams of 4 heads):
+
 | | MHA | **GQA** | MQA |
 |---|---|---|---|
 | Who shares keys and values | nobody | small teams of heads | all heads |
 | Query heads | 32 | 32 | 32 |
 | Key/value heads | 32 | 8 | 1 |
-| KV cache size | 100% | **25%** | ~3% |
+| Cache per token | 512 KiB | **128 KiB** | 16 KiB |
+| Cache for 32 users × 4,096 tokens | 64 GiB | **16 GiB** | 2 GiB |
 | Quality | best | almost the same | a bit lower |
 | Used by | GPT-2, Llama 1 | Llama 3, Mistral 7B | PaLM, Falcon 7B |
 
