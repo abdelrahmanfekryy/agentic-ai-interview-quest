@@ -6,7 +6,7 @@ window.SERVICE_EXAMS = [
   "blurb": "The fundamentals interviewers check before trusting you with production systems: transformers and attention, tokens and decoding, embeddings, adapting models (prompting, RAG, fine-tuning, LoRA), and the classic ML metrics you still get asked about.",
   "count": 14,
   "sections": 5,
-  "file": "data/exams/found.js?v=c854abcda5"
+  "file": "data/exams/found.js?v=8c9888b854"
  },
  {
   "id": "agents",

@@ -258,6 +258,8 @@ ch(2, "One full transformer layer", ["1"], {
 #### How it really works
 Attention is only half of a layer. This is all of it, for one word:
 """ + anim.layer() + r"""
+*See it live: [Transformer Explainer](https://poloclub.github.io/transformer-explainer/) runs a real GPT-2 in your browser and shows the residual lines, attention and MLP of every layer.*
+
 As formulas, one layer is just two lines:
 
 $$x \leftarrow x+\operatorname{Attention}(\operatorname{Norm}(x))\qquad\quad x \leftarrow x+\operatorname{MLP}(\operatorname{Norm}(x))$$
@@ -278,6 +280,8 @@ $$x=[1,\,7,\,-5,\,-5]\qquad \sqrt{\tfrac{1+49+25+25}{4}}=5\qquad \tfrac{x}{5}=[0
 
 #### Inside the MLP
 """ + anim.mlp() + r"""
+*Idea from 3Blue1Brown's [How might LLMs store facts](https://3blue1brown.substack.com/p/how-might-llms-store-facts-chapter), the best video on this step.*
+
 The same MLP is used for every word, but words don't see each other here. Much of what a model "knows" (Paris → France) seems to be stored in these matrices, and they hold **most of the parameters**.
 
 | Activation function | Rule | Used by |
@@ -319,6 +323,8 @@ The three types use the same layers. The main difference is **who is allowed to 
 #### Cross-attention: looking at another text
 In normal (self-) attention, Q, K and V all come from the same text. In cross-attention they come from two:
 """ + anim.cross_attention() + r"""
+*Word-by-word loop inspired by [Google's original animation](https://research.google/blog/transformer-a-novel-neural-network-architecture-for-language-understanding/) and Jay Alammar's [The Illustrated Transformer](https://jalammar.github.io/illustrated-transformer/). Both are worth watching.*
+
 #### Why can GPT translate without an encoder?
 Because the input can simply go **in the prompt**. The model reads `Translate to French: The cat sleeps →` and continues the text. Every word it writes can look back at the whole prompt with normal attention, so it doesn't need a second model to read it.
 
@@ -332,6 +338,8 @@ Images work the same way: a small extra model cuts the picture into patches and 
 
 #### What came before: RNNs
 """ + anim.rnn_vs() + r"""
+*Traveling memory inspired by Jay Alammar's [Visualizing a Neural Machine Translation Model](https://jalammar.github.io/visualizing-neural-machine-translation-mechanics-of-seq2seq-models-with-attention/).*
+
 | | RNN / LSTM | Transformer |
 |---|---|---|
 | Reads | One word after the other | All words at once |
@@ -360,10 +368,14 @@ ch(2, "From vector to word, and how it learns", ["1", "2"], {
 
 #### From the final vector to the next token
 """ + anim.to_next_token() + r"""
+*Try it live: type your own sentence in the [Transformer Explainer](https://poloclub.github.io/transformer-explainer/) and move the temperature to watch the chances change.*
+
 (Real models normalize the final vector one last time before this step.) Some models reuse the embedding table from the very first step as this last matrix (*weight tying*), which saves parameters. Larger models usually keep two separate ones.
 
 #### How it learns: every position is a lesson
 """ + anim.every_position() + r"""
+*Training loop inspired by Jay Alammar's [How GPT3 Works](https://jalammar.github.io/how-gpt3-works-visualizations-animations/).*
+
 How does the model know **which way** to nudge each parameter? The error is traced backward through all the layers (*backpropagation*), which gives every parameter a direction that would have made the loss smaller. The size and direction of that push is called the *gradient*.
 
 | | Training | Writing an answer |
@@ -374,6 +386,8 @@ How does the model know **which way** to nudge each parameter? The error is trac
 
 #### Extra: mixture of experts (MoE)
 """ + anim.moe() + r"""
+*Router scores inspired by Maarten Grootendorst's [A Visual Guide to Mixture of Experts](https://newsletter.maartengrootendorst.com/p/a-visual-guide-to-mixture-of-experts).*
+
 | Model | Parameters stored | Used per token |
 |---|---|---|
 | Llama 3 70B (no experts) | 70 billion | 70 billion |
