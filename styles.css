@@ -350,3 +350,41 @@ details.examples pre { font-size: 13px; margin: 6px 0; }
 details.examples blockquote { margin: 6px 0; padding: 6px 12px; border-left: 3px solid var(--bad); background: rgba(255, 93, 108, .08); border-radius: 6px; }
 details.examples table, details.scenario table { font-size: 13px; }
 .md th small, .md td small { color: var(--muted); font-weight: 400; }
+
+/* ---------- study notebooks */
+.nb-fig { margin: 16px 0; background: #0b1220; border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.nb-fig svg { width: 100%; height: auto; display: block; }
+.nb-fig figcaption { color: var(--muted); font-size: 13px; text-align: center; margin-top: 8px; }
+.nb-fig .t { fill: var(--text); }
+.nb-fig .tm { fill: var(--muted); }
+.nb-fig .tw { fill: var(--warn); }
+.nb-fig .ln { stroke: var(--muted); stroke-width: 2; }
+.nb-fig .ah { fill: var(--muted); }
+.nb-fig .ax { stroke: var(--line); stroke-width: 1.5; }
+.nb-fig .mk { stroke: var(--warn); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.nb-fig .k0 { fill: transparent; stroke: var(--line); }
+.nb-fig .k1 { fill: color-mix(in srgb, var(--d1) 24%, transparent); stroke: var(--d1); stroke-width: 1.5; }
+.nb-fig .k2 { fill: color-mix(in srgb, var(--d2) 24%, transparent); stroke: var(--d2); stroke-width: 1.5; }
+.nb-fig .k3 { fill: color-mix(in srgb, var(--d3) 24%, transparent); stroke: var(--d3); stroke-width: 1.5; }
+.nb-fig .k4 { fill: color-mix(in srgb, var(--warn) 24%, transparent); stroke: var(--warn); stroke-width: 1.5; }
+.nb-fig .k5 { fill: color-mix(in srgb, var(--bad) 24%, transparent); stroke: var(--bad); stroke-width: 1.5; }
+.nb-fig .k6 { fill: color-mix(in srgb, var(--good) 24%, transparent); stroke: var(--good); stroke-width: 1.5; }
+.nb-fig .k7 { fill: color-mix(in srgb, var(--muted) 18%, transparent); stroke: var(--muted); stroke-width: 1.2; }
+.nb-fig .v1 { stroke: var(--d1); stroke-width: 3; } .nb-fig .v2 { stroke: var(--d2); stroke-width: 3; }
+.nb-fig .v3 { stroke: var(--d3); stroke-width: 3; } .nb-fig .v4 { stroke: var(--warn); stroke-width: 3; }
+.nb-fig .v5 { stroke: var(--bad); stroke-width: 3; } .nb-fig .v6 { stroke: var(--good); stroke-width: 3; }
+.nb-head h2 { margin: 0; }
+.nb-toc { margin-top: 12px; }
+.nb-toc a.chip { text-decoration: none; }
+.nb-sec { scroll-margin-top: 80px; border-left: 5px solid var(--dc); }
+.nb-sec > h2 { margin: 2px 0 10px; }
+.nb-sec-tag { color: var(--dc); font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+.nb-sec .md h4 { margin: 22px 0 6px; font-size: 16px; }
+.nb-sec .md blockquote { margin: 8px 0; padding: 10px 14px; border-left: 4px solid var(--gold); background: rgba(255, 209, 102, .08); border-radius: 8px; font-size: 17px; }
+.nb-sec .md table { font-size: 14px; }
+.nb-pill { border: 1px solid var(--accent); color: var(--accent); background: transparent; }
+.nb-cta { display: flex; gap: 10px; flex-wrap: wrap; }
+@media (max-width: 700px) {
+  .nb-fig { overflow-x: auto; }
+  .nb-fig svg { min-width: 600px; }
+}

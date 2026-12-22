@@ -18,6 +18,17 @@ side of the job, with explanations under every answer.
 | 🏗️ System design case studies | IT-support agent · Arabic bank policy assistant (on-prem) · Real-time voice agent · Document extraction · Reusable platform |
 | 🧭 Technical leadership & code review | Reviewing agent code · Vague request → measurable outcome · Decisions & delegation |
 
+## 📓 Study notebooks
+
+Every exam has a notebook to read first, with one chapter per section. Each chapter has:
+
+- a 🪨 **caveman version**: the idea in plain words, with an everyday analogy
+- **SVG diagrams**: flows, attention grids, timelines, funnels, charts
+- **comparison tables** and **worked numbers** (costs, memory, latency, metrics by hand)
+- a 🧠 **Remember** list, and a button to practice just that section
+
+Open it from the exam card ("Read the study notebook first"), or press **📓 Notes** during an exam to jump to the current section's chapter.
+
 Question types: single and multiple choice, Yes/No statements, matching (drag and drop), and **open
 interview questions**: answer out loud, reveal the model answer, then grade yourself.
 
@@ -29,7 +40,8 @@ interview questions**: answer out loud, reveal the model answer, then grade your
 ## Editing questions
 
 Questions live in `src/exams/*.py` (helpers in `src/qlib.py`), and their examples in `src/examples/<exam id>.py`,
-keyed by a unique piece of the question's text. The build fails if a question has no example. Rebuild the site data with:
+keyed by a unique piece of the question's text. The build fails if a question has no example.
+Notebooks live in `src/notebooks/<exam id>.py` (one markdown chapter per section; diagrams come from `src/svg.py`). Rebuild the site data with:
 
 ```bash
 python3 tools/build.py

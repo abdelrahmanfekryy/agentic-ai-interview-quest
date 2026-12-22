@@ -456,7 +456,9 @@
         </div></div>
         <label class="toggle"><input type="checkbox" data-pref="svcWrongOnly" ${p.svcWrongOnly ? "checked" : ""}> Mistakes only (the ${wrong} question${wrong === 1 ? "" : "s"} in these sections you last got wrong)</label>
         <label class="toggle"><input type="checkbox" data-pref="svcInstant" ${p.svcInstant ? "checked" : ""}> Instant feedback (show the answer and explanation after each question)</label>
-        <div class="actions"><button class="btn primary big" data-act="start" ${n ? "" : "disabled"}>Start ${esc(bank.name)} exam ▶</button></div>`;
+        <div class="actions nb-cta">
+          ${bank.notebook ? `<button class="btn big" data-act="notebook">📓 Read the study notebook first</button>` : ""}
+          <button class="btn primary big" data-act="start" ${n ? "" : "disabled"}>Start ${esc(bank.name)} exam ▶</button></div>`;
     } else if (p.mode === "study") {
       el.innerHTML = `<h3>📖 Study bank</h3><p class="muted">Browse all ${QUESTIONS.length} questions by domain. Answers stay hidden until you click them.</p>
         <div class="actions"><button class="btn primary big" data-act="study">Open study bank ▶</button></div>`;
@@ -621,6 +623,7 @@
         <span class="sec-tag">Section ${secIdx + 1} of ${session.sections.length} · ${esc(sec.name || d.name)}</span>
         <span class="spacer"></span>
         <div class="hud">
+          ${isSvc() && BANKS[session.exam]?.notebook ? `<button class="pill nb-pill" data-act="nb-open" title="Open the study notes for this section">📓 Notes</button>` : ""}
           <span class="pill">⭐ +${session.xp}</span>
           <span class="pill combo" title="Combo multiplier">${session.combo >= 3 ? `🔥 x${comboMult(session.combo)} · ${session.combo}` : `🔥 ${session.combo}`}</span>
           <span class="pill timer" id="timer">${session.timeLimit ? "⏳ " + fmtTime(session.timeLimit - elapsed()) : "⏱️ " + fmtTime(elapsed())}</span>
@@ -909,6 +912,40 @@
       </div></details>`;
   }
 
+  // ------------------------------------------------------------------ study notebook
+  function renderNotebook(id, secId) {
+    stopTimer();
+    pause();
+    const bank = BANKS[id], nb = bank && bank.notebook;
+    if (!nb) return renderHome();
+    const inExam = session && !session.finished && session.mode === "svc" && session.exam === id;
+    const per = (sid) => bank.questions.filter((q) => q.section === sid).length;
+    app.innerHTML = `
+      <div class="card nb-head">
+        <div class="row"><h2>📓 ${esc(bank.name)}: study notebook</h2><span class="spacer"></span>
+          ${inExam ? `<button class="btn primary" data-act="nb-back">↩ Back to question ${session.idx + 1}</button>` : `<button class="btn ghost" data-act="home">← Home</button>`}</div>
+        <div class="md">${md(nb.intro)}</div>
+        <div class="chips nb-toc">${bank.sections.map((s) => `<a class="chip" href="#nb-${esc(s.id)}">${esc(s.id)}. ${esc(s.name)}</a>`).join("")}</div>
+      </div>
+      ${bank.sections.map((s, i) => `
+      <section class="card nb-sec d${(i % 3) + 1}" id="nb-${esc(s.id)}">
+        <div class="nb-sec-tag">Section ${esc(s.id)} of ${bank.sections.length}</div>
+        <h2>${esc(s.name)}</h2>
+        <div class="md">${md(nb.sections[s.id] || "")}</div>
+        <div class="actions"><span class="spacer"></span>
+          <button class="btn primary" data-act="nb-practice" data-sec="${esc(s.id)}">Practice section ${esc(s.id)} (${per(s.id)} question${per(s.id) === 1 ? "" : "s"}) ▶</button></div>
+      </section>`).join("")}
+      <div class="actions">
+        ${inExam ? `<button class="btn" data-act="nb-back">↩ Back to the exam</button>` : `<button class="btn" data-act="home">🏠 Home</button>`}
+        <span class="spacer"></span>
+        <button class="btn primary big" data-act="nb-start">Start the full ${esc(bank.name)} exam ▶</button>
+      </div>`;
+    nbExam = id;
+    if (secId) document.getElementById("nb-" + secId)?.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }
+  let nbExam = null;
+
   // ------------------------------------------------------------------ study bank
   let study = { q: "", domains: [1, 2, 3], sources: Object.keys(SOURCES), shown: 25, open: {} };
   function renderStudy() {
@@ -1009,6 +1046,17 @@
         if (S.prefs.mode === "drill" && !S.prefs.domains.length) return toast("☝️", "Pick at least one domain", "");
         return startSession(S.prefs.mode);
       case "study": return renderStudy();
+      case "notebook": return renderNotebook(S.prefs.svc);
+      case "nb-open": return renderNotebook(session.exam, sectionOf(session.idx)?.short);
+      case "nb-back": resume(); return renderQuiz(true);
+      case "nb-start": case "nb-practice": {
+        const bank = BANKS[nbExam];
+        S.prefs.svc = nbExam;
+        S.prefs.svcWrongOnly = false;
+        S.prefs.svcOff[nbExam] = ds.act === "nb-practice" ? bank.sections.map((s) => s.id).filter((x) => x !== ds.sec) : [];
+        save();
+        return startSession("svc", { exam: nbExam });
+      }
       case "more": study.shown += 25; return renderStudy();
       case "resume": resume(); return renderQuiz(true);
       case "discard": session = null; saveSession(); return renderHome();

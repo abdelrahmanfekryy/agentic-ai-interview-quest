@@ -91,8 +91,19 @@ def build():
         empty = [s for s in sec_ids if s not in counters]
         if empty:
             raise SystemExit(f"{ex['id']}: sections without questions: {empty}")
+        nb_path = SRC / "notebooks" / f"{ex['id']}.py"
+        notebook = None
+        if nb_path.exists():
+            notebook = load(nb_path).NOTEBOOK
+            missing = [s for s in sec_ids if not notebook["sections"].get(s)]
+            extra = [s for s in notebook["sections"] if s not in sec_ids]
+            if missing or extra:
+                raise SystemExit(f"{ex['id']} notebook: missing sections {missing}, unknown sections {extra}")
+            notebook = {"intro": notebook["intro"].strip(),
+                        "sections": {k: v.strip() for k, v in notebook["sections"].items()}}
         bank = {
             "name": ex["name"], "icon": ex["icon"], "blurb": ex["blurb"], "order": len(index),
+            "notebook": notebook,
             "sourceNote": ex.get("note", ""),
             "sections": [{"id": s, "name": n} for s, n in ex["sections"]],
             "questions": questions,
@@ -107,7 +118,7 @@ def build():
         kinds = {}
         for q in questions:
             kinds[q["type"]] = kinds.get(q["type"], 0) + 1
-        print(f"{ex['id']:10} {len(questions):3} questions, {len(sec_ids)} sections  {kinds}")
+        print(f"{ex['id']:10} {len(questions):3} questions, {len(sec_ids)} sections, notebook: {'yes' if notebook else 'NO'}  {kinds}")
     (OUT / "index.js").write_text("window.SERVICE_EXAMS = " + json.dumps(index, ensure_ascii=False, indent=1) + ";\n",
                                   encoding="utf-8")
     print(f"total      {total} questions in {len(index)} exams")
