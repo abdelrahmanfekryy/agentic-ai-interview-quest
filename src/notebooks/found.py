@@ -136,6 +136,7 @@ ch(2, "Inside the transformer", ["1"], {
     "transformer layer": "One of those blocks. An 8-billion-parameter model has about 32 of them.",
     "attention": "The step where every token looks at the other tokens and mixes in information from the ones that help it.",
     "attention head": "One independent copy of attention inside a layer. Many heads run side by side, each free to look for different relationships.",
+    "MHA": "Multi-head attention: every attention head has its own queries, keys and values. The original design.",
     "causal mask": "A rule that stops a token from looking at tokens that come after it, so the model can't peek at the answer during training.",
     "positional encoding": "Any way of telling the model where each token sits in the text, because attention alone ignores word order.",
     "RoPE": "Rotary position encoding: turns each query and key by an angle that depends on the token's position. Used by most modern open models.",
@@ -148,12 +149,50 @@ ch(2, "Inside the transformer", ["1"], {
 
 #### How it really works
 """ + anim.transformer() + r"""
-In **attention**, each token makes three vectors: a **query** \(q\) (what am I looking for?), a **key** \(k\) (what do I contain?) and a **value** \(v\) (what do I pass on?). A token's query is compared with every key using a dot product (multiply matching numbers and add them up); high scores mean "useful to me". The scores go through a softmax and are used to mix the values:
+#### Attention, step by step
+Think of searching for a video. You type a **search** (query), it is matched against every video's **title** (key), and then you watch the **content** (value) of the best matches. In attention, every token does all three:
+
+| | It answers | In a video search |
+|---|---|---|
+| **Query** \(q\) | What am I looking for? | The words you type |
+| **Key** \(k\) | What am I about? | The title of each video |
+| **Value** \(v\) | What do I pass on? | The video itself |
+
+**Where do Q, K and V come from?** From the word's own vector \(x\), multiplied by three matrices that the model learned in training:
+
+$$q=x\,W^{Q}\qquad k=x\,W^{K}\qquad v=x\,W^{V}$$
+""" + anim.projections() + r"""
+**So who decides that "sat" asks "who?"** Nobody writes that question. \(W^{Q}\) starts out random, and training keeps nudging it in whatever direction makes the next-token guesses better. If it helps verbs to find their subject, \(W^{Q}\) ends up making queries that match the keys of nouns. "Who?" is only our label for that.
+
+**Now use them.** Follow one word, "sat", from top to bottom. Each column is a word, and each row is one operation:
+""" + anim.attention() + r"""
+*Layout inspired by Jay Alammar's [The Illustrated Transformer](https://jalammar.github.io/illustrated-transformer/).*
+
+Every word does this at the same time, each with its own query. Written for all words at once, the steps above are exactly this formula:
 
 $$\operatorname{Attention}(Q,K,V)=\operatorname{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V$$
 
-\(d_k\) is the length of the key vectors. The **causal mask** hides later tokens:
+- \(QK^{\top}\) = step 2, compare every query with every key (a dot product: multiply matching numbers and add them up)
+- \(\sqrt{d_k}\) = step 3, where \(d_k\) is how many numbers a key has
+- softmax = step 4, scores become shares
+- \(\cdots V\) = steps 5 and 6, mix the values by those shares
+
+**Does "sat" lose its own meaning?** No. In a real model the mix is added on top of the old "sat" vector (a residual connection), so the word keeps its meaning and gains the new information.
+
+**What about "down", the next word?** "sat" isn't allowed to look at it. The **causal mask** hides later tokens. Here are the shares for every word, and the "sat" row is the one you just computed:
 """ + anim.causal_mask() + r"""
+#### Many heads at once: multi-head attention (MHA)
+Everything so far was **one head**: one question, one set of shares. But a word needs several things at once. "sat" wants to know who sat, what happened, and which cat. One set of shares can't say all of that, so the model runs several heads in parallel:
+""" + anim.multi_head() + r"""
+*Flow inspired by Jay Alammar's [The Illustrated Transformer](https://jalammar.github.io/illustrated-transformer/).*
+
+$$\operatorname{MHA}(X)=\operatorname{concat}(\text{head}_1,\dots,\text{head}_h)\,W^{O}\qquad \text{head}_i=\operatorname{Attention}(XW^{Q}_i,\;XW^{K}_i,\;XW^{V}_i)$$
+
+- \(W^{Q}_i, W^{K}_i, W^{V}_i\): each head's own learned matrices. They are what makes its question different.
+- concat = step 4 (join), and \(W^{O}\) = step 5 (mix).
+
+**Isn't 32 heads 32× more work?** No, because each head is small. Llama 3 8B splits its 4,096 numbers over 32 heads: \(4096\div32=128\) numbers each. The total is about the same as one big head, but with 32 different questions.
+
 #### Word order: positional encoding
 "dog bites man" and "man bites dog" use the same words, but mean opposite things. The attention formula compares queries with keys and never asks **where** a word sits. (The causal mask only hides later words; it doesn't say how far away the earlier ones are.) So the model needs a **positional encoding**. There are several types, and each one fixes a problem of an earlier one.
 
@@ -200,6 +239,7 @@ Every token is scored against every token, so the work per attention head per la
 #### 🧠 Remember
 - A transformer = many layers of attention (tokens share information) + MLP (tokens process alone).
 - Attention compares queries with keys, then mixes values; the causal mask blocks the future.
+- Multi-head attention runs many small heads in parallel, joins their results, then mixes them.
 - Attention ignores word order by itself; RoPE adds it by turning queries and keys, so scores depend on distance.
 - Absolute encodings (sinusoidal, learned) are added to the token; relative ones (ALiBi, RoPE) act inside attention. YaRN stretches RoPE to longer texts.
 - Cost grows with the square of the prompt length.
@@ -209,7 +249,6 @@ Every token is scored against every token, so the work per attention head per la
 ch(2, "Memory, speed and long prompts", ["2"], {
     "GPU": "Graphics processing unit: the chip that runs models fast. Its memory (for example 80 GB) limits what fits.",
     "KV cache": "Saved keys and values of the tokens already processed, so each new token doesn't recompute them. Costs GPU memory per token.",
-    "MHA": "Multi-head attention: every attention head has its own queries, keys and values. The original design.",
     "MQA": "Multi-query attention: every head has its own queries, but all heads share one single set of keys and values.",
     "GQA": "Grouped-query attention: several attention heads share one set of keys and values, which shrinks the KV cache.",
     "lost in the middle": "The tendency of LLMs to use facts at the start and end of a long prompt better than facts in the middle.",

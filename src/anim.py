@@ -330,6 +330,167 @@ def transformer():
     return s.fig(H, "A decoder-only transformer, the design behind GPT, Llama, Qwen and Claude (example scores)")
 
 
+def projections():
+    """Chapter 4: one word vector times three learned matrices gives its query, key and value.
+    The matrices produce exactly the vectors that attention() uses, for all three words."""
+    s = Scene(4, 6.0)
+    xs = {"The": [0, 1, 0], "cat": [1, 0, 0], "sat": [1, 0, 2]}
+    mats = [("query Q", 1, [[0, 1, 0, 1], [3, 0, 1, 2], [1, 0, 0, 0]]),
+            ("key K", 4, [[2, 0, 1, .7], [0, 1, 1, 0], [-.5, .4, -.5, -.35]]),
+            ("value V", 2, [[1, 0, 0], [0, 0, 1], [-.5, .5, 0]])]
+    num = lambda v: f"{round(v, 2):g}".replace("-", "−")
+    times = lambda x, m: [sum(x[r] * m[r][c] for r in range(3)) + 0.0 for c in range(len(m[0]))]
+    cells = lambda x, y, nums, k, w=44: "".join(_box(x + i * w, y, w - 2, 22, k, num(v), 12, rx=4) for i, v in enumerate(nums))
+    for i, text in enumerate([
+            "Every word arrives as a vector, x. In the first layer it comes from\nthe embedding table, later from the layer below.",
+            "Multiply x by a matrix learned in training: each number of x scales\none row, then add the rows. Out comes the query.",
+            "Take the same x again, with two other learned matrices.\nOut come the key and the value.",
+            "Every word goes through the same three matrices. These are the\nkeys and values you will meet in the next animation."]):
+        s.add(s.during(_box(14, 10, 92, 40, 4, f"Step {i + 1} of 4", 13.5) + _text(122, 30, text, 13.5, anchor="start", weight="600", lh=19), i, i))
+    X, M, R = 120, 206, 440                           # left edges: x, matrix, result
+    s.add(_t(X + 21, 72, "x of \"sat\"", 12, "middle", "tm", None), _t(M + 87, 72, "learned matrix", 12, "middle", "tm", None), _t(R + 87, 72, "result", 12, "middle", "tm", None))
+    column = lambda y: "".join(_box(X, y + r * 24, 42, 22, 7, num(v), 13, rx=4) for r, v in enumerate(xs["sat"]))
+    for l, (name, k, m) in enumerate(mats):
+        y, st, d = 86 + l * 88, 1 if l == 0 else 2, 0 if l < 2 else 1.8
+        s.glow(st, 6, y - 6, 708, 82, k)
+        s.add(_t(18, y + 35, f"make {name[-1]}", 14))
+        if l == 0:
+            s.add(s.appear(column(y), 0, .5))
+        else:                                         # the same x slides down to the next matrix
+            up, t0 = f"transform:translate(0,{86 - y}px)", 2 * s.step + .2 + d
+            s.add(s.animate(column(y), [(0, "opacity:0;" + up), (t0, "opacity:0;" + up), (t0 + .1, "opacity:1;" + up), (t0 + 1, "opacity:1;transform:none"),
+                                        (s.total - .4, "opacity:1;transform:none"), (s.total, "opacity:0;transform:none")]))
+        s.add(s.appear(_t(X + 62, y + 35, "×", 16, "middle"), st, .8 + d, 0))
+        for r in range(3):
+            unused = xs["sat"][r] == 0                # a row multiplied by 0 adds nothing
+            s.add(s.appear(f'<g opacity="{.35 if unused else 1}">{cells(M, y + r * 24, m[r], k)}</g>', st, .9 + d + r * .15, 0))
+        s.add(s.appear(_t(R - 24, y + 35, "=", 16, "middle"), st, 1.7 + d, 0),
+              s.appear(cells(R, y + 24, times(xs["sat"], m), k), st, 1.9 + d), s.appear(_t(R + 190, y + 35, name, 14), st, 2.1 + d, 0))
+    s.glow(3, 6, 350, 708, 84, 7)
+    for j, w in enumerate(("The", "cat")):
+        y = 366 + j * 30
+        s.add(s.appear(_t(18, y + 11, w, 14) + "".join(_box(62 + i * 34, y, 32, 22, 7, num(v), 12, rx=4) for i, v in enumerate(xs[w]))
+                       + _t(180, y + 11, "→", 15, "middle"), 3, .3 + j * 1.2, 0),
+              s.appear(_t(214, y + 11, "K", 14, "middle") + cells(228, y, times(xs[w], mats[1][2]), 4), 3, .8 + j * 1.2),
+              s.appear(_t(442, y + 11, "V", 14, "middle") + cells(456, y, times(xs[w], mats[2][2]), 2), 3, 1.1 + j * 1.2))
+    return s.fig(442, "Q, K and V are three views of the same vector. Training finds the matrices; after that they stay fixed. "
+                      "(Made-up numbers, real math; faint rows are multiplied by 0)")
+
+
+def attention():
+    """Chapter 4: attention for one word, one column per word and one row per operation, with numbers that compute.
+    The layout follows Jay Alammar's "The Illustrated Transformer"."""
+    s = Scene(6, 6.0)
+    Q, K, V, OUT = 1, 4, 2, 3                         # same role colors as head_sharing()
+    words, cx, cw = ["The", "cat", "sat"], [232, 408, 584], 38
+    q = [2, 1, 0, 1]
+    keys = [[0, 1, 1, 0], [2, 0, 1, .7], [1, .8, 0, 0]]
+    vals = [[0, 0, 1], [1, 0, 0], [0, 1, 0]]
+    feats = ["animal", "action", "article"]
+    score = [sum(a * b for a, b in zip(q, k)) for k in keys]
+    scaled = [v / 2 for v in score]                   # sqrt(d_k) = sqrt(4) = 2
+    total = sum(exp(v) for v in scaled)
+    w = [exp(v) / total for v in scaled]              # 10%, 65%, 25%: the "sat" row of causal_mask()
+    yq, yk, ys, yd, yp, yv, yw, yr = 108, 142, 178, 230, 262, 318, 354, 418
+
+    for i, text in enumerate([
+            "\"sat\" wants to know: who sat? It turns that into a query (Q).\nEvery word also has a key (K) that says what it is about.",
+            "Compare the query with every key: multiply the numbers that\nline up, then add. A high score means \"you can help me\".",
+            "Divide by √4 = 2 (4 numbers per key). This keeps the scores\nsmall, so the next step doesn't go all-in on one word.",
+            "Softmax turns the scores into shares that add up to 100%.\n\"sat\" will listen mostly to \"cat\".",
+            "Now take each word's value (V): what it passes on.\nMultiply it by its share. \"cat\" comes through the loudest.",
+            "Add the three together. The new \"sat\" is mostly \"animal\":\nit now knows that a cat did the sitting."]):
+        s.add(s.during(_box(14, 10, 92, 40, 4, f"Step {i + 1} of 6", 13.5) + _text(122, 30, text, 13.5, anchor="start", weight="600", lh=19), i, i))
+
+    def cells(x, y, nums, k, width=cw, size=13):
+        x0 = x - width * len(nums) / 2
+        return "".join(_box(x0 + i * width, y, width - 2, 26, k, f"{v:g}" if isinstance(v, (int, float)) else v, size, rx=5) for i, v in enumerate(nums))
+
+    for step, y, h, k in ((0, yq - 5, 70, Q), (1, ys - 4, 46, 7), (2, yd - 3, 28, 7), (3, yp - 3, 30, 7), (4, yv - 20, 88, V), (5, yr - 8, 62, OUT)):
+        s.glow(step, 6, y, 708, h, k)
+    for y, lab, sub in ((yq + 13, "query", " Q"), (yk + 13, "key", " K"), (ys + 11, "score", " Q · K"), (yd + 11, "÷ √4", ""), (yp + 12, "softmax", ""),
+                        (yv + 13, "value", " V"), (yw + 13, "share × V", ""), (yr + 13, "add up", "")):
+        s.add(_t(18, y, lab + sub, 13))
+    for c, wd in enumerate(words):
+        s.add(_box(cx[c] - 76, 66, 150, 28, OUT if c == 2 else 7, wd, 15, rx=8))
+
+    s.add(s.appear(cells(cx[2], yq, q, Q), 0, .4))
+    for c in range(3):
+        s.add(s.appear(cells(cx[c], yk, keys[c], K), 0, 1.6 + c * .4))
+        if c < 2:                                     # the same query slides over to the other words
+            dx, t0 = cx[2] - cx[c], s.step + .2 + c * .5
+            s.add(s.animate(cells(cx[c], yq, q, Q), [(0, f"opacity:0;transform:translate({dx}px,0)"), (t0, f"opacity:0;transform:translate({dx}px,0)"),
+                  (t0 + .1, f"opacity:1;transform:translate({dx}px,0)"), (t0 + 1.1, "opacity:1;transform:none"),
+                  (s.total - .4, "opacity:1;transform:none"), (s.total, "opacity:0;transform:none")]))
+        calc = " + ".join(f"{a:g}×{b:g}" for a, b in zip(q, keys[c]))
+        s.add(s.appear(_t(cx[c], ys + 11, f"{score[c]:g}", 17, "middle") + _t(cx[c], ys + 31, calc, 11.5, "middle", "tm", None), 1, 2.0 + c * .8, 0),
+              s.appear(_t(cx[c], yd + 11, f"{scaled[c]:.2f}".rstrip("0"), 15, "middle"), 2, .8 + c * .5, 0),
+              f'<rect class="k0" x="{cx[c] - 75}" y="{yp + 1}" width="100" height="22" rx="5"/>',
+              s.grow(f'<rect class="k3" x="{cx[c] - 75}" y="{yp + 1}" width="{100 * w[c]:.0f}" height="22" rx="5"/>', 3, cx[c] - 75, .6 + c * .5),
+              s.appear(_t(cx[c] + 34, yp + 12, f"{w[c]:.0%}", 15), 3, 1.2 + c * .5, 0))
+        s.add(s.appear("".join(_t(cx[c] - 50 + i * 50, yv - 9, f, 11, "middle", "tm", None) for i, f in enumerate(feats)) + cells(cx[c], yv, vals[c], V, 50), 4, .4 + c * .3, 0))
+        part = cells(cx[c], yw, [f"{v * w[c]:.2f}" if v else "0" for v in vals[c]], V, 50)
+        s.add(s.appear(f'<g fill-opacity="1" opacity="{.3 + .7 * w[c] / max(w):.2f}">{part}</g>', 4, 2.2 + c * .5, 0))
+        dx, dy, t0 = cx[1] - cx[c], yr - yw, 5 * s.step + .3   # copies slide down into the sum
+        s.add(s.animate(part, [(0, "opacity:0"), (t0, "opacity:0;transform:none"), (t0 + .1, "opacity:1;transform:none"), (t0 + 1.3, f"opacity:1;transform:translate({dx}px,{dy}px)"),
+                               (t0 + 1.5, f"opacity:0;transform:translate({dx}px,{dy}px)"), (s.total, "opacity:0")]).replace("<g ", '<g opacity="0" ', 1))
+    out = [sum(w[c] * vals[c][i] for c in range(3)) for i in range(3)]
+    s.add(s.appear(cells(cx[1], yr, [f"{v:.2f}" for v in out], OUT, 50) + "".join(_t(cx[1] - 50 + i * 50, yr + 38, f, 11, "middle", "tm", None) for i, f in enumerate(feats)), 5, 1.6, 0),
+          s.appear(_t(cx[1] + 88, yr + 13, "= the new \"sat\"", 14) + _t(cx[1] + 88, yr + 34, "65% animal: a cat sat", 12, cls="tw"), 5, 2.4, 0))
+    return s.fig(486, "Attention for one word, \"sat\", in one head. The numbers are made up but the math is real. "
+                      "Real vectors have dozens of numbers, and their slots don't have neat names like \"animal\"")
+
+
+def multi_head():
+    """Chapter 4: several heads run attention side by side, then their results are joined and mixed.
+    The flow follows the multi-head recap in Jay Alammar's "The Illustrated Transformer"."""
+    s = Scene(5, 6.0)
+    OUT, colw, mid = 3, 171, 360
+    heads = [("who?", (10, 65, 25)), ("did what?", (5, 15, 80)), ("which?", (70, 20, 10)), ("before?", (5, 85, 10))]
+    for i, text in enumerate([
+            "One head can only ask one question. Head 1 asks \"who?\"\nand listens to \"cat\". But \"sat\" needs to know more than that.",
+            "So run 4 heads side by side. Each one makes its own small\nQ, K and V from the same words, to ask a different question.",
+            "Every head does the 6 attention steps on its own, at the same\ntime. Different questions, so different shares.",
+            "Each head hands back a short result (here 2 numbers).\nJoin them side by side: 4 heads × 2 = 8 numbers.",
+            "Mix the 8 numbers with one more learned matrix, so the heads'\nfindings blend. Same size as at the start: ready for the next step."]):
+        s.add(s.during(_box(14, 10, 92, 40, 4, f"Step {i + 1} of 5", 13.5) + _text(122, 30, text, 13.5, anchor="start", weight="600", lh=19), i, i))
+
+    def row(y, n, w, k, labels=None):
+        return "".join(_box(mid - n * w / 2 + i * w, y, w - 3, 26, k, labels[i] if labels else "", 12, rx=5) for i in range(n))
+
+    s.add(row(64, 8, 38, 7), _t(mid - 162, 77, "\"sat\" (8 numbers)", 13, "end"))
+    s.glow(3, 150, 366, 420, 38, OUT)
+    s.glow(4, 150, 408, 500, 80, OUT)
+    for h, (ask, shares) in enumerate(heads):
+        x0 = 6 + h * 179
+        c, st = x0 + colw / 2, 0 if h == 0 else 1
+        d = 0 if h == 0 else (h - 1) * .6
+        shown = 0 if h == 0 else 2                    # when this head's shares appear
+        s.add(s.draw(f"M{mid + (h - 1.5) * 76:.0f},92 L{c:.0f},113", st, 7, .3 + d, .5, width=2, arrow=True),
+              f'<rect class="k7 dash" x="{x0}" y="116" width="{colw}" height="236" rx="12"/>',
+              s.appear(_t(c, 134, f"Head {h + 1}", 14.5, "middle", weight="800") + _t(c, 153, ask, 13, "middle", "tw"), st, .5 + d, 0),
+              s.appear("".join(_box(c - 66 + i * 45, 168, 42, 26, k, lab, 13, rx=6) for i, (lab, k) in enumerate((("Q", 1), ("K", 4), ("V", 2)))), st, .9 + d, -8))
+        for r, (wd, v) in enumerate(zip(("The", "cat", "sat"), shares)):
+            y = 208 + r * 26
+            dl = (1.8 if h == 0 else .3 + (h - 1) * .5) + r * .2
+            s.add(_t(x0 + 38, y + 9, wd, 12, "end", "tm", None), f'<rect class="k0" x="{x0 + 45}" y="{y}" width="80" height="18" rx="4"/>',
+                  s.grow(f'<rect class="k3" x="{x0 + 45}" y="{y}" width="{.8 * v:.0f}" height="18" rx="4"/>', shown, x0 + 45, dl),
+                  s.appear(_t(x0 + 131, y + 9, f"{v}%", 12), shown, dl + .5, 0))
+        def pair(px, py, w):
+            return "".join(_box(px + i * w, py, w - 3, 26, OUT, f"h{h + 1}", 12, rx=5) for i in range(2))
+        s.add(s.appear(_t(c, 296, "result", 11.5, "middle", "tm", None) + pair(c - 49, 312, 50), 3, .2 + h * .15, 0))
+        jx = mid - 200 + h * 100                      # copies slide down into the joined row
+        t0, away = 3 * s.step + 1.4 + h * .3, f"transform:translate({c - 49 - jx:.1f}px,{312 - 372}px)"
+        s.add(s.animate(pair(jx, 372, 50), [(0, "opacity:0;" + away), (t0, "opacity:0;" + away), (t0 + .1, "opacity:1;" + away), (t0 + 1.2, "opacity:1;transform:none"),
+                                            (s.total - .4, "opacity:1;transform:none"), (s.total, "opacity:0;transform:none")]))
+    s.add(_t(140, 385, "join", 13, "end"), _t(140, 424, "mix", 13, "end"), _t(140, 470, "new \"sat\"", 13, "end"),
+          s.appear(_box(mid - 200, 412, 397, 24, 7, "× one learned matrix", 12.5, rx=6), 4, .3, 0),
+          s.appear(f'<path class="flow v7" d="M{mid},438 V454" marker-end="url(#{s.uid})"/>', 4, .9, 0),
+          s.appear(row(457, 8, 38, OUT), 4, 1.5), s.appear(_t(mid + 162, 470, "8 numbers again", 12.5, cls="tw"), 4, 2.2, 0))
+    return s.fig(496, "Multi-head attention for the word \"sat\" (example shares). Real heads learn their own questions, "
+                      "and most are harder to name than these")
+
+
 def causal_mask():
     """Chapter 4: attention weights, one token at a time."""
     words = ["The", "cat", "sat", "down"]
@@ -650,7 +811,7 @@ def head_sharing():
             s.add(moving if leader else moving.replace("<g ", '<g opacity="0" ', 1))
             s.add(s.draw(f"M{hx[h] + bw / 2},{yq - 2} L{target + bw / 2:.1f},{yk + 33}", step, 1, .9 if size == 1 else 3.3, .6, width=2),
                   s.appear(_box(hx[h], yq, bw, 30, Q, f"Q{h + 1}", 14, rx=6)
-                           + _t(hx[h] + bw / 2, yq + 42, ("who?", "what?", "where?", "when?")[h], 11.5, "middle", "tm", None), 0, .3 + h * .5))
+                           + _t(hx[h] + bw / 2, yq + 42, ("who?", "did what?", "which?", "before?")[h], 11.5, "middle", "tm", None), 0, .3 + h * .5))
         s.add(s.appear(_t(x0 + colw / 2, 298, f"4 questions, {groups} K, {groups} V", 13, "middle", "tw"), step, 1.6 if size == 1 else 4.0, 0))
 
         s.add(f'<line class="ax" x1="{x0 + 10}" y1="314" x2="{x0 + colw - 10}" y2="314"/>', _t(x0 + colw / 2, 331, "💾 saved in the KV cache", 12.5, "middle"))
