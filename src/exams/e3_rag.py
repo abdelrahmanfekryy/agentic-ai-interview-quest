@@ -43,8 +43,8 @@ QUESTIONS = [
         ["*Split on document structure (headings, sections, table rows) instead of a fixed character count.",
          "*Add context to each chunk, such as the document title and section path, before embedding it.",
          "*Retrieve small chunks for precision but give the model the surrounding parent section (small-to-big).",
-         "Make chunks as large as possible so each one holds a whole document.",
-         "Remove all overlap between chunks so nothing is duplicated."],
+         "Make chunks as large as possible, so that each one holds a whole document with all of its rules.",
+         "Remove the overlap and cut every 500 characters, so that nothing is duplicated."],
         """
 - **Structure-aware splitting** keeps a rule and its exceptions together. Tools like docling or unstructured parsers give you headings and tables.
 - **Contextual chunks:** "Section 4.2 Refunds › Exceptions" plus the text embeds far better than an orphaned paragraph that says "this does not apply to…". Anthropic's *contextual retrieval* goes further and has an LLM write a short context line per chunk.
@@ -70,10 +70,10 @@ QUESTIONS = [
 
     # 2 ─ Vector indexes & pgvector
     single("2", "This query is slow and never uses the HNSW index. Why?" + PGV_QUERY,
-        ["*The index was built for cosine distance (`vector_cosine_ops`) but the query orders by L2 distance (`<->`). Use `<=>` to match the index.",
-         "HNSW indexes are only used with `WHERE` clauses, not `ORDER BY`.",
-         "`LIMIT 10` is too small for the planner to use an index.",
-         "HNSW needs `ANALYZE` to run before every query."],
+        ["*The index was built for cosine distance, but the query orders by L2 distance (`<->`).",
+         "HNSW indexes are only used for `WHERE` clauses, and this query has only an `ORDER BY` with a limit.",
+         "`LIMIT 10` is too small for the planner to consider an index.",
+         "HNSW needs `ANALYZE` to run before every query, or the planner falls back to reading the table."],
         """
 **In pgvector, the operator must match the index's operator class:**
 
@@ -89,10 +89,10 @@ And the query shape must be `ORDER BY embedding <op> $1 LIMIT k`. Check with `EX
 """, links=[("pgvector README", "https://github.com/pgvector/pgvector")]),
 
     single("2", "On pgvector 0.7, each tenant owns about 0.5% of the rows. With this query, a tenant often gets only 0–3 results instead of 10. What's happening, and what's a good fix?" + PGV_FILTER,
-        ["*The HNSW scan returns about `ef_search` nearest candidates first and the tenant filter is applied afterwards, so most are thrown away. Use iterative index scans (0.8+), a partial index or partition per large tenant, or a separate table/database per tenant.",
+        ["*The index returns about `ef_search` candidates first and filters by tenant afterwards. Use iterative scans or a partial index per large tenant.",
          "The `<=>` operator ignores the `WHERE` clause.",
-         "HNSW can't return more than 3 rows per query.",
-         "`tenant_id` needs a GIN index and then results will be exact."],
+         "HNSW returns at most 3 rows per query by default. Raise `LIMIT` to get more of them.",
+         "The planner filters by tenant first, which leaves too few rows. Add a GIN index on `tenant_id`."],
         """
 **Approximate indexes filter after the scan.** With `ef_search = 40`, HNSW returns about 40 nearest neighbors across *all* tenants; with 0.5% selectivity, almost none belong to this tenant.
 
@@ -122,10 +122,10 @@ And the query shape must be `ORDER BY embedding <op> $1 LIMIT k`. Check with `EX
 
     # 3 ─ Hybrid search & fusion
     multi("3", "Users search the knowledge base for things like \"error 0x80070005\", \"KB5034441\" and \"VPN keeps dropping\". Why does hybrid search (keyword + vector) beat vector-only search here? Choose TWO.",
-        ["*Keyword search (BM25) matches exact rare tokens such as error codes and KB numbers, which embeddings often blur.",
-         "*Vector search matches meaning and paraphrases (\"VPN keeps dropping\" ≈ \"tunnel disconnects intermittently\") that keyword search misses.",
-         "Keyword search understands synonyms better than embeddings.",
-         "Hybrid search removes the need for chunking."],
+        ["*Keyword search matches rare exact terms such as error codes, which embeddings blur.",
+         "*Vector search matches paraphrases (\"VPN keeps dropping\" ≈ \"tunnel disconnects\").",
+         "Keyword search understands synonyms better than embeddings, because it uses a dictionary.",
+         "Hybrid search makes chunking unnecessary, because whole documents can be compared."],
         """
 **They fail differently, so they complement each other.** BM25 is great at exact identifiers, names, codes and rare terms; dense vectors are great at semantics and paraphrase. Fusing them is a reliable win in enterprise search, especially for IT and technical content.
 
@@ -133,10 +133,10 @@ And the query shape must be `ORDER BY embedding <op> $1 LIMIT k`. Check with `EX
 """),
 
     single("3", "Your BM25 scores range from 0 to 35 and your cosine similarities from 0.2 to 0.9. How do you combine the two result lists without fiddly score normalization?",
-        ["*Reciprocal Rank Fusion: score each document by Σ 1 / (k + rank) across lists (k is often 60), using ranks instead of raw scores.",
-         "Add the raw scores together.",
-         "Keep only documents that appear in both lists.",
-         "Multiply the two scores."],
+        ["*Reciprocal rank fusion: add 1 / (k + rank) from both lists for each document.",
+         "Add the raw scores, because a document that is good in both gets the highest sum.",
+         "Keep only the documents that appear in both lists, and sort them by their BM25 score.",
+         "Multiply the two scores, so that a document has to be good in both lists to rank high."],
         r"""
 **RRF** uses only each document's **rank** in each list, so different score scales don't matter. A document ranked high in either list rises; one ranked high in both rises most. With \(k=60\):
 
@@ -149,10 +149,10 @@ It's simple and robust, and many engines support it natively (Elasticsearch, Ope
 
     # 4 ─ Reranking & query rewriting
     single("4", "Why add a cross-encoder reranker after first-stage retrieval instead of just retrieving the top 5 by vector similarity?",
-        ["*A cross-encoder reads the query and each document together, so it judges relevance much more accurately; it's too slow for the whole corpus, so you run it on the top 50–100 candidates.",
-         "A cross-encoder is faster than vector search, so it should replace it.",
-         "Rerankers remove the need for an embedding model.",
-         "A reranker only sorts by document date."],
+        ["*It reads query and document together, so it judges relevance better, but is too slow for the whole corpus.",
+         "It is faster than vector search, so running it first on the whole corpus saves time and makes the vector index unnecessary.",
+         "It removes the need for an embedding model, which saves storage.",
+         "It sorts the results by document date and source, which embeddings can't take into account, so newer rules win."],
         """
 **Two stages: recall, then precision.** First-stage retrieval (BM25 + vectors) is cheap and casts a wide net, say the top 50. A **cross-encoder** (for example a bge-reranker model or a hosted reranking API) scores each (query, document) pair with full attention between them, then you keep the top 5–8 for the prompt.
 
@@ -178,10 +178,10 @@ Costs to mention: one model call per candidate, so watch latency (batch them; ca
 
     # 5 ─ Permissions, citations & freshness
     single("5", "A bank wants an HR-policy assistant. Some documents are visible only to managers. Where must the permission check happen?",
-        ["*At retrieval time: filter chunks by the user's identity and group ACLs before anything reaches the LLM.",
-         "In the system prompt: tell the model not to reveal manager-only content to employees.",
-         "After generation: scan the answer for manager-only content and redact it.",
-         "Only in the UI: hide the answer if the user isn't a manager."],
+        ["*At retrieval time: filter chunks by the user's groups before anything reaches the LLM.",
+         "In the system prompt: tell the model never to reveal manager-only content to other employees.",
+         "After generation: scan the finished answer for manager-only content and redact it before it is shown.",
+         "Only in the UI: hide the answer behind a message if the signed-in user doesn't belong to the managers."],
         """
 **Never let the model see what the user can't see.** If restricted text reaches the context window, a clever question or prompt injection can get it out, and "please don't reveal" is not a security control.
 
@@ -191,10 +191,10 @@ Costs to mention: one model call per candidate, so watch latency (batch them; ca
 """),
 
     multi("5", "Which TWO practices make citations trustworthy rather than decorative?",
-        ["*Give each chunk a stable ID with its source (document, section, page or URL) and require the model to cite IDs from the provided context only.",
-         "*Check after generation that every cited ID was actually retrieved, and that the cited passage supports the claim (for example with an entailment or LLM-judge check).",
-         "Let the model generate URLs from memory so it can cite pages it already knows.",
-         "Show the top 5 retrieved documents as \"sources\" regardless of what the answer used."],
+        ["*Give each chunk a stable ID, and let the model cite only IDs from the provided context.",
+         "*Check in code that every cited ID was retrieved and that the passage supports the claim.",
+         "Let the model write the URLs from memory, so that it can also cite pages it knows from its training.",
+         "Always show the top 5 retrieved documents as \"sources\", whatever the answer actually used."],
         """
 - **Cite IDs, not free text:** the model outputs `[doc-123#p4]`, and your code turns that into a link. Invented URLs become impossible.
 - **Verify:** drop or flag citations that weren't retrieved, and measure **citation precision** (does the passage support the sentence?) in your evaluation.
@@ -259,4 +259,113 @@ Costs to mention: one model call per candidate, so watch latency (batch them; ca
 - **Native Arabic evaluation: Yes.** Real users write in MSA, Egyptian or Gulf dialect, Arabizi, and mixed Arabic-English ("عايز اعمل reset للـ password"). Translated English questions miss all of that.
 - **Answer language: No.** Reply in the **user's** language (detect it per message or per session), even when the source is English, and keep cited quotes in their original language.
 """),
+
+    # ─ Added with the zero-to-hero chapters (kept at the end so question IDs, and saved progress, don't change)
+    match("1", "Match each chunking strategy to the situation it was made for.",
+        [("Structure-based", "Policies and manuals with clean headings"),
+         ("Recursive", "Mixed documents, as a solid default at no extra cost"),
+         ("Semantic", "Meeting transcripts without headings or paragraphs"),
+         ("Parent-child", "Rules whose exceptions stand a few lines further down"),
+         ("Late chunking", "Texts full of \"it\" and \"this\" that point to earlier sentences")],
+        """
+- **Structure:** the author already marked the borders. Use them.
+- **Recursive:** sections → paragraphs → sentences, until every piece is small enough.
+- **Semantic:** cuts where the similarity between neighboring sentences drops.
+- **Parent-child:** search small, answer with the larger section.
+- **Late chunking:** embed the whole text first and cut afterwards, so every chunk still knows its context.
+
+They combine well: structure first, recursive for long sections, parent-child on top.
+""", extra=["Counting how many documents mention a word"]),
+
+    single("1", "The search finds exactly the right sentence (\"up to 10 days can be carried over\"), but the answers miss the exception two lines below it. What do you change?",
+        ["*Keep searching with small chunks, but give the LLM the whole section they belong to.",
+         "Make the chunks even smaller, so that the match becomes more precise.",
+         "Use an embedding model with more dimensions.",
+         "Return 50 chunks instead of 5, so that the exception is probably included."],
+        """
+The search isn't the problem: it works **because** the chunk is small. What's missing is context for the LLM. **Parent-child chunking** separates the two: a small piece to find, a large piece to read.
+
+**Why the others are wrong:** smaller chunks tear rule and exception even further apart. More dimensions don't add missing text. 50 chunks bring a lot of noise, and facts in the middle of long prompts get overlooked.
+"""),
+
+    single("1", "A 2,000-token chunk covers leave, sick days, travel, laptops and parking. Questions about parking rarely find it. Why?",
+        ["*It has only one embedding, which averages five topics and is close to none of them.",
+         "Embedding models read only the first sentence of a chunk.",
+         "Long chunks always rank below short ones, because the database divides the score by the length.",
+         "The word \"parking\" is too short to be embedded."],
+        """
+However long a chunk is, it becomes **one point** on the map of meanings. Mix five topics and the point lies somewhere between them, far away from a clear question about parking.
+
+The fix is one complete idea per chunk. The opposite mistake exists too: a chunk like "It must be approved first." is so small that its point means nothing.
+"""),
+
+    yesno("1", "Answer Yes or No for each statement about chunking in practice.",
+        [("Semantic chunking always beats simple fixed-size chunking, so it is worth its extra cost.", False),
+         ("Recursive splitting tries the largest natural border first and goes to smaller ones only where a piece is still too long.", True),
+         ("A large overlap is free: it can only help.", False),
+         ("Reading 30 of your own chunks is a useful test before measuring anything.", True)],
+        """
+- **Semantic always better: No.** A study found no consistent gain over fixed-size cuts for the extra cost; other tests see advantages for some documents. Measure on yours.
+- **Recursive: Yes.** That's why it's the usual default.
+- **Overlap is free: No.** It stores and returns the same text twice. In Chroma's tests, 200-token chunks without overlap found as much as 800-token chunks with 400 overlap, with about 5× less useless text.
+- **Reading chunks: Yes.** If *you* can't understand a chunk without the rest, neither can the search.
+""", links=[("Is semantic chunking worth it?", "https://arxiv.org/abs/2410.13070"), ("Chroma: evaluating chunking", "https://www.trychroma.com/research/evaluating-chunking")]),
+
+    single("4", "\"Ahmed leaves in June. Which projects are at risk?\" One document says Ahmed maintains the billing database; others say which projects use it, without naming him. Embedding search finds only the first. What helps most?",
+        ["*A knowledge graph: start at Ahmed and follow the connections to the projects.",
+         "A reranker, to sort the candidates by relevance to the question.",
+         "A larger embedding model, to understand the question better.",
+         "HyDE, because a drafted answer looks more like the project documents than the question does."],
+        """
+This is a **multi-hop question**: Ahmed → billing database → projects. The project documents don't look like the question at all, so no similarity search ranks them high.
+
+GraphRAG's **local search** starts at the node "Ahmed" and follows the edges. An agent that searches twice ("what does Ahmed maintain?", then "what uses the billing database?") is a fair alternative without a graph.
+
+**Why the others are wrong:** a reranker can only sort what was found. A better embedding model still measures similarity. A drafted answer can't know about the billing database.
+"""),
+
+    match("4", "Match each question to the approach that fits it best.",
+        [("How many leave days can I carry over?", "Standard RAG: one fact in one place"),
+         ("Which projects depend on the billing database?", "Graph local search: follow the connections"),
+         ("What were the main complaints this year?", "Graph global search: combine reports about everything"),
+         ("How many tickets were opened in May?", "A database query: counting isn't a search"),
+         ("Is our VPN policy still up to date?", "Agentic RAG: search, judge, search again")],
+        """
+A first step that sorts the questions sends each one down the right path. Most go to standard RAG, which is also the cheapest.
+
+A common mistake is the fourth line: RAG retrieves a handful of passages, so it can **never count reliably** over thousands of records.
+"""),
+
+    multi("5", "You add GraphRAG to a system with confidential documents. Which TWO measures prevent new leaks?",
+        ["*Store the access rights of the source document on every edge and filter by them.",
+         "*Build community reports only from documents that the same group of people may read.",
+         "Leave the graph open, because it only holds names and connections, not documents.",
+         "Tell the LLM in the prompt not to mention confidential connections."],
+        """
+A connection can be the secret: *"Company A – is negotiating with – Company B"* reveals everything without quoting a document. And a **report** written from mixed documents carries secrets into a text that looks harmless.
+
+So security trimming has to cover chunks, **edges and reports**. Prompts don't protect anything the LLM has already read.
+"""),
+
+    single("6", "For a wrong answer you check the search: the needed chunk was candidate number 14, but only the first 5 go to the LLM. What is the most direct fix?",
+        ["*Add a reranker that re-sorts the candidates before the cut.",
+         "Rewrite the system prompt so the LLM reads more carefully.",
+         "Switch to a more powerful LLM.",
+         "Re-embed all documents with a newer embedding model, so that the chunk ranks higher from the start."],
+        """
+Walk through the pipeline and stop at the first problem: the fact exists ✓, it's in a readable chunk ✓, it's among the candidates ✓, **it didn't make the final 5 ✗**. So the **order** is the problem, and that's what a reranker improves.
+
+**Why the others are wrong:** the LLM never saw the chunk, so neither a better prompt nor a better LLM can help. A new embedding model is a big step for a chunk that was already found.
+"""),
+
+    match("6", "Match each check of a RAG answer to the question it asks.",
+        [("Context relevance", "Are the retrieved chunks about the question?"),
+         ("Faithfulness (groundedness)", "Is every claim supported by the retrieved chunks?"),
+         ("Answer relevance", "Does the answer address what was asked?"),
+         ("Recall@k", "Are the needed chunks among the first k results?")],
+        """
+Each check points to a different repair: poor **context relevance** or **recall** → the search. Poor **faithfulness** → the prompt or the LLM. Poor **answer relevance** → the prompt.
+
+None of them alone is enough: an answer can be perfectly faithful to its chunks and still talk about something else, or be faithful to an **outdated** document.
+""", extra=["Is the answer written politely?"]),
 ]

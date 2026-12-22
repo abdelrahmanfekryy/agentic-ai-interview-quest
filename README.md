@@ -5,7 +5,7 @@ side of the job, with explanations under every answer.
 
 ▶ **Play: https://abdelrahmanfekryy.github.io/agentic-ai-interview-quest/**
 
-## Topic exams (100 questions)
+## Topic exams (132 questions)
 
 | Exam | Sections |
 |---|---|

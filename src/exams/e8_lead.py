@@ -31,12 +31,12 @@ async def agent(req: dict):
 QUESTIONS = [
     # 1 ─ Reviewing agent code
     multi("1", "A junior engineer opens this pull request. Which FOUR issues must be fixed before it merges?" + REVIEW_CODE,
-        ["*It runs a model-chosen shell command with `shell=True`: remote code execution for anyone who can inject text. Replace it with allow-listed, typed tools, validation and approval.",
-         "*Session history lives in a module-level dict: lost on restart, not shared across replicas, and unbounded memory. Use a store (Redis or Postgres) with limits.",
-         "*It logs full prompts and answers, which can contain personal data and secrets. Mask, sample and control access instead.",
-         "*It uses `req: dict` and a blocking client inside `async def`: no input validation, and the event loop blocks. Use a Pydantic model and the async client with timeouts.",
-         "The model name should be `gpt-4` instead of `gpt-4o`.",
-         "History should be stored as one string instead of a list."],
+        ["*It runs a model-chosen shell command with `shell=True`, which allows remote code execution.",
+         "*Session history lives in a module-level dict: lost on restart and not shared across replicas.",
+         "*It logs full prompts and answers, which can contain personal data and secrets.",
+         "*It uses `req: dict` and a blocking client inside `async def`: no validation, and the event loop stalls.",
+         "It uses `gpt-4o` instead of `gpt-4`; the older name is more stable and should be preferred in production.",
+         "It stores the history as a list of messages; one long string would be easier to send."],
         """
 **How to run this review as a lead:** rank issues by severity and explain *why*, so the junior learns the pattern rather than the patch.
 
@@ -93,10 +93,10 @@ QUESTIONS = [
 
     # 3 ─ Decisions & delegation
     single("3", "The team must choose an orchestration framework for all future client projects. Which approach shows the best technical leadership?",
-        ["*Define criteria (state and human-in-the-loop support, on-prem fit, observability, team skills, lock-in), prototype the top 2 on one real use case, decide, and record it in an architecture decision record with the trade-offs and when to revisit.",
-         "Pick the most popular framework on GitHub.",
+        ["*Define criteria, prototype the top two on a real use case, then decide and record the trade-offs.",
+         "Pick the framework with the largest community on GitHub.",
          "Let each engineer choose per project so they stay motivated.",
-         "Write a custom framework from scratch so there's no dependency."],
+         "Write a custom framework from scratch, so that no project depends on anyone else."],
         """
 **Decisions should be explicit, evidence-based and written down.** An ADR (context → options → decision → consequences) lets juniors understand *why*, and lets you revisit when things change (for example a client that needs .NET might favor Semantic Kernel; complex stateful workflows with approvals favor LangGraph; a thin custom layer can wrap either to limit lock-in).
 

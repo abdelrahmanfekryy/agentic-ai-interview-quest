@@ -47,10 +47,10 @@ CREATE POLICY tenant_isolation ON documents
 QUESTIONS = [
     # 1 ─ FastAPI & async
     single("1", "Under load this endpoint handles only a few requests at a time and latency explodes. Why?" + ASYNC_CODE,
-        ["*Blocking calls (`requests`, a sync SDK) inside `async def` block the event loop, so one request stalls all the others. Use async clients (httpx.AsyncClient, the async SDK) or a plain `def` endpoint, which FastAPI runs in a threadpool.",
-         "FastAPI can only handle one request at a time by design.",
-         "Pydantic validation of `Question` is too slow.",
-         "The endpoint must return a Pydantic model instead of a dict."],
+        ["*Blocking calls inside `async def` stop the event loop, so one request stalls all the others.",
+         "FastAPI handles only one request at a time by design, so every further user needs another replica.",
+         "Pydantic validates every `Question` on a single core, which becomes the bottleneck under load.",
+         "The endpoint returns a dict instead of a Pydantic model, which makes the serialization slow."],
         """
 **`async def` runs on the event loop.** Any blocking I/O inside it freezes the loop for its whole duration; here up to 4.3 s per request, during which no other request on that worker progresses.
 
@@ -65,9 +65,9 @@ QUESTIONS = [
 
     multi("1", "Which TWO statements about FastAPI and Pydantic in an AI service are correct?",
         ["*Pydantic models on requests and responses validate input and document the API automatically in OpenAPI.",
-         "*`BackgroundTasks` run after the response in the same process, so they're fine for small follow-ups but not for durable jobs like ingestion.",
-         "`BackgroundTasks` are retried automatically if the server restarts.",
-         "Dependencies (`Depends`) can't be async."],
+         "*`BackgroundTasks` run in the same process, so they aren't suited to durable jobs like ingestion.",
+         "`BackgroundTasks` are stored in a queue and repeated automatically if the server restarts in between.",
+         "Dependencies (`Depends`) must be normal functions, because async ones block the event loop."],
         """
 - **Pydantic + OpenAPI:** typed request and response models give validation, clear 422 errors and generated docs and clients for free. The same models can define tool schemas and structured outputs.
 - **BackgroundTasks** live in the web process: if it crashes or redeploys, the work is lost. For ingestion, embeddings or long agent runs, use a **queue** (Celery, RQ, Arq, a cloud queue) with retries.
@@ -77,11 +77,11 @@ QUESTIONS = [
 
     # 2 ─ Queues & workers
     multi("2", "This Celery task sometimes runs twice for the same document after a worker crash, creating duplicate chunks. Which THREE changes fix the root cause?" + CELERY_CODE,
-        ["*Make it idempotent: delete the document's existing chunks (or upsert on a key like doc_id + chunk_no) inside one transaction.",
-         "*Use `acks_late=True` (acknowledge only after success) together with idempotency, so crashed tasks are redelivered safely.",
-         "*Batch the embedding calls and the inserts instead of one row at a time, and commit once at the end.",
-         "Set `max_retries=0` so tasks never repeat.",
-         "Run only one worker so duplicates can't happen."],
+        ["*Make it idempotent: delete the document's old chunks and insert the new ones in one transaction.",
+         "*Use `acks_late=True` together with idempotency, so that crashed tasks are redelivered safely.",
+         "*Batch the embedding calls and inserts, and commit once at the end.",
+         "Set `max_retries=0`, so that a task that failed once is never started a second time.",
+         "Run a single worker, because duplicates can only appear when two workers share a queue."],
         """
 **Queues deliver at least once**, so tasks *will* sometimes run twice (crashes, timeouts, broker redelivery). Design for it:
 
@@ -93,10 +93,10 @@ QUESTIONS = [
 """),
 
     single("2", "Embedding jobs vary from 2 s to 10 min. Workers sit idle while one worker holds a backlog. Which Celery setting most directly helps?",
-        ["*`worker_prefetch_multiplier = 1` (with `acks_late`), so each worker reserves only one task at a time and long tasks don't hold others hostage.",
+        ["*`worker_prefetch_multiplier = 1`, so each worker reserves only one task at a time.",
          "`task_always_eager = True`.",
-         "Raise `worker_prefetch_multiplier` to 50.",
-         "Use a bigger Redis instance."],
+         "Raise `worker_prefetch_multiplier` to 50, so no worker runs dry.",
+         "Use a larger Redis instance, so that the queue is read faster."],
         """
 **Prefetching** lets a worker reserve several messages ahead (by default 4 per process). With mixed task lengths, a worker can sit on short tasks while it runs a 10-minute one. A multiplier of 1 spreads work fairly. Also consider **separate queues** for short and long tasks, each with its own workers.
 
@@ -114,10 +114,10 @@ QUESTIONS = [
 """, extra=["Single shared table without tenant_id"]),
 
     single("3", "You enabled row-level security, but the API still sees every tenant's documents. Why?" + RLS_CODE,
-        ["*Table owners (and superusers or BYPASSRLS roles) bypass RLS by default. Connect as a separate non-owner role, or use `ALTER TABLE documents FORCE ROW LEVEL SECURITY`.",
-         "RLS policies only apply to `INSERT`, not `SELECT`.",
-         "`current_setting` can't be used inside a policy.",
-         "RLS needs a restart of PostgreSQL to take effect."],
+        ["*Table owners and superusers bypass RLS by default, and the API connects as the owner.",
+         "RLS policies apply only to `INSERT` and `UPDATE`; reading needs a separate view for every tenant.",
+         "`current_setting` can't be used inside a policy, so the condition is silently treated as true.",
+         "RLS takes effect only after PostgreSQL has been restarted."],
         """
 **In PostgreSQL, RLS doesn't apply to the table owner unless you `FORCE` it**, and never to superusers or roles with `BYPASSRLS`. The usual setup: migrations run as the owner; the app connects as a limited role; each request sets `SET LOCAL app.tenant_id = '…'` inside its transaction (important with connection pooling, so a reused connection can't leak the last tenant's ID).
 
@@ -128,9 +128,9 @@ QUESTIONS = [
     multi("4", "Which THREE Dockerfile practices matter most for an AI API image?",
         ["*Multi-stage build on a slim base image, so build tools and caches don't ship to production.",
          "*Copy and install requirements before copying the source code, so dependency layers are cached between builds.",
-         "*Run as a non-root user and pass secrets at runtime (environment variables or a secret store), never baked into the image.",
-         "Download model weights at container start from a public URL on every restart.",
-         "Use the `latest` tag for base images so you always get updates."],
+         "*Run as a non-root user, and pass secrets at runtime instead of baking them in.",
+         "Download the model weights from a public URL at every container start, so that the image stays small.",
+         "Use the `latest` tag for base images, so that every build gets the newest updates."],
         """
 - **Multi-stage + slim:** smaller images pull faster and have fewer vulnerabilities.
 - **Layer order:** dependencies change rarely, code changes often. Put the slow, stable layers first.
@@ -202,9 +202,9 @@ These are the levers for self-hosting:
 """, extra=["Raising the temperature"], links=[("PagedAttention / vLLM paper", "https://arxiv.org/abs/2309.06180"), ("Speculative decoding", "https://arxiv.org/abs/2211.17192")]),
 
     single("6", "Roughly how much GPU memory do the *weights* of a 70B-parameter model need in FP16, and in 4-bit?",
-        ["*About 140 GB in FP16 (2 bytes per parameter) and about 35–40 GB in 4-bit, before the KV cache and runtime overhead.",
+        ["*About 140 GB in FP16 and about 35–40 GB in 4-bit.",
          "About 70 GB in FP16 and 7 GB in 4-bit.",
-         "About 280 GB in FP16 and 140 GB in 4-bit.",
+         "About 280 GB in FP16 and about 140 GB in 4-bit.",
          "The same in both, because quantization only speeds up compute."],
         r"""
 **Rule of thumb:** \(M\approx P\times b\) (parameters × bytes per parameter).

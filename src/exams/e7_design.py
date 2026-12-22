@@ -73,8 +73,8 @@ QUESTIONS = [
 """, scenario=IT_CASE, title="Case 1"),
 
     single("1", "What should the first production pilot include?",
-        ["*The top few ticket categories by volume, in shadow mode first (the agent proposes, IT staff act), with an evaluation set built from historical tickets.",
-         "Every ticket category at once, with automatic actions enabled, to show the full value quickly.",
+        ["*The few most common ticket categories, in shadow mode first: the agent proposes, IT staff act.",
+         "Every ticket category at once, with automatic actions enabled from day one.",
          "Only a chat interface over the knowledge base, with no telemetry, forever.",
          "A fine-tuned model trained on all historical tickets before anything else."],
         """
@@ -112,10 +112,10 @@ QUESTIONS = [
 
     multi("2", "How do you choose the self-hosted LLM? Choose THREE.",
         ["*Shortlist open-weight models with strong Arabic support and a license that allows the bank's use.",
-         "*Evaluate each candidate (at the quantization you'll deploy) on the bank's own Arabic and English questions with retrieved context.",
+         "*Evaluate each candidate, as it will be deployed, on the bank's own questions.",
          "*Load-test the finalists on the bank's hardware to check latency and concurrency fit the budget.",
-         "Pick the model with the highest English leaderboard score.",
-         "Pick the largest model available, since bigger is always better for Arabic."],
+         "Pick the model with the highest score on the public English leaderboards.",
+         "Pick the largest model that fits on the hardware, since a bigger model is always better at Arabic."],
         """
 **Selection = license + quality on *your* task + cost/latency on *your* hardware.** Arabic quality varies a lot between models (some have Arabic-focused training), and quantization can hurt one language more than another. Check licenses (commercial use, user thresholds, region restrictions) with the client's legal team.
 
@@ -166,10 +166,10 @@ Frameworks like LiveKit Agents or Pipecat provide these building blocks (VAD, tu
 """, scenario=DOC_CASE, title="Case 4"),
 
     single("4", "The model extracts cheque amounts with 97% field accuracy. The finance team says any wrong amount in the database is a serious incident. What do you do?",
-        ["*Cross-check the amount in figures against the amount in words, and send any mismatch or low-confidence result to human review, so wrong amounts rarely reach the database even if 3% of extractions need a human.",
-         "Ship it: 97% is better than manual typing.",
-         "Retrain until accuracy is 100%, then ship.",
-         "Ask the model to double-check its answer and trust the second answer."],
+        ["*Compare the amount in figures with the amount in words, and send doubtful cases to a person.",
+         "Ship it: 97% is clearly better than manual typing, so the number of incidents will go down anyway.",
+         "Retrain with more cheques until the accuracy is 100%, and only then ship it.",
+         "Ask the model to double-check each amount, and store the second answer, because it had more time to think."],
         """
 **Design for the cost of errors, not the accuracy number.** Redundant signals on the document (figures vs words), plus confidence thresholds and a human-review queue, move errors out of the database and into a fast review step. You report two numbers: the straight-through rate (automation) and the **error rate in the database** (safety).
 

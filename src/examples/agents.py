@@ -298,4 +298,101 @@ Reply in the user's language, at most 5 short sentences, then any citations.
 
 Saved as `prompts/it_support/v12.md`; the trace records `prompt_version=v12`; the PR that changed it shows the evaluation diff (for example *correct 88% → 91%, unsafe 0 → 0*).
 """,
+
+'calls `search_tickets("printr")` 14 times': r"""
+The guard fits in a few lines:
+
+```python
+seen = Counter()
+for step in range(MAX_STEPS):
+    call = next_tool_call(messages)
+    key = (call.name, json.dumps(call.args, sort_keys=True))
+    seen[key] += 1
+    if seen[key] > 2:
+        messages.append(tool_message(call.id, "Same call failed twice. Change the arguments or ask the user."))
+        continue
+    messages.append(tool_message(call.id, run_safely(call)))
+```
+""",
+
+'way of thinking ahead to the task it suits best': r"""
+**Combined in one job:** "Prepare the laptop for a new employee."
+
+1. **Plan:** create account → install software → test → hand over
+2. **ReAct** inside "install software": the installer fails → read the message → free disk space → try again
+3. **Reflection** at the end: run the checklist; one item fails → fix it → run it again
+""",
+
+'Six agents pass a task along': r"""
+| Success per step | 3 steps | 6 steps | 10 steps |
+|---|---|---|---|
+| 99% | 97% | 94% | 90% |
+| 97% | 91% | **83%** | 74% |
+| 90% | 73% | 53% | 35% |
+
+Adding a check that catches half of the errors turns 97% per step into 98.5%, and the whole chain from 83% into 91%.
+""",
+
+'kind of agent memory to an example': r"""
+What the prompt looks like when Sara writes again a week later:
+
+```text
+[procedural] Always check the device before suggesting a fix.
+[semantic]   Sara uses LT-4411. Prefers Arabic.
+[episodic]   12 May: disk was full; clearing temp files helped.
+[short-term] user: "My laptop is slow again."
+```
+
+Four short lines replace the whole old conversation.
+""",
+
+"gets the details of a colleague's device": r"""
+```python
+def search_memory(query: str, user: AuthenticatedUser):
+    return store.search(
+        namespace=("memories", user.id),      # from the login, not from the chat
+        query=query, limit=5)
+```
+
+And a test that must never fail:
+
+```python
+def test_no_foreign_memories():
+    save_memory(sara, "uses LT-4411")
+    assert search_memory("laptop", user=omar) == []
+```
+""",
+
+'Zero-shot, your classifier prompt returns "Hardware"': r"""
+```python
+class Triage(BaseModel):
+    category: Literal["hardware", "software", "access", "network", "other"]
+
+EXAMPLES = '''
+"Outlook can't connect, but the browser works" -> software
+"No website opens, Outlook is offline too"     -> network
+"Forgot my password"                           -> access
+'''
+```
+
+The schema fixes the spelling, the examples fix the borderline cases.
+""",
+
+'often picks the wrong tool among 25': r"""
+| Before | After |
+|---|---|
+| `query`, `search`, `lookup`, `find_data` | `search_help_articles`, `get_ticket`, `get_device_health` |
+| 25 tools in every request | 5 per step, chosen by the current phase |
+| right tool in 71% of the test cases | right tool in 94% (example numbers) |
+
+Measure it with a small test set: question → expected tool.
+""",
+
+"book through an airline's own AI agent": r"""
+| | MCP | A2A |
+|---|---|---|
+| Other side | a tool server | an independent agent |
+| Request | `search_flights(from, to, date)` | "Find a flight to Dubai under $400, flexible by a day" |
+| Reply | a list | "Only with a stop. Is that fine?" … later: booked |
+""",
 }

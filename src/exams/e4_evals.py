@@ -56,10 +56,10 @@ The common mistake is relying only on vibes or only on one aggregate score.
 """),
 
     single("1", "Your golden set has 60 questions and the new prompt scores 85% vs 82% for the old one. What's the right conclusion?",
-        ["*Probably noise: with 60 items, 3 points is about 2 questions. Look at per-item differences, run repeated trials, and grow the set before claiming a win.",
-         "Ship the new prompt: it's 3 points better.",
-         "The old prompt is better because the change is too small.",
-         "Accuracy can't be compared between prompts."],
+        ["*Probably noise: 3 points are about 2 questions here. Compare case by case and grow the set.",
+         "Ship the new prompt: it is 3 points better, and both versions were measured on exactly the same questions.",
+         "The old prompt is the better choice, because a change this small never justifies the risk of a release.",
+         "The two can't be compared, because accuracy is only defined for one prompt at a time."],
         r"""
 **Small evaluation sets are noisy.** With \(n=60\), the standard error of an 85% score is about \(\sqrt{0.85\times0.15/60}\approx4.6\) points, so a 3-point gap means little. LLM outputs also vary between runs.
 
@@ -68,10 +68,10 @@ The common mistake is relying only on vibes or only on one aggregate score.
 
     # 2 ─ Hallucination & LLM-as-judge
     multi("2", "You use an LLM as a judge to compare two answers. Which TWO biases are well documented, and how do you reduce them?",
-        ["*Position bias: judges favor the first (or second) answer. Run each comparison in both orders and count only consistent wins.",
-         "*Verbosity bias: judges favor longer answers. Use a rubric that rewards correctness and concision, and calibrate with human labels.",
-         "Judges always prefer answers from other model families.",
-         "LLM judges are unbiased if temperature is 0."],
+        ["*Position bias: the first answer wins more often. Judge both orders and count consistent wins.",
+         "*Length bias: longer answers win more often. Use a rubric that rewards correct and concise answers.",
+         "Family bias: judges always prefer answers from other model families. Judge with the same model instead.",
+         "No bias at all, as long as the temperature is 0. Then a single comparison is enough."],
         """
 "Judging LLM-as-a-judge" (Zheng et al., 2023) documented **position bias**, **verbosity bias** and **self-enhancement bias** (judges tend to prefer outputs from their own model family, so the third option has it backwards).
 
@@ -79,10 +79,10 @@ The common mistake is relying only on vibes or only on one aggregate score.
 """, links=[("Judging LLM-as-a-judge", "https://arxiv.org/abs/2306.05685")]),
 
     single("2", "What's the most practical way to measure hallucination in a RAG system?",
-        ["*Check groundedness: split the answer into claims and verify each is supported by the retrieved context (with an NLI model or a judge), and track the share of unsupported claims.",
-         "Ask the model at the end of each answer whether it hallucinated.",
-         "Count how many answers contain numbers.",
-         "Measure perplexity of the answers."],
+        ["*Split the answer into claims and check whether the retrieved context supports each one.",
+         "Ask the model after each answer whether it hallucinated, and count how often it says yes.",
+         "Count how many answers contain numbers, names or dates, because these are what models invent.",
+         "Measure the perplexity of the answers, because invented text is always less fluent."],
         """
 **Faithfulness / groundedness** is the core metric: is every claim backed by the provided context? Tools such as RAGAS, DeepEval or cloud groundedness checks automate claim extraction and verification. Pair it with **answer correctness** against references (an answer can be grounded in the wrong document) and with **"I don't know" behavior** when the answer isn't in the context.
 
@@ -127,10 +127,10 @@ The common mistake is relying only on vibes or only on one aggregate score.
 """, extra=["BLEU score"], links=[("τ-bench", "https://arxiv.org/abs/2406.12045")]),
 
     single("3", "An agent resolves 90% of test tickets correctly, but in 2 of 300 runs it restarted a user's machine without checking that work was saved. How should this affect the release decision?",
-        ["*Block the release: safety failures are a separate gate with a zero threshold, not averaged into the success rate. Fix the policy (approval or a pre-check) and add these cases to the test set.",
-         "Ship it: 99.3% safe is excellent.",
-         "Ship it, and fix it in the next sprint if a user complains.",
-         "Lower the success target to compensate."],
+        ["*Block the release: safety failures are a separate gate with a threshold of zero.",
+         "Ship it: 99.3% of the runs were safe, which is better than most human technicians.",
+         "Ship it, and plan the fix for the next sprint in case a user really complains about lost work.",
+         "Lower the target for resolved tickets, so that the agent acts less often."],
         """
 **Severity matters more than averages.** Define failure classes up front: harmless (a weaker answer), costly (an unnecessary escalation), **unsafe** (data loss, wrong destructive action). Unsafe failures have their own threshold, usually zero on the evaluation set, and a guard in code (an approval step or a pre-condition check such as "unsaved documents open → ask the user").
 
@@ -139,11 +139,11 @@ Then add the failing cases to the golden set so they stay fixed.
 
     # 4 ─ Tracing & failure analysis
     multi("4", "What should a production trace for one agent run contain so you can debug failures? Choose THREE.",
-        ["*Every LLM call: model and version, prompt (or prompt version and variables), output, token counts, latency and cost.",
+        ["*Every LLM call: model and prompt version, output, tokens, latency and cost.",
          "*Every tool call: name, arguments, result or error, duration, with the same trace ID.",
          "*Retrieval details: the query, the chunk IDs returned and their scores.",
-         "Only the final answer, to save storage.",
-         "The user's password, so you can reproduce their session."],
+         "Only the final answer and a timestamp, because everything else can be reproduced later.",
+         "The user's password and session token, so that you can reproduce their session exactly."],
         """
 **A trace is the call stack of an AI system.** Without per-step detail you can't tell whether a bad answer came from retrieval, the prompt, the model or a tool. Use one trace ID per request and spans for each step. OpenTelemetry has GenAI semantic conventions (`gen_ai.*` attributes); tools like Langfuse, LangSmith, Arize Phoenix and Azure AI Foundry tracing show the spans visually.
 
@@ -174,9 +174,9 @@ Then add the failing cases to the golden set so they stay fixed.
     # 5 ─ Reliability patterns
     multi("5", "This wrapper caused a production incident during a provider outage. Which TWO changes are most important?" + RETRY_CODE,
         ["*Set a per-call timeout, plus an overall deadline for the request.",
-         "*Retry only on retryable errors (429, 5xx, timeouts) with exponential backoff and jitter, honoring `Retry-After`; don't retry 400/401 errors.",
-         "Increase the attempts to 20 so it eventually succeeds.",
-         "Remove retries completely."],
+         "*Retry only errors that can go away (429, 5xx, timeouts), with backoff and jitter.",
+         "Increase the attempts to 20 with the same short wait, so that every call eventually succeeds.",
+         "Remove the retries completely, so that every short hiccup reaches the user."],
         """
 **What went wrong:** with no timeout, calls hang and tie up workers; fixed 1-second retries on *every* error hammer a struggling provider (a retry storm) and also retry requests that can never succeed.
 
@@ -206,9 +206,9 @@ These are classic distributed-systems patterns that apply directly to agents, be
     multi("6", "A voice or chat agent feels slow: about 6 s before anything appears. Which THREE changes reduce perceived latency the most?",
         ["*Stream tokens to the user so the first words appear in well under a second.",
          "*Run independent steps in parallel (retrieval and a profile lookup at the same time).",
-         "*Use a smaller, faster model for routing and classification, and the large model only where it's needed.",
-         "Raise `max_tokens` so the model doesn't stop early.",
-         "Add an extra LLM call to check every answer before showing it."],
+         "*Use a small, fast model for routing and classification.",
+         "Raise `max_tokens`, so that the model isn't interrupted and has to start its answer again.",
+         "Add an extra LLM call that checks every answer before anything is shown."],
         """
 **Measure first:** break down time to first token (TTFT), retrieval time, tool time and generation time per step.
 
@@ -230,5 +230,102 @@ These are classic distributed-systems patterns that apply directly to agents, be
 - **Semantic cache across users: No.** "What's my leave balance?" from two users is semantically identical but has different answers. Similar-but-different questions also return wrong answers. Scope the cache by user/tenant/ACL, use a high similarity threshold, and set expiry.
 - **Embedding cache: Yes.** Key by content hash plus model version.
 - **Permission-aware keys: Yes.** Otherwise the cache becomes a data-leak path.
+"""),
+
+    # ─ Added with the zero-to-hero chapters (kept at the end so question IDs, and saved progress, don't change)
+    single("4", "Your assistant's waiting times: average 2.4 s, p50 1.5 s, p95 9 s. What does this tell you?",
+        ["*Most users are served quickly, but about 1 in 20 requests takes 9 seconds or longer.",
+         "Most users wait about 2.4 seconds, because the average shows what a typical request looks like.",
+         "95% of the users wait about 9 seconds.",
+         "Half of the users wait longer than 2.4 seconds."],
+        """
+- **p50 = 1.5 s:** half of the requests are at least this fast. That's the normal experience.
+- **p95 = 9 s:** 95 of 100 stay under 9 s, and the rest are worse.
+- The **average** describes nobody: a few very slow requests pull it up.
+
+Next step: open the traces of the slowest 5%. They usually share one cause, such as a certain tool, very long prompts, or retries.
+"""),
+
+    single("4", "Your target is 99.5% successful requests per month at 100,000 requests. After an outage you count 800 failures on day 12. What follows?",
+        ["*The error budget of 500 is used up, so stability comes before new features for the rest of the month.",
+         "Nothing for now, because 800 of 100,000 is still below 1% of all requests.",
+         "The target was too strict and should be lowered to 99%.",
+         "The assistant must be switched off until the next month."],
+        r"""
+$$0.5\%\times100{,}000=500\ \text{failures allowed}$$
+
+800 is over budget. The agreement behind an SLO is made **before** the trouble: with budget left, the team may take risks; without it, risky releases wait and the causes are fixed.
+
+**Why the others are wrong:** 99.5% was the promise, not 99%. Moving the goalposts after a miss makes the target worthless. Switching off punishes the users.
+"""),
+
+    match("1", "Match each step of a careful release to the question it answers.",
+        [("Release gate on the golden set", "Did anything get worse that we already know how to test?"),
+         ("Shadow test", "Does it cope with real traffic, without users seeing it?"),
+         ("Canary", "Is it safe for a small share of real users?"),
+         ("A/B test", "Is it measurably better than the old version?"),
+         ("Rollback", "How do we get back within seconds?")],
+        """
+The usual order: **gate → shadow → canary → everyone**, with a rollback ready all the time. An A/B test is optional: use it when you need proof that something is *better*, not only that it's safe.
+
+Careful with shadow tests of agents: tools that change something must be **switched off** in the copy, or every refund happens twice.
+""", extra=["How many tokens fit in the context window?"]),
+
+    single("2", "5% of your assistant's answers are bad. Your LLM judge agrees with human graders 95% of the time. Can you rely on it?",
+        ["*Not yet: a judge that calls everything good would reach 95% too. Check how many bad answers it catches.",
+         "Yes, 95% agreement is more than two human graders usually reach with each other, so it can replace them.",
+         "Yes, as long as the judge is a different model from the assistant.",
+         "No, LLM judges can never be used for quality checks."],
+        """
+When bad answers are rare, plain agreement hides everything. Look at the two groups separately:
+
+- Of the **bad** answers, how many does the judge catch?
+- Of the **good** answers, how many does it wrongly reject?
+
+A useful check set for the judge therefore needs **many bad examples**, for instance 50 good and 50 bad, even if real traffic looks different.
+"""),
+
+    single("3", "An agent solves a task with a 90% chance. A user needs it four times this week. How likely is it that all four work?",
+        ["*About 66%",
+         "About 90%",
+         "About 86%",
+         "About 36%"],
+        r"""
+$$\text{pass}^4=0.9^{4}\approx0.66$$
+
+So one user in three sees at least one failure within a week. For users, reliability means **every time**. That's why important test cases are run several times, and pass^k is reported next to the simple success rate.
+"""),
+
+    single("5", "Hundreds of clients retry after 1, 2, 4 and 8 seconds. After an outage the service comes back and collapses again. What is missing?",
+        ["*Random extra waiting time (jitter), so the retries don't all arrive together.",
+         "More retries, so that every client gets through eventually.",
+         "Shorter waiting times, so that the queue empties sooner.",
+         "A higher timeout, so that the slow calls right after the outage have more time to finish."],
+        """
+All clients failed at the same moment and wait **equally long**, so they return as one wave: at 1 s, at 3 s, at 7 s. **Jitter** spreads them out into a steady trickle.
+
+A **circuit breaker** helps in addition: after several failures it stops the calls completely and lets a single test call through later.
+
+**Why the others are wrong:** more or faster retries make the wave bigger. A longer timeout keeps connections busy for longer.
+""", links=[("Retry strategies, interactive (Sam Rose)", "https://encore.dev/blog/retries")]),
+
+    open_q("1", "\"A new model version is out. How do you bring it to 50,000 users without breaking anything?\"",
+        """
+**Model answer: small steps, each with a number and a way back.**
+
+1. **Pin the versions.** The current model, prompt, tools and search settings are one release with a number. Without that, there is no way back.
+2. **Offline first.** Run the golden set on old and new. Compare **case by case**: which answers got worse, and in which language or topic? Safety cases must have zero failures.
+3. **Adapt the prompt.** A new model often needs small changes. Then run the tests again.
+4. **Shadow test.** A copy of the real traffic, with actions switched off. Check speed, cost and formats.
+5. **Canary:** 1% → 5% → 25% → 100%. At each step compare errors, p95, cost per conversation, thumbs down and handovers to people with the old version.
+6. **Rollback** through a switch, not a new deployment. Decide **beforehand** at which numbers you go back.
+7. **Afterwards:** read traces of the new failures and turn them into test cases.
+
+**Good things to add**
+- Agree on the thresholds with the client before starting.
+- "Better on public benchmarks" doesn't mean better on our task.
+- Caches: an answer stored by the old model must not be served as the new one's.
+
+**Red flags:** switching everyone on a Friday evening; judging by a handful of chats; using a model name like "latest" that changes without notice.
 """),
 ]

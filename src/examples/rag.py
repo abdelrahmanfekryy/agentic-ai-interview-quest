@@ -250,4 +250,108 @@ The user writes: **"عايز اعمل reset للـ password بتاعي"** (Egypt
 
 An evaluation set built only from translated English questions would never include this kind of query.
 """,
+
+'chunking strategy to the situation it was made for': r"""
+The same company, four sources:
+
+| Source | Strategy |
+|---|---|
+| HR policy (Word, clean headings) | structure, then recursive for sections over 400 tokens, with the section as parent |
+| Help articles | one article or one section = one chunk |
+| Meeting transcripts | semantic, with date and participants as labels |
+| Price table | whole rows, header repeated in every chunk |
+""",
+
+'answers miss the exception two lines below': r"""
+```python
+for section in sections:
+    pid = store_parent(section.text)                       # the big piece, for reading
+    for sentence_group in split_small(section.text, 60):   # small pieces, for searching
+        index.add(embed(sentence_group), parent_id=pid)
+
+hits = index.search(embed(question), limit=10)
+parents = unique(h.parent_id for h in hits)[:4]            # several hits can share one parent
+context = [load_parent(p) for p in parents]
+```
+
+The answer changes from *"Yes, up to 10 days"* to *"Yes, up to 10 days, **but not during probation**"*.
+""",
+
+'covers leave, sick days, travel, laptops and parking': r"""
+Similarity to the question "Where can I park?" (example values):
+
+| Chunk | Similarity |
+|---|---|
+| everything in one chunk of 2,000 tokens | 0.41 |
+| only the parking section, 120 tokens | **0.83** |
+| only "It costs 5 dollars." | 0.29 |
+""",
+
+'statement about chunking in practice': r"""
+Chroma's measurements for the needed text and the useful share of what was found:
+
+| Setting (tokens) | Needed text found | Useful share |
+|---|---|---|
+| fixed, 800, overlap 400 | 87.9% | 1.4% |
+| recursive, 200, no overlap | 88.1% | **7.0%** |
+
+With the first setting, about 98 of 100 tokens you pay for don't help the answer.
+""",
+
+'Ahmed leaves in June. Which projects are at risk': r"""
+```text
+MATCH (p:Person {name: 'Ahmed'})-[:MAINTAINS]->(s)<-[:USES]-(project)<-[:LEADS]-(lead)
+RETURN project.name, lead.name
+```
+
+| project | lead |
+|---|---|
+| Payroll | Sara |
+| Invoices | Karim |
+
+The LLM only has to turn this into a sentence: *"Payroll and Invoices are at risk. Tell Sara and Karim."*
+""",
+
+'question to the approach that fits it best': r"""
+A small router in front, as a strict schema:
+
+```python
+class Route(BaseModel):
+    path: Literal["standard", "graph_local", "graph_global", "sql", "agentic"]
+    reason: str
+```
+
+A typical split in an internal assistant (example): 82% standard, 7% SQL, 6% local, 3% agentic, 2% global. So the expensive paths stay rare.
+""",
+
+'add GraphRAG to a system with confidential documents': r"""
+```sql
+SELECT e.source, e.relation, e.target
+FROM edges e
+WHERE e.source = 'Company A'
+  AND e.acl_groups && $user_groups      -- every edge carries the rights of its document
+```
+
+If two documents support the same edge, store both sources: a user may see it as soon as they may read **one** of them.
+""",
+
+'the needed chunk was candidate number 14': r"""
+| | Before | With reranker |
+|---|---|---|
+| Needed chunk among 50 candidates | 93% | 93% |
+| Needed chunk among the final 5 | 71% | **88%** |
+| Extra waiting time | – | 60 ms |
+
+(Example numbers.) The first row doesn't change: a reranker can't find anything new.
+""",
+
+'check of a RAG answer to the question it asks': r"""
+**Question:** "How many leave days can I carry over?" · **Chunk:** "Up to 10 unused days can be carried over."
+
+| Answer | Faithful? | Relevant? |
+|---|---|---|
+| "Up to 10 days." | ✓ | ✓ |
+| "10 days, plus a 5% bonus." | ✗ the bonus is invented | ✓ |
+| "Unused days can be carried over." | ✓ | ✗ how many? |
+""",
 }

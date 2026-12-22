@@ -217,4 +217,92 @@ trainer = Trainer(model=model, args=args, train_dataset=train, eval_dataset=val,
                   callbacks=[EarlyStoppingCallback(early_stopping_patience=2)])
 ```
 """,
+
+"A token's query is q = [1, 0, 2]": r"""
+The same scores as shares, with \(\sqrt{d_k}=\sqrt3\approx1.73\):
+
+| Token | Score | ÷ 1.73 | Share |
+|---|---|---|---|
+| cat | 2 | 1.15 | 8% |
+| **sat** | 6 | 3.46 | **78%** |
+| mat | 3 | 1.73 | 14% |
+
+Change the query to [0, 1, 0] and "mat" wins with a score of 9: the query decides which numbers matter.
+""",
+
+'Match each part of a transformer layer to its job': r"""
+One word on its way through a layer, with small numbers:
+
+| Step | Vector |
+|---|---|
+| in | [1, 7, −5, −5] |
+| attention adds [0, 0, 4, −2] | [1, 7, −1, −7] |
+| MLP adds [3, −2, 0, 1] | [4, 5, −1, −6] |
+
+The original [1, 7, −5, −5] is still in there: every step only **added** something.
+""",
+
+'where do Q, K and V come from in the cross-attention step': r"""
+Translating "The cat sleeps". The decoder has written "Le chat" and asks for the next word:
+
+| English word (K, V) | Share |
+|---|---|
+| The | 5% |
+| cat | 10% |
+| **sleeps** | **85%** |
+
+→ writes "dort". For the previous word, the same K and V were used, but the query was different, and "cat" won.
+""",
+
+'sort 10 million short emails a day': r"""
+A rough comparison with example prices, for 10 million emails of 200 tokens a day:
+
+| Option | Cost per day |
+|---|---|
+| Large LLM at $2.50 per million input tokens | \(2{,}000\times2.50=\$5{,}000\) |
+| Small LLM at $0.15 per million | $300 |
+| Fine-tuned encoder on one or two rented graphics cards | tens of dollars |
+
+A good path: let a large LLM label 20,000 emails, have people check a sample, then train the small encoder on them.
+""",
+
+'statement about positions in a transformer': r"""
+Prompt caching shows the last statement in practice:
+
+- Request 1: `[rules][tools][question A]`
+- Request 2: `[rules][tools][question B]` → the first two parts are reused ✓
+- Request 3: `[today's date][rules][tools][question B]` → **nothing** is reused ✗, because the very first tokens changed
+
+Fix: put the date at the **end** of the prompt.
+""",
+
+'Mixtral 8x7B stores about 47 billion parameters': r"""
+$$47\times10^{9}\ \text{parameters}\times2\ \text{bytes}=94\ \text{GB}\qquad\text{at 4 bits: about }24\ \text{GB}$$
+
+So in 16-bit it doesn't fit on one 80 GB card, although it answers about as fast as a 13B model, which would need only 26 GB.
+""",
+
+'a text of 1,000 tokens goes through the model once': r"""
+Training text "The cat sat down":
+
+| Input | Target |
+|---|---|
+| `<BOS>` | The |
+| The | cat |
+| cat | sat |
+| sat | down |
+
+Four lessons from one pass. The loss is the average of the four.
+""",
+
+'between pressing Enter and seeing the first word': r"""
+A 2,000-token prompt with a 300-token answer:
+
+| Phase | Work | Time (example) |
+|---|---|---|
+| Read the prompt | 2,000 tokens in one parallel pass | 0.4 s to the first word |
+| Write the answer | 300 passes with 1 new token each | 300 × 20 ms = 6 s |
+
+With a 20,000-token prompt, the first word would take several seconds, while the writing speed would change much less.
+""",
 }

@@ -202,4 +202,87 @@ key = (tenant_id, user_id if personal(intent) else "shared", acl_hash, normalize
 ```
 …and put only the user's question and history after it, so the provider can reuse the cached prefix.
 """,
+
+'average 2.4 s, p50 1.5 s, p95 9 s': r"""
+20 requests, sorted (seconds):
+
+`1.0 1.1 1.1 1.2 1.2 1.3 1.3 1.4 1.4 1.5 | 1.5 1.6 1.6 1.7 1.8 1.9 2.0 2.2 9.0 12.0`
+
+- Number 10 of 20 → p50 = **1.5 s**
+- Number 19 of 20 → p95 = **9.0 s**
+- Sum 47.8 ÷ 20 → average = **2.4 s**, slower than 18 of the 20 requests
+""",
+
+'After an outage you count 800 failures on day 12': r"""
+How fast the budget burns tells you when to wake somebody up:
+
+| Situation | Budget lasts |
+|---|---|
+| 0.5% failures, as planned | the whole month |
+| 1% failures | 15 days → look at it tomorrow |
+| 5% failures | 3 days → look at it today |
+| 50% failures | about 7 hours → wake someone up |
+""",
+
+'step of a careful release to the question it answers': r"""
+A real-looking release diary:
+
+| Day | Step | Result |
+|---|---|---|
+| Mon | gate | 92.4% vs 91.8%, unsafe 0 ✓ |
+| Tue | shadow | 3% of the tool calls have a wrong date format ✗ → fixed |
+| Wed | shadow again | ✓ |
+| Thu | canary 5% | complaints unchanged ✓ |
+| Mon | 100% | ✓ |
+
+The golden set didn't contain that date format. Now it does.
+""",
+
+'Your LLM judge agrees with human graders 95% of the time': r"""
+1,000 answers, 50 of them bad:
+
+| | Judge A | Judge B |
+|---|---|---|
+| Bad answers caught | 0 of 50 | 42 of 50 |
+| Good answers wrongly rejected | 0 of 950 | 42 of 950 |
+| Agreement | 95.0% | 95.0% |
+
+The same agreement, but A is useless and B finds 84% of the problems.
+""",
+
+'An agent solves a task with a 90% chance': r"""
+| Success per run | 4 times in a row | 10 times in a row |
+|---|---|---|
+| 90% | 66% | 35% |
+| 95% | 81% | 60% |
+| 99% | 96% | 90% |
+
+Going from 90% to 95% sounds small, but it nearly halves the number of users who see a failure in a week (34% → 19%).
+""",
+
+'Hundreds of clients retry after 1, 2, 4 and 8 seconds': r"""
+```python
+from tenacity import retry, stop_after_attempt, wait_random_exponential
+
+@retry(stop=stop_after_attempt(4), wait=wait_random_exponential(multiplier=1, max=20))
+def call_llm(payload):
+    return client.chat.completions.create(**payload, timeout=20)
+```
+
+With 500 clients and a fixed wait, 500 calls arrive in the same instant. Spread at random over 4 seconds, it's about 125 per second.
+""",
+
+'bring it to 50,000 users without breaking anything': r"""
+The numbers that decide, written down before the start:
+
+| Signal in the canary | Go on | Go back |
+|---|---|---|
+| Unsafe actions | 0 | 1 or more |
+| Failed requests | ≤ old + 0.2 points | above |
+| p95 | ≤ 4 s | above 5 s |
+| Thumbs down | ≤ old + 10% | above 25% more |
+| Cost per conversation | ≤ $0.05 | above $0.08 |
+
+Between the two columns: stay at this step and look at traces.
+""",
 }
