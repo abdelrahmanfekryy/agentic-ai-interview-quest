@@ -53,8 +53,116 @@ def chunking():
     return s.fig(300, "The same page, cut four ways. Bad cuts can't be repaired later by a better LLM")
 
 
+def chunk_size():
+    """Chapter 4: one chunk is one point on the map, so a mixed chunk lands in the middle of nowhere."""
+    s = Scene(3, 6.0)
+    _story(s, ["Too big: one chunk, but three topics. It gets only ONE point on\nthe map: the average of all three, close to none of them.",
+               "Too small: a single sentence without its surroundings. What must\nbe approved, and by whom? Its point is just as useless.",
+               "Right: one idea, complete. Its point lands exactly where\nquestions about this topic land."])
+    s.add(f'<rect class="k7 dash" x="424" y="66" width="282" height="236" rx="12"/>', _t(436, 84, "the map of meanings", 12, cls="tm"))
+    T = {"leave": (500, 156, 1), "sick days": (650, 150, 2), "travel": (540, 262, 3)}
+    for n, (x, y, k) in T.items():
+        s.add(f'<circle class="k{k}" fill-opacity=".3" cx="{x}" cy="{y}" r="34"/>', _t(x, y - 44, n, 12, "middle", "tm"))
+    s.add(f'<circle class="k4" cx="512" cy="166" r="8"/>', _t(524, 168, "question", 12, cls="tw"))
+    big = [("Up to 10 leave days can be carried over.", 1), ("Report sick days before 9:00.", 2), ("Book trips through the portal.", 3)]
+    s.add(s.during("".join(_box(26, 92 + i * 48, 360, 40, k, tx, 13, rx=4) for i, (tx, k) in enumerate(big)) + '<rect class="v5" fill="none" x="18" y="84" width="376" height="152" rx="10"/>', 0, 0, .3))
+    s.add(s.during(_box(26, 140, 360, 40, 7, "It must be approved first.", 13, rx=4) + '<rect class="v5" fill="none" x="18" y="132" width="376" height="56" rx="10"/>', 1, 1, .3))
+    s.add(s.during(_box(26, 120, 360, 62, 1, "Up to 10 leave days can be carried over.\nHR must approve it first.", 13, rx=4) + '<rect class="v6" fill="none" x="18" y="112" width="376" height="78" rx="10"/>', 2, 2, .3))
+    for st, (x, y), k, lab, y0 in ((0, (596, 202), 5, "the big chunk", 160), (1, (650, 250), 5, "the tiny chunk", 160), (2, (488, 148), 6, "", 150)):
+        s.add(s.during(f'<path class="v{k}" style="stroke-width:2.5" fill="none" d="M398,{y0} L{x - 10},{y}" marker-end="url(#{s.uid})"/><circle class="k{k}" cx="{x}" cy="{y}" r="8"/>' + (_t(x, y + 20, lab, 12, "middle", "tw") if lab else ""), st, st, 1.6))
+    for st, tx, k in ((0, "far from the question  ✗", 5), (1, "means nothing on its own  ✗", 5), (2, "right next to the question  ✓", 6)):
+        s.add(s.during(_box(66, 254, 280, 36, k, tx, 14, rx=10), st, st, 2.8))
+    return s.fig(316, "Why size matters: every chunk becomes a single point, no matter how much is inside")
+
+
+def recursive():
+    """Chapter 4: cut at the largest natural border that is small enough."""
+    s = Scene(4, 6.0)
+    _story(s, ["The limit is 100 words per chunk. First try the biggest natural\nborders: the sections. Section A fits. Section B is too long.",
+               "Go one level down, but only inside section B: cut it at its\nparagraphs. The first one fits, the second is still too long.",
+               "One more level, only for that paragraph: cut between sentences.\nNow both parts fit.",
+               "The result: 4 chunks, all within the limit, and each cut falls\nwhere a person would pause. Nothing is torn apart."])
+    sc = 2.12
+    row = lambda y, items, st, lab: (s.add(s.appear(_t(14, y - 13, lab, 12, cls="tm"), st, .1, 0)),
+                                     [s.add(s.appear(_box(x, y, w * sc - 5, 40, 6 if w <= 100 else 5, f"{n}: {w} words {'✓' if w <= 100 else '✗ too long'}", 13, rx=6), st, .4 + i * .7)) for i, (n, x, w) in enumerate(items)])
+    A, B = 14, 14 + 80 * sc
+    row(88, [("section A", A, 80), ("section B", B, 230)], 0, "cut at sections")
+    row(158, [("paragraph 1", B, 90), ("paragraph 2", B + 90 * sc, 140)], 1, "cut at paragraphs")
+    P = B + 90 * sc
+    row(228, [("part 1", P, 75), ("part 2", P + 75 * sc, 65)], 2, "cut at sentences")
+    for x, y0, st in ((B, 130, 1), (B + 230 * sc - 5, 130, 1), (P, 200, 2), (P + 140 * sc - 5, 200, 2)):
+        s.add(s.draw(f"M{x:.0f},{y0} V{y0 + 26}", st, 7, .1, .3, width=2))
+    for i, (x, w) in enumerate(((A, 80), (B, 90), (P, 75), (P + 75 * sc, 65))):
+        s.add(s.appear(_box(x, 298, w * sc - 5, 36, 6, f"chunk {i + 1}", 14, rx=6), 3, .3 + i * .4))
+    return s.fig(348, "Recursive chunking works like breaking chocolate: along the big grooves first, the small ones only where a piece is still too large")
+
+
+def semantic():
+    """Chapter 4: cut where the meaning jumps."""
+    s = Scene(3, 6.0)
+    _story(s, ["Six sentences, no headings, no paragraphs. Where does one topic\nend and the next begin?",
+               "Compare the embedding of each sentence with the next one.\nSame topic: high similarity. New topic: it suddenly drops.",
+               "Cut at the drops. Each chunk is one topic, even though the text\nhad no visible structure."])
+    sent = [("25 days of\nleave a year", 1), ("10 can be\ncarried over", 1), ("HR has to\napprove it", 1), ("the printer is\non floor 2", 2), ("paper is in\nthe cabinet", 2), ("lunch starts\nat 12:00", 4)]
+    sim = [.82, .79, .21, .76, .18]
+    X = lambda i: 14 + i * 117
+    for i, (tx, k) in enumerate(sent):
+        s.add(s.appear(_box(X(i), 72, 108, 50, 7, tx, 12.5, rx=8), 0, .3 + i * .3), s.appear(_box(X(i), 72, 108, 50, k, tx, 12.5, rx=8), 2, 1.2, 0))
+    s.add(_t(14, 146, "similarity to the next sentence", 12, cls="tm"), f'<line class="ax" x1="14" y1="256" x2="706" y2="256"/>')
+    for i, v in enumerate(sim):
+        x, h = X(i) + 112, 92 * v
+        low = v < .5
+        s.add(_move(s, f'<rect class="k{5 if low else 6}" x="{x - 22}" y="{256 - h:.0f}" width="44" height="{h:.0f}" rx="4"/>', [(6.3 + i * .6, 0, 12, 0), (6.8 + i * .6, 0, 0, 1)]),
+              s.appear(_t(x, 244 - h, f"{v:.2f}", 13, "middle", "tw" if low else "t"), 1, .6 + i * .6, 0))
+        if low:
+            s.add(s.appear(f'<path class="mk" style="stroke-width:2.5" d="M{x},66 V128"/>' + _t(x, 138, "✂", 16, "middle", "tw"), 2, .3, 0))
+    for a, b, n, k in ((0, 2, "leave", 1), (3, 4, "printer", 2), (5, 5, "lunch", 4)):
+        s.add(s.appear(_box(X(a), 288, X(b) + 108 - X(a), 32, k, f"chunk: {n}", 13.5, rx=8), 2, 1.8))
+    return s.fig(334, "Semantic chunking. It needs an embedding for every sentence, so preparing the documents costs more (example values)")
+
+
+def parent_child():
+    """Chapter 4: search with small pieces, answer with the big one."""
+    s = Scene(4, 6.0)
+    _story(s, ["The dilemma: small chunks are easy to find, but say too little.\nBig ones explain well, but are hard to find. Take both!",
+               "Store the small pieces (children) for searching. Each remembers\nwhich section (parent) it was cut from.",
+               "The question matches one small piece very precisely.",
+               "But don't send that piece. Send its parent: now the LLM also\nsees the exception two lines further down."])
+    lines = ["Employees get 25 days of leave per year.", "Up to 10 unused days can be carried over.", "HR has to approve this by 15 December.", "This does not apply during probation."]
+    s.add(f'<rect class="k7 dash" x="14" y="66" width="400" height="236" rx="12"/>', _t(28, 86, "parent: section 4.2 Annual leave", 13))
+    for i, tx in enumerate(lines):
+        y = 104 + i * 48
+        s.add(_box(28, y, 372, 38, 7, tx, 13, rx=8), s.during(_box(28, y, 372, 38, 1, tx, 13, rx=8), 1, 3, .4 + i * .4))
+    s.add(s.during(_t(428, 124, "4 children, each with its own", 13, cls="tm") + _t(428, 142, "point on the map", 13, cls="tm"), 1, 1, 2.2))
+    s.add(s.during(_box(440, 64, 266, 34, 4, "\"Can I carry over leave days?\"", 13, rx=8), 2, 3, .3))
+    for i, v in enumerate((.48, .91, .37, .22)):
+        s.add(s.during(_t(436, 104 + i * 48 + 20, f"{v:.2f}" + ("  ← best match" if i == 1 else ""), 14, cls="tw" if i == 1 else "tm"), 2, 2, 1.2 + i * .3))
+    s.add(s.during(f'<rect class="v4" fill="none" x="24" y="148" width="380" height="46" rx="10"/>', 2, 3, 2.4))
+    s.add(s.appear(f'<rect class="v6" fill="none" style="stroke-width:4" x="12" y="64" width="404" height="240" rx="13"/>', 3, .5, 0), _arrow(s, "M420,200 H470", 3, 6, 1.4, 4), s.appear(_box(476, 178, 100, 44, 3, "LLM", 16, rx=10), 3, 1.9),
+          s.appear(_box(440, 244, 266, 54, 6, "\"Yes, up to 10 days, if HR agrees.\nNot during probation.\"", 13, rx=10), 3, 2.8))
+    return s.fig(316, "Parent-child chunking: search small, answer big. The key fact here, the exception, was never part of the search hit")
+
+
+def late_chunking():
+    """Chapter 4: cut first and lose the context, or embed first and keep it.
+    The before/after comparison follows Jina AI's late chunking paper (Günther et al., 2024)."""
+    s = Scene(3, 6.0)
+    _story(s, ["Two sentences. The second one starts with \"It\". You know what\n\"It\" means, because you've read the first one.",
+               "The usual order: cut, then embed. The embedding model sees the\nsecond chunk alone. \"It\" could be anything, so search misses it.",
+               "Late chunking: embed the whole text first, so every word has\nseen all the others. Cut afterwards. Now \"It\" knows its meaning."])
+    a, b = "The carry-over limit for leave is changing.", "It was raised to 10 days."
+    s.add(_box(14, 66, 340, 34, 1, a, 13, rx=8), _box(360, 66, 220, 34, 2, b, 13, rx=8))
+    for st, y, k, name, first, second, v, res in ((1, 128, 5, "Cut first", "✂ cut", "embed each alone", .34, "✗ missed"), (2, 224, 6, "Embed first", "embed all together", "✂ cut", .81, "✓ found")):
+        s.add(f'<rect class="k{k} dash" x="14" y="{y}" width="692" height="82" rx="12"/>', _t(28, y + 20, name, 14))
+        s.add(s.appear(_box(28, y + 36, 128, 34, 7, first, 13, rx=8), st, .3), _arrow(s, f"M159,{y + 53} H180", st, 7, .7, 2.5, .3), s.appear(_box(184, y + 36, 132, 34, 7, second, 13, rx=8), st, 1.0),
+              _arrow(s, f"M319,{y + 53} H340", st, 7, 1.5, 2.5, .3), s.appear(_box(344, y + 36, 192, 34, 2, "\"It was raised to 10 days.\"", 12.5, rx=8), st, 1.8),
+              s.appear(_t(440, y + 20, "\"It\" = ???" if st == 1 else "\"It\" = the carry-over limit", 13, "middle", "tw"), st, 2.4, 0), s.appear(_t(552, y + 46, f"similarity {v:.2f}", 13) + _t(552, y + 64, res, 13.5, cls="tw"), st, 3.2, 0))
+    s.add(_t(14, 324, "question: \"What is the limit for carrying over leave?\"", 13, cls="tm"))
+    return s.fig(338, "Same text, same chunks, different order (example values). It needs an embedding model that can read long texts")
+
+
 def first_rag():
-    """Chapter 4: the prompt of a RAG system in three situations."""
+    """Chapter 5: the prompt of a RAG system in three situations."""
     s = Scene(3, 6.0)
     _story(s, ["A complete RAG prompt: rules, numbered passages, question.\nThe answer uses the passages and names its source.",
                "The passages don't contain the answer, and nothing tells the\nLLM what to do then. So it fills the gap with a guess.",
@@ -75,7 +183,7 @@ def first_rag():
 
 
 def hnsw():
-    """Chapter 5: walking down the layers of an HNSW index.
+    """Chapter 6: walking down the layers of an HNSW index.
     The layer-by-layer walk follows the usual interactive HNSW demos (see the credit in the notebook)."""
     s = Scene(4, 6.0)
     _story(s, ["The top layer has only a few points, far apart. Start at the entry\npoint and jump to the one closest to the question.",
@@ -114,7 +222,7 @@ def hnsw():
 
 
 def rrf():
-    """Chapter 6: two ranked lists vote."""
+    """Chapter 7: two ranked lists vote."""
     s = Scene(3, 6.0)
     _story(s, ["Ask both librarians. Each returns its own ranked list, and their\nscores can't be compared (35 points vs 0.9).",
                "So ignore the scores and use only the rank: each list gives a\ndocument 1 ÷ (60 + rank) points.",
@@ -138,7 +246,7 @@ def rrf():
 
 
 def rerank():
-    """Chapter 8: the reranker re-sorts the candidates."""
+    """Chapter 9: the reranker re-sorts the candidates."""
     s = Scene(3, 6.0)
     _story(s, ["Question: \"Do contractors need a separate VPN account?\" The fast\nsearch returns chunks that look similar. The best one is 5th.",
                "The reranker reads the question together with each chunk and\ngives a relevance score. Slower, but it really reads.",
@@ -162,7 +270,7 @@ def rerank():
 
 
 def queries():
-    """Chapter 9: four ways to improve the question before searching."""
+    """Chapter 10: four ways to improve the question before searching."""
     s = Scene(4)
     ys, H = s.rows([92, 92, 116, 92], 12)
     x = 250
@@ -187,7 +295,7 @@ def queries():
 
 
 def metrics():
-    """Chapter 7: recall, precision and MRR on one result list."""
+    """Chapter 8: recall, precision and MRR on one result list."""
     s = Scene(4, 6.0)
     _story(s, ["The golden set says: chunks d2 and d7 are relevant. The search\nreturned these 5. How good is that?",
                "Recall@3: of the 2 relevant chunks, how many are in the first 3?\nOnly d2, so 1 of 2.",
@@ -209,7 +317,7 @@ def metrics():
 
 
 def trimming():
-    """Chapter 10: filter late versus filter in the search."""
+    """Chapter 11: filter late versus filter in the search."""
     s = Scene(3, 6.0)
     _story(s, ["Omar is not a manager. He asks: \"What are the salary bands?\"\nThe search ignores who is asking and finds a locked document.",
                "\"Don't reveal secrets\" in the prompt is only a request. The LLM\nhas read the text, so a clever question gets it out.",
@@ -234,7 +342,7 @@ def trimming():
 
 
 def triad():
-    """Chapter 11: three checks between question, passages and answer."""
+    """Chapter 12: three checks between question, passages and answer."""
     s = Scene(4, 6.0)
     _story(s, ["Every RAG answer connects three things: the question, the\npassages that were found, and the answer.",
                "Check 1, are the passages about the question? If not, the search\nfailed, and no prompt can save the answer.",
@@ -249,7 +357,7 @@ def triad():
 
 
 def three_rags():
-    """Chapter 13: standard, graph and agentic RAG on questions each is good at.
+    """Chapter 14: standard, graph and agentic RAG on questions each is good at.
     The side-by-side idea follows Daily Dose of Data Science's "RAG vs. Graph RAG vs. Agentic RAG"."""
     s = Scene(3, 6.0)
     _story(s, ["Standard RAG: one search, one answer. Great when the answer sits\nin one place. That is most questions.",
@@ -277,7 +385,7 @@ def three_rags():
 
 
 def arabic():
-    """Chapter 12: four spellings become one."""
+    """Chapter 13: four spellings become one."""
     s = Scene(4, 6.0)
     _story(s, ["The same word, \"management\", as four people typed it. To a\ncomputer these are four different words.",
                "Remove the vowel marks (tashkeel) and the stretching.\nThey only change how the word looks.",
@@ -316,7 +424,7 @@ def _ln(a, b, dy=0):
 
 
 def why_graph():
-    """Chapter 14: similarity search misses the documents that never mention the name."""
+    """Chapter 15: similarity search misses the documents that never mention the name."""
     s = Scene(3, 6.0)
     _story(s, ["\"Ahmed leaves in June. Which projects are at risk?\" The answer\nis spread over three documents.",
                "Embedding search finds the one that mentions Ahmed. The other\ntwo never say his name, so they don't look similar at all.",
@@ -335,7 +443,7 @@ def why_graph():
 
 
 def triples():
-    """Chapter 14: sentences become triples, triples become a graph."""
+    """Chapter 15: sentences become triples, triples become a graph."""
     s = Scene(4, 6.0)
     _story(s, ["An LLM reads each chunk and writes down who is connected to\nwhat, as small facts with three parts: a triple.",
                "Draw a triple: the two things become points, and the\nrelationship becomes the arrow between them.",
@@ -369,7 +477,7 @@ def triples():
 
 
 def resolve():
-    """Chapter 14: merging different names for the same person, and only those."""
+    """Chapter 15: merging different names for the same person, and only those."""
     s = Scene(3, 6.0)
     _story(s, ["Three documents, three spellings, and a second Ahmed. For the\ncomputer these are four people, so the map falls apart.",
                "Merge the ones that are the same person: similar name, same\nteam, same system. Now all facts hang on one point.",
@@ -397,7 +505,7 @@ def _graph(s, step, colors=None, dim=False):
 
 
 def local_search():
-    """Chapter 15: start at the entity in the question and follow the arrows."""
+    """Chapter 16: start at the entity in the question and follow the arrows."""
     s = Scene(4, 6.0)
     _story(s, ["\"Ahmed leaves in June. Which projects are at risk, and who should\nknow?\" Find the starting point: the question names Ahmed.",
                "One step along the arrows: Ahmed maintains the billing DB.\nStandard RAG would stop about here.",
@@ -420,7 +528,7 @@ def local_search():
 
 
 def communities():
-    """Chapter 15: grouping the graph and summarizing each group.
+    """Chapter 16: grouping the graph and summarizing each group.
     Coloring communities follows the figures in Microsoft's GraphRAG paper (Edge et al., 2024)."""
     s = Scene(3, 6.0)
     _story(s, ["Some questions name no starting point: \"What are our biggest\nrisks?\" Following arrows doesn't help. Where would you start?",
@@ -435,7 +543,7 @@ def communities():
 
 
 def global_search():
-    """Chapter 15: map-reduce over community reports."""
+    """Chapter 16: map-reduce over community reports."""
     s = Scene(4, 6.0)
     _story(s, ["\"What are our biggest risks?\" goes to every community report at\nthe same time. No single chunk could answer it.",
                "Map: for each report, an LLM writes a partial answer and says\nhow helpful it is, from 0 to 100.",

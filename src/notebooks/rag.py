@@ -86,7 +86,7 @@ ch(1, "Preparing the documents", ["1"], {
 #### How it really works
 """ + flow(["Source files\n(SharePoint, PDFs,\nhelp articles)", "Parsing\n(+ OCR for scans)", "Split into chunks\n+ add metadata\n+ ACL", "Make embeddings", "Store for search"],
            "The ingestion pipeline. It runs again for every new, changed or deleted document", kinds=[7, 1, 3, 2, 6]) + r"""
-The step that decides most about quality is how you cut:
+The step that decides most about quality is how you cut. Here is the basic idea; the next chapter covers every strategy:
 """ + ar.chunking() + r"""
 Example of one chunk, ready to store:
 
@@ -115,6 +115,108 @@ At 300 words per chunk and an example price of $0.02 per million pieces of text,
 """)
 
 # ─────────────────────────────────────────────── 4 · Builder
+ch(2, "Chunking strategies: where to cut", ["1"], {
+    "token": "A small piece of text (a word or part of a word). LLMs and embedding models count in tokens; 100 tokens are about 75 English words.",
+    "fixed-size chunking": "Cutting after a set number of words or tokens, wherever that happens to be.",
+    "recursive chunking": "Cutting at the biggest natural borders first (sections, then paragraphs, then sentences) until every piece is small enough.",
+    "semantic chunking": "Cutting where the meaning changes, found by comparing the embeddings of neighboring sentences.",
+    "parent-child chunking": "Searching with small chunks, but giving the LLM the larger section they came from.",
+    "late chunking": "Embedding the whole text first and cutting afterwards, so every chunk still knows its context.",
+}, r"""
+#### 🪨 Caveman version
+> Cutting a book into cards is like cutting a **pizza**. Cut anywhere, and half a mushroom lands on each plate. Pieces too big, and nobody can hold them; too small, and you only taste crust. Good cuts follow the **pizza itself**.
+
+#### First intuition: one chunk = one point
+Remember the map of meanings: every chunk becomes **a single point**, however long it is. That explains almost everything about chunk size:
+""" + ar.chunk_size() + r"""
+#### Strategy 1: fixed size
+Cut every N words. You saw in the last chapter how it tears a rule from its exception, and how chunk overlap softens that. It is fast, predictable, and a fair starting point for plain text without structure.
+
+#### Strategy 2: recursive (the standard choice)
+""" + ar.recursive() + r"""
+It costs nothing extra and respects the text. That is why most libraries use it as their default:
+
+```python
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+splitter = RecursiveCharacterTextSplitter.from_tiktoken_encoder(
+    chunk_size=400, chunk_overlap=0,                    # in tokens
+    separators=["\n## ", "\n\n", "\n", ". ", " "],      # biggest border first
+)
+chunks = splitter.split_text(text)
+```
+
+#### Strategy 3: by document structure
+If the document already has headings, use them: one section, one chunk, with the path ("HR Policy › Leave › Exceptions") as a label. For well-made documents this is the best strategy of all, because **the author already did the work**. Sections that are too long are cut further with strategy 2.
+
+#### Strategy 4: semantic
+What if there are no headings, as in a transcript of a meeting?
+""" + ar.semantic() + r"""
+#### Strategy 5: parent-child (small to big)
+So far, the piece you **search** and the piece the LLM **reads** were the same. They don't have to be:
+""" + ar.parent_child() + r"""
+A close relative is the **sentence window**: search single sentences, then send the hit together with the two or three sentences before and after it.
+
+#### Strategy 6: late chunking
+""" + ar.late_chunking() + r"""
+*Example inspired by the [late chunking paper](https://arxiv.org/abs/2409.04701) from Jina AI.*
+
+#### Strategy 7: let an LLM cut
+Number the sentences, give them to an LLM, and ask: *"after which numbers does a new topic start?"* It understands the text best, but reads every document once, which makes it the slowest and most expensive option. Keep it for small, valuable, messy collections.
+
+#### Compare: all strategies at a glance
+| Strategy | Cuts at | Cost of preparing | Best for | Weak at |
+|---|---|---|---|---|
+| Fixed size | every N words | none | quick start, plain text | tears ideas apart |
+| **Recursive** | natural borders | none | **almost everything** | ignores the meaning |
+| Structure | headings, table rows | good parsing | manuals, policies, contracts | documents without headings |
+| Semantic | jumps in meaning | an embedding per sentence | transcripts, long unstructured text | uneven sizes; gain not guaranteed |
+| Parent-child | small to search, big to read | none, a bit more storage | rules with exceptions | longer prompts |
+| Late chunking | anywhere, after embedding | a special embedding model | texts full of "it", "this", "the company" | very long documents |
+| LLM | where the LLM says | an LLM reads everything | small, messy, important collections | price, speed |
+
+They combine. A strong and simple setup: **structure → recursive for long sections → parent-child**.
+
+#### Special content
+| Content | Rule |
+|---|---|
+| Tables | never cut through a row; repeat the header line in every chunk |
+| Code | cut between functions, never inside one |
+| Questions and answers | one pair = one chunk |
+| Chats, tickets | one conversation, or one topic in it, with date and customer as labels |
+| Slides | one slide = one chunk, with the title |
+| Contracts | one clause = one chunk, with its number |
+
+#### Numbers: what do tests say?
+[Chroma measured](https://www.trychroma.com/research/evaluating-chunking) how much of the needed text each setting finds, and how much of what it finds is really needed:
+
+| Setting (tokens) | Needed text found | Useful share of the found text |
+|---|---|---|
+| Fixed, 800, overlap 400 | 87.9% | 1.4% |
+| Recursive, 400, overlap 200 | 88.1% | 3.3% |
+| Recursive, 400, no overlap | 89.5% | 3.6% |
+| **Recursive, 200, no overlap** | 88.1% | **7.0%** |
+
+Nearly the same text is found every time, but with small chunks and no overlap **five times less** ballast comes along. Overlap isn't always worth it.
+
+And the clever methods? [One study](https://arxiv.org/abs/2410.13070) found that semantic chunking brought **no consistent gain** over simple fixed-size cuts for its extra cost; newer tests see advantages for some kinds of documents. So don't believe in a strategy, try it on **your** documents.
+
+#### How to choose in practice
+1. Look at 20 real documents. Do they have usable headings? → structure.
+2. Otherwise start with recursive, 200–400 tokens, little or no overlap.
+3. **Read 30 of your chunks.** Would you understand each one without the rest? This finds more errors than any score.
+4. Answers miss exceptions or context? → parent-child.
+5. Only then try semantic or late chunking, and keep them only if your test questions get better.
+
+**In an interview:** "I cut by structure first and recursively where sections are too long, at around 200 to 400 tokens. I search small and answer with the parent section. Everything beyond that has to prove itself on our own test questions."
+
+#### 🧠 Remember
+- One chunk = one point: one complete idea per chunk.
+- Recursive is the default, structure is better where it exists, parent-child fixes missing context.
+- Clever isn't automatically better: read your chunks, then measure.
+""")
+
+# ─────────────────────────────────────────────── 5 · Builder
 ch(2, "Your first complete RAG", ["5"], {
     "context window": "The maximum amount of text the LLM can take in one request, prompt and answer together.",
     "fine-tuning": "Teaching an existing LLM new habits by letting it practice on your own examples.",
@@ -124,7 +226,7 @@ ch(2, "Your first complete RAG", ["5"], {
 > You have the index cards and a way to find the right ones. Now write the **exam sheet**: the rules at the top, the 5 best cards in the middle, the question at the bottom. And one rule that matters more than all others: *"if the cards don't say it, write 'I don't know'."*
 
 #### How it really works
-Putting chapters 1 to 3 together takes surprisingly little code:
+Putting chapters 1 to 4 together takes surprisingly little code:
 
 ```python
 def answer(question):
@@ -162,7 +264,7 @@ Even when 50 chunks fit in the context window, fewer and better ones usually win
 | Totals and counts ("how many tickets in May?") | a database query | search finds passages, it doesn't count |
 
 #### Numbers
-A first version like this can be built in days and answers a good part of simple questions well. The rest of this notebook is about the others: faster search (chapter 5), exact words (6), knowing how good you are (7), better order (8), better questions (9), permissions (10), and trustworthy answers (11).
+A first version like this can be built in days and answers a good part of simple questions well. The rest of this notebook is about the others: faster search (chapter 6), exact words (7), knowing how good you are (8), better order (9), better questions (10), permissions (11), and trustworthy answers (12).
 
 #### 🧠 Remember
 - RAG prompt = rules + numbered chunks + question.
@@ -170,7 +272,7 @@ A first version like this can be built in days and answers a good part of simple
 - RAG is for facts that change. It can't count, and it doesn't change the LLM's style.
 """)
 
-# ─────────────────────────────────────────────── 5 · Builder
+# ─────────────────────────────────────────────── 6 · Builder
 ch(2, "Finding the nearest vectors fast", ["2"], {
     "exact search": "Comparing the question's embedding with every stored embedding. Always correct, but slow for millions.",
     "ANN search": "Approximate nearest-neighbor search: finds *almost* the closest vectors, much faster, using an index.",
@@ -231,7 +333,7 @@ A million vectors take about 4 GB, a hundred million 400 GB, and the index wants
 - Filters on top of ANN search can return too few rows: design for it.
 """)
 
-# ─────────────────────────────────────────────── 6 · Builder
+# ─────────────────────────────────────────────── 7 · Builder
 ch(2, "Keyword search and hybrid search", ["3"], {
     "keyword search": "Finding documents that contain the same words as the question.",
     "inverted index": "A lookup table from each word to the documents that contain it, like the index at the back of a book.",
@@ -271,7 +373,7 @@ Doc C in the animation is 2nd in both lists: \(1/62+1/62=0.0323\). Doc A is 1st 
 - Tune list sizes and k on your own test questions.
 """)
 
-# ─────────────────────────────────────────────── 7 · Pro
+# ─────────────────────────────────────────────── 8 · Pro
 ch(3, "Measuring retrieval", ["6"], {
     "metric": "A number that summarizes quality, so two versions can be compared.",
     "golden set": "A fixed list of real questions with the chunks (or facts) a correct search must return, used to test every change.",
@@ -319,7 +421,7 @@ Start with 50 real ones today rather than 500 perfect ones next month.
 - The golden set is a permanent gate, not a one-off report.
 """)
 
-# ─────────────────────────────────────────────── 8 · Pro
+# ─────────────────────────────────────────────── 9 · Pro
 ch(3, "Two-stage retrieval: the reranker", ["4"], {
     "candidate": "A chunk that the fast first search found and that might be relevant.",
     "bi-encoder": "An embedding model that encodes the question and each chunk separately, so chunk embeddings can be computed once.",
@@ -350,7 +452,7 @@ A reranker over 50 candidates adds tens of milliseconds on a graphics card. Keep
 - Every extra step must pay for its time with measured quality.
 """)
 
-# ─────────────────────────────────────────────── 9 · Pro
+# ─────────────────────────────────────────────── 10 · Pro
 ch(3, "Asking better questions", ["4"], {
     "query rewriting": "Changing the user's question before searching, for example adding context from earlier in the chat.",
     "question variants": "Searching with several versions of the same question and combining the results.",
@@ -388,7 +490,7 @@ Each LLM call before the search adds roughly 200–500 ms. In a chat, rewriting 
 - Dates, countries and product names belong in filters.
 """)
 
-# ─────────────────────────────────────────────── 10 · Pro
+# ─────────────────────────────────────────────── 11 · Pro
 ch(3, "Permissions, sources and freshness", ["5"], {
     "security trimming": "Removing everything the user isn't allowed to see **inside the search itself**, before the LLM gets anything.",
     "citation": "A pointer from a sentence in the answer to the chunk it came from, such as [hr-7.5].",
@@ -431,7 +533,7 @@ Give each chunk an ID → the LLM cites IDs only → code checks each cited ID w
 - Deletes and permission changes need their own fast path.
 """)
 
-# ─────────────────────────────────────────────── 11 · Pro
+# ─────────────────────────────────────────────── 12 · Pro
 ch(3, "Is the answer any good?", ["6", "5"], {
     "faithfulness": "The share of claims in the answer that the retrieved chunks really support.",
     "context relevance": "How much of what was retrieved is actually about the question.",
@@ -441,7 +543,7 @@ ch(3, "Is the answer any good?", ["6", "5"], {
 > The right cards were on the table. Did the student **use** them? Three questions tell you: were these the right cards? Is everything in the answer on the cards? And did it answer **the question that was asked**?
 
 #### How it really works
-Measuring retrieval (chapter 7) checks the search. These three checks cover the rest:
+Measuring retrieval (chapter 8) checks the search. These three checks cover the rest:
 """ + ar.triad() + r"""
 Two of them compare texts and are done by a second LLM with strict instructions, checked against human judgment on a sample. For faithfulness, split the answer into claims and test each one:
 
@@ -470,7 +572,7 @@ You read 50 wrong answers and find: 8 missing documents, 12 bad cuts, 17 not fou
 - Most RAG failures are search failures.
 """)
 
-# ─────────────────────────────────────────────── 12 · Hero
+# ─────────────────────────────────────────────── 13 · Hero
 ch(4, "Arabic and many languages", ["7"], {
     "normalization": "Rewriting text into one standard spelling before searching, so different spellings of the same word match.",
     "tashkeel": "The small Arabic vowel marks (ـَ ـُ ـِ and others), usually optional in writing.",
@@ -513,7 +615,7 @@ For keyword search, use an Arabic analyzer (normalization + light stemming); for
 - Test with dialect, Arabizi and mixed questions.
 """)
 
-# ─────────────────────────────────────────────── 13 · Hero
+# ─────────────────────────────────────────────── 14 · Hero
 ch(4, "Beyond basic RAG", ["1", "4"], {
     "contextual retrieval": "Before storing a chunk, an LLM adds a sentence saying what the chunk is about and where it comes from.",
     "GraphRAG": "RAG over a map of people, things and how they are connected, built from the documents by an LLM.",
@@ -571,7 +673,7 @@ The usual order by gain for the effort: **1.** better parsing and cutting → **
 - Upgrade in order of measured gain, not in order of hype.
 """)
 
-# ─────────────────────────────────────────────── 14 · Hero
+# ─────────────────────────────────────────────── 15 · Hero
 ch(4, "GraphRAG 1: turning documents into a map", ["4"], {
     "multi-hop question": "A question whose answer needs several facts from different places, each leading to the next.",
     "knowledge graph": "Facts stored as a map: things (people, systems, projects) are points, and how they are related are the arrows between them.",
@@ -580,7 +682,6 @@ ch(4, "GraphRAG 1: turning documents into a map", ["4"], {
     "triple": "One fact in three parts: node, edge, node. For example: Ahmed – maintains – billing database.",
     "entity resolution": "Deciding which names mean the same thing (\"A. Hassan\" = \"Ahmed Hassan\") and merging them into one node.",
     "graph database": "A database built to store nodes and edges and to follow edges quickly, such as Neo4j.",
-    "token": "A small piece of text (a word or part of a word). LLMs are priced by tokens.",
 }, r"""
 #### 🪨 Caveman version
 > Index cards tell you **what is written**. A detective's **wall with photos and red string** tells you **who is connected to whom**. For *"who knew the victim's brother?"* you don't search the cards again and again. You follow the string.
@@ -636,7 +737,7 @@ About **750× more** than embedding the same text. The sum is still small here, 
 - Entity resolution decides the quality: too little splits the map, too much mixes people up.
 """)
 
-# ─────────────────────────────────────────────── 15 · Hero
+# ─────────────────────────────────────────────── 16 · Hero
 ch(4, "GraphRAG 2: asking the map", ["4", "5"], {
     "local search": "GraphRAG for a question about certain things: start at their nodes and follow the edges for a few steps.",
     "global search": "GraphRAG for a question about everything: combine short reports that cover the whole graph.",
@@ -656,7 +757,7 @@ MATCH (p:Person {name: 'Ahmed'})-[:MAINTAINS]->(system)<-[:USES]-(project)<-[:LE
 RETURN project.name, lead.name        // Payroll, Sara  ·  Invoices, Karim
 ```
 
-How do you get from the question to the starting node? Search the node names and descriptions with **embeddings**, the same technique as in chapter 5. So GraphRAG doesn't replace embedding search. It starts with it.
+How do you get from the question to the starting node? Search the node names and descriptions with **embeddings**, the same technique as in chapter 6. So GraphRAG doesn't replace embedding search. It starts with it.
 
 #### Question type 2: about everything → global search
 """ + ar.communities() + r"""
@@ -698,7 +799,7 @@ The full version is expensive to build, so cheaper relatives appeared:
 | **Wrong triples** | check a sample of 100 by hand: how many are right, how many are missing? |
 | **Outdated reports** | rebuild only the communities that changed |
 
-The first one is easy to miss: security trimming (chapter 10) has to work on **edges and reports** too, not only on chunks.
+The first one is easy to miss: security trimming (chapter 11) has to work on **edges and reports** too, not only on chunks.
 
 #### Do you need it? A 5-minute test
 1. Take 50 questions your current RAG gets **wrong**.
@@ -716,7 +817,7 @@ The first one is easy to miss: security trimming (chapter 10) has to work on **e
 
 NOTEBOOK = {
     "intro": """
-Start here if you know nothing about searching documents with AI. The chapters follow the order things happen: why it's needed, how text becomes searchable, a first complete version, how search finds things fast and by exact words, how to measure it, how to improve the order and the questions, how to protect documents, how to judge the answers, Arabic, the advanced designs, and finally searching a map of connected facts, from the first fact to production. New words are explained in a box at the top of the chapter where they first appear.
+Start here if you know nothing about searching documents with AI. The chapters follow the order things happen: why it's needed, how text becomes searchable and where to cut it, a first complete version, how search finds things fast and by exact words, how to measure it, how to improve the order and the questions, how to protect documents, how to judge the answers, Arabic, the advanced designs, and finally searching a map of connected facts, from the first fact to production. New words are explained in a box at the top of the chapter where they first appear.
 """,
     "chapters": C,
 }

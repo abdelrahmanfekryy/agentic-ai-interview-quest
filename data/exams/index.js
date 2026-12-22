@@ -24,7 +24,7 @@ window.SERVICE_EXAMS = [
   "blurb": "Production-grade retrieval: ingestion and chunking, vector indexes (HNSW and pgvector), hybrid search and rank fusion, reranking and query rewriting, permission-aware retrieval with citations, retrieval metrics, and Arabic and multilingual search.",
   "count": 15,
   "sections": 7,
-  "file": "data/exams/rag.js?v=7ecbd43d04"
+  "file": "data/exams/rag.js?v=c6af26531a"
  },
  {
   "id": "evals",
@@ -42,7 +42,7 @@ window.SERVICE_EXAMS = [
   "blurb": "Governed AI for regulated clients: direct and indirect prompt injection, the OWASP Top 10 for LLM applications, identity and least privilege for agents, human approval, audit trails, rollback and policy enforcement, and PII, DLP and data residency.",
   "count": 11,
   "sections": 5,
-  "file": "data/exams/sec.js?v=a75f23a26f"
+  "file": "data/exams/sec.js?v=a62592c3e5"
  },
  {
   "id": "prod",
