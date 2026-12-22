@@ -1,3 +1,5 @@
+import anim
+import anim_rag as ar
 from svg import flow, bars, grid, versus, funnel, stack, hub, gantt, curves, vectors
 
 C = []
@@ -20,8 +22,7 @@ ch(0, "Why an LLM needs to look things up", [], {
 > An LLM is a very well-read person who has **never seen your company's binders**. Ask about your leave policy and it will guess, confidently. RAG turns the exam into an **open-book exam**: before answering, we find the right pages and put them in front of it.
 
 #### How it really works
-""" + flow(["Question", "Search your\ndocuments", "Best passages\nin the prompt", "LLM writes the\nanswer from them", "Answer +\nsources"],
-           "The query path of RAG. A second path (chapter 3) prepares the documents in advance", kinds=[7, 2, 1, 3, 6]) + r"""
+""" + ar.open_book() + r"""
 #### Compare: three ways to answer "how many leave days can I carry over?"
 | Approach | What happens |
 |---|---|
@@ -49,8 +50,7 @@ ch(1, "Meaning as numbers", [], {
 > To search by **meaning** instead of exact words, we turn every sentence into a **dot on a map**. Sentences that mean the same thing land close together. A question becomes a dot too, and we grab the nearest dots.
 
 #### How it really works
-""" + vectors([("\"reset my password\"", 0.85, 0.45, 1), ("\"I forgot my login\"", 0.7, 0.6, 2), ("\"printer is jammed\"", -0.55, 0.75, 5)],
-              "Similar meaning → arrows point the same way", angle_between="cos(reset, forgot) ≈ 0.98 · cos(reset, printer) ≈ −0.15") + r"""
+""" + anim.meaning_map() + r"""
 $$\cos(\mathbf a,\mathbf b)=\frac{\mathbf a\cdot\mathbf b}{\lVert\mathbf a\rVert\,\lVert\mathbf b\rVert}\qquad\mathbf a=[3,4],\ \mathbf b=[4,3]:\ \frac{24}{5\times5}=0.96$$
 
 #### Compare: searching by words vs by meaning
@@ -86,6 +86,8 @@ ch(1, "Preparing the documents", ["1"], {
 #### How it really works
 """ + flow(["Source files\n(SharePoint, PDFs,\nhelp articles)", "Parsing\n(+ OCR for scans)", "Split into chunks\n+ add metadata\n+ ACL", "Make embeddings", "Store for search"],
            "The ingestion pipeline. It runs again for every new, changed or deleted document", kinds=[7, 1, 3, 2, 6]) + r"""
+The step that decides most about quality is how you cut:
+""" + ar.chunking() + r"""
 Example of one chunk, ready to store:
 
 > **HR Policy v4 › 4. Leave › 4.2 Annual leave › Exceptions**
@@ -113,6 +115,62 @@ At 300 words per chunk and an example price of $0.02 per million pieces of text,
 """)
 
 # ─────────────────────────────────────────────── 4 · Builder
+ch(2, "Your first complete RAG", ["5"], {
+    "context window": "The maximum amount of text the LLM can take in one request, prompt and answer together.",
+    "fine-tuning": "Teaching an existing LLM new habits by letting it practice on your own examples.",
+    "lost in the middle": "The tendency of LLMs to use facts at the start and end of a long prompt better than facts in the middle.",
+}, r"""
+#### 🪨 Caveman version
+> You have the index cards and a way to find the right ones. Now write the **exam sheet**: the rules at the top, the 5 best cards in the middle, the question at the bottom. And one rule that matters more than all others: *"if the cards don't say it, write 'I don't know'."*
+
+#### How it really works
+Putting chapters 1 to 3 together takes surprisingly little code:
+
+```python
+def answer(question):
+    q = embed(question)                                   # chapter 2: meaning as numbers
+    chunks = db.nearest(q, limit=5)                       # the 5 closest chunks
+    context = "\n".join(f"[{i}] {c.text}" for i, c in enumerate(chunks, 1))
+    return llm(f'''Answer only from the passages. Cite them like [1].
+If they don't contain the answer, say you don't know.
+
+Passages:
+{context}
+
+Question: {question}''')
+```
+
+What the prompt says makes a big difference when the search comes back empty-handed:
+""" + ar.first_rag() + r"""
+#### How many chunks?
+| | Too few (1–2) | Good start (5–8) | Too many (50) |
+|---|---|---|---|
+| Fact missing? | often | rarely | rarely |
+| Noise | little | some | a lot |
+| Cost and waiting time | low | fine | high |
+| Risk | incomplete answer | – | **lost in the middle**: the fact is there, but gets overlooked |
+
+Even when 50 chunks fit in the context window, fewer and better ones usually win. Put the best chunk first or last.
+
+#### Compare: RAG or something else?
+| Your problem | Best answer | Why |
+|---|---|---|
+| Private or changing facts, sources needed | **RAG** | update a document, and the answers change |
+| One short document | paste it into the prompt | nothing to build |
+| Tone, format, special vocabulary | fine-tuning | teaches habits, not facts |
+| Live data ("my order status") | call the system that knows | documents are always a bit old |
+| Totals and counts ("how many tickets in May?") | a database query | search finds passages, it doesn't count |
+
+#### Numbers
+A first version like this can be built in days and answers a good part of simple questions well. The rest of this notebook is about the others: faster search (chapter 5), exact words (6), knowing how good you are (7), better order (8), better questions (9), permissions (10), and trustworthy answers (11).
+
+#### 🧠 Remember
+- RAG prompt = rules + numbered chunks + question.
+- Always give the LLM a way to say "I don't know".
+- RAG is for facts that change. It can't count, and it doesn't change the LLM's style.
+""")
+
+# ─────────────────────────────────────────────── 5 · Builder
 ch(2, "Finding the nearest vectors fast", ["2"], {
     "exact search": "Comparing the question's embedding with every stored embedding. Always correct, but slow for millions.",
     "ANN search": "Approximate nearest-neighbor search: finds *almost* the closest vectors, much faster, using an index.",
@@ -127,8 +185,11 @@ ch(2, "Finding the nearest vectors fast", ["2"], {
 > Millions of dots on the map, and you want the 10 nearest to your question. Measuring the distance to **every** dot works but is slow. **HNSW** is like a road network with **highways and local streets**: zoom along the highway to the right area, then walk the local streets to the closest houses.
 
 #### How it really works
-""" + stack([("Top layer: a few far-apart points (highways)", 3), ("Middle layer: more points (main roads)", 1), ("Bottom layer: every point (local streets)", 2)],
-            "HNSW search starts at the top, moves closer, drops a layer, and repeats", title="HNSW: a layered graph") + r"""
+""" + ar.hnsw() + r"""
+*Walk drawn after interactive demos such as [this HNSW simulator](https://jaskamalkainth.github.io/blog_posts/experiments/hnsw-simul/index.html), where you can add points and step through a search yourself.*
+
+In PostgreSQL, all of this is one line:
+
 ```sql
 CREATE EXTENSION vector;
 CREATE TABLE chunks (id bigint PRIMARY KEY, tenant_id uuid, content text, embedding vector(1024));
@@ -155,13 +216,22 @@ The distance operator must match the index: `<=>` cosine, `<->` straight-line di
 
 **The filter trap:** HNSW first finds about `ef_search` nearest vectors, **then** applies `WHERE tenant_id = …`. If a tenant owns 0.5% of the rows, \(40\times0.005=0.2\) rows survive on average. Fixes: iterative scans (pgvector 0.8+, on by default from 1.0), a separate index or partition per big tenant, or a separate table per tenant.
 
+#### Making vectors smaller
+A million vectors take about 4 GB, a hundred million 400 GB, and the index wants them in fast memory.
+
+| Trick | Saves | Price |
+|---|---|---|
+| Fewer numbers per vector (only with embedding models trained for it) | 2–4× | a little quality |
+| Shorter numbers: 2 bytes per number instead of 4 | 2× | almost nothing |
+| 1 bit per number, then re-check the best 100 with full vectors | up to 32× | an extra step |
+
 #### 🧠 Remember
 - ANN indexes trade a little recall for a lot of speed; measure recall against exact search.
 - The distance operator must match the index, or the index isn't used.
 - Filters on top of ANN search can return too few rows: design for it.
 """)
 
-# ─────────────────────────────────────────────── 5 · Builder
+# ─────────────────────────────────────────────── 6 · Builder
 ch(2, "Keyword search and hybrid search", ["3"], {
     "keyword search": "Finding documents that contain the same words as the question.",
     "inverted index": "A lookup table from each word to the documents that contain it, like the index at the back of a book.",
@@ -174,8 +244,7 @@ ch(2, "Keyword search and hybrid search", ["3"], {
 > Two librarians. One only matches **exact words** (great with codes like "0x80070005"). The other understands **meaning** (knows "VPN keeps dropping" = "tunnel disconnects"). Ask both, then let them **vote**: a book both like goes to the top.
 
 #### How it really works
-""" + flow(["Question", "Keyword search\n(BM25) → top 50", "Embedding search\n→ top 50", "Combine with RRF", "One ranked list"],
-           "Hybrid search: run both (at the same time), then fuse by rank", kinds=[7, 4, 1, 3, 6]) + r"""
+""" + ar.rrf() + r"""
 #### Compare
 | | Keyword search (BM25) | Embedding search |
 |---|---|---|
@@ -186,31 +255,82 @@ ch(2, "Keyword search and hybrid search", ["3"], {
 
 #### Numbers: RRF by hand
 $$\operatorname{RRF}(d)=\sum_{L}\frac{1}{k+\operatorname{rank}_L(d)},\qquad k=60$$
-""" + grid(["Doc C", "Doc A", "Doc B"], ["BM25 rank", "Embedding rank", "RRF score"],
-           [["2", "2", "1/62 + 1/62 = 0.0323"], ["1", "5", "1/61 + 1/65 = 0.0318"], ["–", "3", "1/63 = 0.0159"]],
-           "C wins: good in both lists beats top in one. The raw scores (BM25 35 vs cosine 0.9) never matter",
-           kinds=[[7, 7, 6], [7, 7, 4], [7, 7, 7]], cell_w=180, label_w=90) + r"""
+
+Doc C in the animation is 2nd in both lists: \(1/62+1/62=0.0323\). Doc A is 1st and 4th: \(1/61+1/64=0.0320\). C wins by a hair, and the raw scores never mattered.
+
+#### How BM25 ranks, in one minute
+| Rule | Example |
+|---|---|
+| Rare words count more | "0x80070005" beats "the" |
+| Repeating a word helps less and less | 10× "VPN" isn't 10× better |
+| Short documents win over long ones with the same words | a 1-page guide over a 200-page manual |
+
 #### 🧠 Remember
 - Keyword search for exact terms, embedding search for meaning: use both.
 - RRF fuses by rank, so different score scales don't matter.
 - Tune list sizes and k on your own test questions.
 """)
 
-# ─────────────────────────────────────────────── 6 · Pro
-ch(3, "Two-stage retrieval", ["4"], {
+# ─────────────────────────────────────────────── 7 · Pro
+ch(3, "Measuring retrieval", ["6"], {
+    "metric": "A number that summarizes quality, so two versions can be compared.",
+    "golden set": "A fixed list of real questions with the chunks (or facts) a correct search must return, used to test every change.",
+    "Recall@k": "The share of the relevant chunks that appear in the first k results.",
+    "precision": "How much of what you returned was actually useful. *Precision@k* = relevant chunks in the first k ÷ k.",
+    "MRR": "Mean reciprocal rank: on average, 1 ÷ the position of the first relevant result.",
+    "nDCG": "A ranking score that gives more credit for relevant results near the top, and can use graded relevance.",
+}, r"""
+#### 🪨 Caveman version
+> After the helper grabs cards, ask two things: **did the right card end up in the pile?** and **how near the top is it?** If the right card isn't in the pile, no LLM, however smart, can answer correctly.
+
+#### How it really works: one question, by hand
+Relevant chunks: **{d2, d7}**. The search returns **[d5, d2, d9, d7, d1]**.
+""" + ar.metrics() + r"""
+$$\text{Recall@}k=\frac{\lvert\text{relevant}\cap\text{top-}k\rvert}{\lvert\text{relevant}\rvert}\qquad\text{Precision@}k=\frac{\lvert\text{relevant}\cap\text{top-}k\rvert}{k}\qquad\text{MRR}=\frac{1}{\lvert Q\rvert}\sum_{q}\frac{1}{\text{rank}_q}$$
+
+$$\text{Recall@}3=\tfrac12\qquad\text{Recall@}5=\tfrac22=1\qquad\text{Precision@}3=\tfrac13\qquad\text{MRR}=\tfrac12$$
+
+The facts are found (Recall@5 = 1) but ranked low; if only the top 3 reach the prompt, d7 is lost. That points to a better **order** (next chapter), not to a different embedding model.
+
+#### Compare: which number answers which question
+| Metric | Question | Use it for |
+|---|---|---|
+| Recall@k | Is the needed chunk in the first k? | the first, wide search |
+| Precision@k | How much of the first k is useful? | noise in the prompt |
+| MRR | How high is the first good hit? | single-answer questions |
+| nDCG | Is the whole order right? | when several chunks matter |
+
+#### Numbers: a sensible golden set
+- **200–300 real questions**, across languages and document types, labeled by people who know the content
+- A gate on every change, for example **Recall@20 ≥ 0.90** and **nDCG@5 ≥ 0.75**, or the change is rejected
+
+#### Where do the questions come from?
+| Source | Good | Watch out |
+|---|---|---|
+| Real user questions | realistic, messy wording | remove names and phone numbers |
+| Written by experts | covers rare but important rules | too polite, too clear |
+| Generated by an LLM from your chunks | hundreds in an hour | too easy: they reuse the chunk's words. Have people check a sample |
+
+Start with 50 real ones today rather than 500 perfect ones next month.
+
+#### 🧠 Remember
+- No recall → no correct answer. Measure search separately from answering.
+- Compare versions question by question, not just averages.
+- The golden set is a permanent gate, not a one-off report.
+""")
+
+# ─────────────────────────────────────────────── 8 · Pro
+ch(3, "Two-stage retrieval: the reranker", ["4"], {
     "candidate": "A chunk that the fast first search found and that might be relevant.",
     "bi-encoder": "An embedding model that encodes the question and each chunk separately, so chunk embeddings can be computed once.",
     "cross-encoder": "A model that reads the question and one chunk together and outputs a relevance score. More accurate, much slower.",
     "reranker": "A second, more careful step (usually a cross-encoder) that re-sorts the candidates.",
-    "query rewriting": "Changing the user's question before searching, for example adding context from earlier in the chat.",
-    "HyDE": "Hypothetical document embeddings: have the LLM draft a possible answer and search with the draft's embedding.",
 }, r"""
 #### 🪨 Caveman version
 > First a fast helper grabs **50 maybe-useful cards** out of millions. Then a slow, careful expert reads the question **together with each card** and picks the **best 6**. Only those go into the prompt.
 
 #### How it really works
-""" + funnel([("All chunks: 7,200,000", 7), ("Hybrid search: 50 candidates (≈ 30 ms)", 1), ("Reranker: best 6 (≈ 60 ms)", 3), ("Prompt: 6 chunks ≈ 1,500 words", 6)],
-             "Cheap and wide first, careful and narrow second") + r"""
+""" + ar.rerank() + r"""
 #### Compare: bi-encoder vs cross-encoder
 | | Bi-encoder | Cross-encoder (reranker) |
 |---|---|---|
@@ -218,24 +338,57 @@ ch(3, "Two-stage retrieval", ["4"], {
 | Runs over | millions (precomputed) | 50–100 candidates |
 | Understands "contractors need a separate VPN account"? | roughly | precisely |
 
-#### Fix the question first
-| User typed | Rewritten as | Technique |
-|---|---|---|
-| "and for Mac?" | "How to fix Outlook sync on macOS" | use the chat history |
-| "Compare leave rules in Egypt and the UAE" | 2 searches, one per country | split into sub-questions |
-| "VPN slow" | a short drafted answer, then search with it | HyDE |
-| "Policies updated this year for Egypt" | text + filters `country=EG, year=2026` | turn words into filters |
+#### Keep the best few different, too
+Three near-identical copies of the same rule waste two places. After reranking, drop near-duplicates so the final chunks cover **different** facts.
 
 #### Numbers
-A reranker over 50 candidates adds tens of milliseconds on a graphics card. Keep it only if your measurements show a real gain, for example *ranking score 0.71 → 0.83 for +60 ms*. Each query rewrite is one more LLM call (≈ 200–500 ms).
+A reranker over 50 candidates adds tens of milliseconds on a graphics card. Keep it only if your measurements show a real gain, for example *ranking score 0.71 → 0.83 for +60 ms*.
 
 #### 🧠 Remember
 - Wide and cheap first, careful second, then only the best few in the prompt.
-- Follow-up questions must be rewritten before searching.
+- A reranker can only sort what the first search found: check recall first.
 - Every extra step must pay for its time with measured quality.
 """)
 
-# ─────────────────────────────────────────────── 7 · Pro
+# ─────────────────────────────────────────────── 9 · Pro
+ch(3, "Asking better questions", ["4"], {
+    "query rewriting": "Changing the user's question before searching, for example adding context from earlier in the chat.",
+    "question variants": "Searching with several versions of the same question and combining the results.",
+    "HyDE": "Hypothetical document embeddings: have the LLM draft a possible answer and search with the draft's embedding.",
+}, r"""
+#### 🪨 Caveman version
+> Someone walks up to the librarian and says *"and the other one?"* No library in the world can answer that. A good librarian first asks: **"the other what?"** Fix the question, then search.
+
+#### How it really works
+Users type short, vague and unfinished questions. Four repairs, from most to least common:
+""" + ar.queries() + r"""
+#### Turn words into filters
+Some words shouldn't be searched at all, because they describe **which** documents to look in:
+
+| User typed | Search text | Filter |
+|---|---|---|
+| "Policies updated this year for Egypt" | policy changes | `country = EG`, `year = 2026` |
+| "What did the HR handbook say about bonuses?" | bonuses | `document = HR handbook` |
+
+#### Compare: which repair for which problem
+| Symptom | Repair | Extra cost |
+|---|---|---|
+| follow-up questions fail | query rewriting | 1 LLM call |
+| "compare A and B" finds only A | split into sub-questions | 1 call + 2 searches |
+| right topic, unlucky words | question variants | 1 call + 3 searches |
+| very short questions | HyDE | 1 call; can mislead if the draft is wrong |
+| wrong year, country or product | filters | 1 call or simple rules |
+
+#### Numbers
+Each LLM call before the search adds roughly 200–500 ms. In a chat, rewriting is nearly always worth it: often **a third or more** of the messages are follow-ups. For the others, measure: *Recall@20 0.84 → 0.91 for +300 ms* is a deal you can discuss.
+
+#### 🧠 Remember
+- In a chat, always rewrite follow-up questions first.
+- Split, multiply or draft only where the golden set shows a gain.
+- Dates, countries and product names belong in filters.
+""")
+
+# ─────────────────────────────────────────────── 10 · Pro
 ch(3, "Permissions, sources and freshness", ["5"], {
     "security trimming": "Removing everything the user isn't allowed to see **inside the search itself**, before the LLM gets anything.",
     "citation": "A pointer from a sentence in the answer to the chunk it came from, such as [hr-7.5].",
@@ -246,9 +399,7 @@ ch(3, "Permissions, sources and freshness", ["5"], {
 > The librarian checks your **badge before** handing you any book. The LLM never even **sees** the locked books, so it can't leak them, however cleverly someone asks.
 
 #### How it really works
-""" + versus("❌ Filter late", ["search everything", "LLM reads managers-only text", "prompt says \"don't reveal\"", "a clever question leaks it", "stored records now hold it too"],
-             "✅ Security trimming", ["look up the user's groups", "WHERE acl && user_groups", "LLM sees only allowed chunks", "nothing to leak", "test: user X never gets doc Y"],
-             "Enforce permissions in the search, never in the prompt") + r"""
+""" + ar.trimming() + r"""
 ```sql
 SELECT id, content FROM chunks
 WHERE acl_groups && $2::text[]          -- overlaps the user's groups
@@ -280,47 +431,46 @@ Give each chunk an ID → the LLM cites IDs only → code checks each cited ID w
 - Deletes and permission changes need their own fast path.
 """)
 
-# ─────────────────────────────────────────────── 8 · Pro
-ch(3, "Measuring retrieval", ["6"], {
-    "metric": "A number that summarizes quality, so two versions can be compared.",
-    "golden set": "A fixed list of real questions with the chunks (or facts) a correct search must return, used to test every change.",
-    "Recall@k": "The share of the relevant chunks that appear in the first k results.",
-    "precision": "How much of what you returned was actually useful. *Precision@k* = relevant chunks in the first k ÷ k.",
-    "MRR": "Mean reciprocal rank: on average, 1 ÷ the position of the first relevant result.",
-    "nDCG": "A ranking score that gives more credit for relevant results near the top, and can use graded relevance.",
+# ─────────────────────────────────────────────── 11 · Pro
+ch(3, "Is the answer any good?", ["6", "5"], {
+    "faithfulness": "The share of claims in the answer that the retrieved chunks really support.",
+    "context relevance": "How much of what was retrieved is actually about the question.",
+    "answer relevance": "Whether the answer addresses what was asked, not just something true.",
 }, r"""
 #### 🪨 Caveman version
-> After the helper grabs cards, ask two things: **did the right card end up in the pile?** and **how near the top is it?** If the right card isn't in the pile, no LLM, however smart, can answer correctly.
+> The right cards were on the table. Did the student **use** them? Three questions tell you: were these the right cards? Is everything in the answer on the cards? And did it answer **the question that was asked**?
 
-#### How it really works: one question, by hand
-Relevant chunks: **{d2, d7}**. The search returns **[d5, d2, d9, d7, d1]**.
-""" + grid(["rank"], ["1", "2", "3", "4", "5"], [["d5", "d2 ✔", "d9", "d7 ✔", "d1"]],
-           "Relevant results at positions 2 and 4", kinds=[[7, 6, 7, 6, 7]], cell_w=100, label_w=60) + r"""
-$$\text{Recall@}k=\frac{\lvert\text{relevant}\cap\text{top-}k\rvert}{\lvert\text{relevant}\rvert}\qquad\text{Precision@}k=\frac{\lvert\text{relevant}\cap\text{top-}k\rvert}{k}\qquad\text{MRR}=\frac{1}{\lvert Q\rvert}\sum_{q}\frac{1}{\text{rank}_q}$$
+#### How it really works
+Measuring retrieval (chapter 7) checks the search. These three checks cover the rest:
+""" + ar.triad() + r"""
+Two of them compare texts and are done by a second LLM with strict instructions, checked against human judgment on a sample. For faithfulness, split the answer into claims and test each one:
 
-$$\text{Recall@}3=\tfrac12\qquad\text{Recall@}5=\tfrac22=1\qquad\text{Precision@}3=\tfrac13\qquad\text{MRR}=\tfrac12$$
+$$\text{faithfulness}=\frac{\text{claims supported by the chunks}}{\text{all claims}}=\frac{1}{2}=50\%$$
 
-The facts are found (Recall@5 = 1) but ranked low; if only the top 3 reach the prompt, d7 is lost. That points to adding a reranker, not to changing the embedding model.
+In the animation, "10 days" is supported and "5% bonus" isn't.
 
-#### Compare: which number answers which question
-| Metric | Question | Use it for |
+#### Find the broken part
+When an answer is wrong, walk through the pipeline **in order** and stop at the first "no":
+
+| Ask | If no, the problem is | Typical fix |
 |---|---|---|
-| Recall@k | Is the needed chunk in the first k? | the first, wide search |
-| Precision@k | How much of the first k is useful? | noise in the prompt |
-| MRR | How high is the first good hit? | single-answer questions |
-| nDCG | Is the whole order right? | after reranking |
+| 1. Is the fact in the documents at all? | missing content | add the document |
+| 2. Is it in one readable chunk? | parsing or cutting | cut by headings, fix tables |
+| 3. Is that chunk among the candidates? | search | hybrid search, better questions |
+| 4. Did it make the final 5? | order | reranker |
+| 5. Did the LLM use it correctly? | the prompt or the LLM | clearer rules, fewer chunks |
+| 6. Is it allowed and current? | permissions, freshness | ACL and update jobs |
 
-#### Numbers: a sensible golden set
-- **200–300 real questions**, across languages and document types, labeled by people who know the content
-- A gate on every change, for example **Recall@20 ≥ 0.90** and **nDCG@5 ≥ 0.75**, or the change is rejected
+#### Numbers
+You read 50 wrong answers and find: 8 missing documents, 12 bad cuts, 17 not found, 7 ranked too low, 6 misread. **44 of 50 were lost before the LLM wrote a word**, so a more expensive LLM would have fixed 6 at best.
 
 #### 🧠 Remember
-- No recall → no correct answer. Measure search separately from answering.
-- Compare versions question by question, not just averages.
-- The golden set is a permanent gate, not a one-off report.
+- Context relevance → faithfulness → answer relevance: three checks, three different repairs.
+- Debug from the documents forward, not from the prompt backward.
+- Most RAG failures are search failures.
 """)
 
-# ─────────────────────────────────────────────── 9 · Hero
+# ─────────────────────────────────────────────── 12 · Hero
 ch(4, "Arabic and many languages", ["7"], {
     "normalization": "Rewriting text into one standard spelling before searching, so different spellings of the same word match.",
     "tashkeel": "The small Arabic vowel marks (ـَ ـُ ـِ and others), usually optional in writing.",
@@ -332,8 +482,7 @@ ch(4, "Arabic and many languages", ["7"], {
 > In Arabic, the **same word can be written many ways**: with or without hamza, ة or ه, with or without vowel marks, stretched with ـــ. A computer thinks they're different words. **Normalization** makes every spelling look the same, for both the documents and the questions.
 
 #### How it really works
-""" + flow(["Raw text\nالإدارةُ", "Remove tashkeel\nالإدارة", "Unify alef\nالادارة", "ة → ه, ى → ي\nالاداره", "Store / search\nthe same form"],
-           "Apply the same normalization to documents and questions, or matches still fail", kinds=[7, 1, 2, 3, 6]) + r"""
+""" + ar.arabic() + r"""
 For keyword search, use an Arabic analyzer (normalization + light stemming); for embedding search, a multilingual embedding model.
 
 #### Compare: before and after normalization
@@ -364,9 +513,210 @@ For keyword search, use an Arabic analyzer (normalization + light stemming); for
 - Test with dialect, Arabizi and mixed questions.
 """)
 
+# ─────────────────────────────────────────────── 13 · Hero
+ch(4, "Beyond basic RAG", ["1", "4"], {
+    "contextual retrieval": "Before storing a chunk, an LLM adds a sentence saying what the chunk is about and where it comes from.",
+    "GraphRAG": "RAG over a map of people, things and how they are connected, built from the documents by an LLM.",
+    "agentic RAG": "RAG in which an LLM decides what to search, judges the results, and searches again until it has enough.",
+}, r"""
+#### 🪨 Caveman version
+> So far, one trip to the library was enough. But some questions need a **detective**: follow a trail from one document to the next, notice what is missing, and go back. That takes longer and costs more, so send the detective only when the clerk can't help.
+
+#### Step 1: give every chunk its context back
+A chunk like *"The limit was raised to 10 days."* is useless on its own. Which limit? Since when? **Contextual retrieval** lets an LLM add one sentence before storing it:
+
+> *From the HR Policy v4 (2026), section on carrying over annual leave.* The limit was raised to 10 days.
+
+[Anthropic measured](https://www.anthropic.com/news/contextual-retrieval) how often the needed chunk was missing from the first 20 results:
+
+| Setup | Failed searches |
+|---|---|
+| Embedding search | 5.7% |
+| + context sentences | 3.7% |
+| + context sentences + BM25 | 2.9% |
+| + context sentences + BM25 + reranker | **1.9%** |
+
+It costs one LLM call per chunk, once, while preparing the documents.
+
+#### Step 2: other shapes of search
+""" + ar.three_rags() + r"""
+*Side-by-side idea from Daily Dose of Data Science's [RAG vs. Graph RAG vs. Agentic RAG](https://blog.dailydoseofds.com/p/rag-vs-graph-rag-vs-agentic-rag).*
+
+#### Compare
+| | Standard RAG | GraphRAG | Agentic RAG |
+|---|---|---|---|
+| Good at | facts in one place | connections, "what are the main themes?" | open questions with several steps |
+| Preparing documents | cheap | expensive: an LLM reads everything | cheap |
+| LLM calls per question | 1–2 | 1–several | 3–10 or more |
+| Waiting time | 1–3 s | a few seconds | 10 s to minutes |
+| Hard part | cutting and ranking | keeping the map correct and current | knowing when to stop; needs a limit |
+
+GraphRAG gets two chapters of its own next, because it is the most different from what you know so far.
+
+#### Pages that aren't plain text
+| Content | Approach |
+|---|---|
+| Tables | keep them whole, with headers; or add a sentence that describes each one |
+| Scans | OCR, then check the quality |
+| Diagrams, slides | let an LLM that can see describe them, or search page images directly |
+
+#### Numbers: which upgrade first?
+The usual order by gain for the effort: **1.** better parsing and cutting → **2.** hybrid search → **3.** reranker → **4.** query rewriting → **5.** context sentences → **6.** agentic or graph search for the questions that still fail.
+
+**In an interview:** "I start with hybrid search plus a reranker and a golden set. I add agentic or graph retrieval only for question types that measurably fail, because each one adds cost, waiting time and new ways to break."
+
+#### 🧠 Remember
+- Context sentences repair chunks that lost their surroundings.
+- GraphRAG for connections, agentic RAG for several steps, standard RAG for everything else.
+- Upgrade in order of measured gain, not in order of hype.
+""")
+
+# ─────────────────────────────────────────────── 14 · Hero
+ch(4, "GraphRAG 1: turning documents into a map", ["4"], {
+    "multi-hop question": "A question whose answer needs several facts from different places, each leading to the next.",
+    "knowledge graph": "Facts stored as a map: things (people, systems, projects) are points, and how they are related are the arrows between them.",
+    "node": "A point in the graph: one thing, such as Ahmed or the billing database. Also called an *entity*.",
+    "edge": "An arrow in the graph: one relationship between two nodes, such as *maintains*.",
+    "triple": "One fact in three parts: node, edge, node. For example: Ahmed – maintains – billing database.",
+    "entity resolution": "Deciding which names mean the same thing (\"A. Hassan\" = \"Ahmed Hassan\") and merging them into one node.",
+    "graph database": "A database built to store nodes and edges and to follow edges quickly, such as Neo4j.",
+    "token": "A small piece of text (a word or part of a word). LLMs are priced by tokens.",
+}, r"""
+#### 🪨 Caveman version
+> Index cards tell you **what is written**. A detective's **wall with photos and red string** tells you **who is connected to whom**. For *"who knew the victim's brother?"* you don't search the cards again and again. You follow the string.
+
+#### The problem: facts that don't look like the question
+Everything so far finds chunks that are **similar** to the question. That fails when the answer is a chain:
+""" + ar.why_graph() + r"""
+Here, more chunks or a better reranker barely help: nothing in the payroll handbook hints that it has to do with Ahmed.
+
+#### Step 1: write down the connections
+""" + ar.triples() + r"""
+The instruction to the LLM is simple, and it works best when you **name the types** you care about:
+
+```text
+From the text, extract
+- nodes of type: Person, Project, System, Company
+- edges of type: MAINTAINS, USES, LEADS, RUNS_ON, HOSTS
+Answer as a list: [{"from": "...", "edge": "...", "to": "...", "quote": "..."}]
+Only use what the text says. If there is nothing, return [].
+```
+
+Asking for the **quote** pays off twice: you can check the triple, and the final answer can show its source.
+
+#### Step 2: one thing, one node
+""" + ar.resolve() + r"""
+| Method | Catches | Misses |
+|---|---|---|
+| Clean the spelling (capitals, dots, Arabic normalization) | "AHMED HASSAN" | "A. Hassan" |
+| Similar names + similar embeddings | "A. Hassan" | nicknames, "the DBA" |
+| Ask an LLM about the doubtful pairs, with their facts | most of the rest | costs a call per pair |
+| Match with a trusted list (staff directory, system inventory) | nearly all | things not on the list |
+
+**Start with the trusted list** if your company has one. It is cheaper and more reliable than anything clever.
+
+#### Compare: table, chunks or graph?
+| | Database tables | Chunks + embeddings | Knowledge graph |
+|---|---|---|---|
+| Stores | rows with fixed columns | pieces of text | things and their connections |
+| Best question | "how many invoices in May?" | "what does the policy say?" | "what depends on this?" |
+| New kind of information | change the design | just add it | add a new edge type |
+| Main effort | designing it | cutting well | extracting and merging well |
+
+#### Numbers: what building costs
+10,000 chunks of 600 tokens. Extraction sends each chunk plus about 1,400 tokens of instructions, and gets about 400 tokens back, at example prices of $2.50 and $10 per million:
+
+$$\underbrace{\frac{10^{4}\times2{,}000}{10^{6}}\times2.50}_{\text{read: }\$50}+\underbrace{\frac{10^{4}\times400}{10^{6}}\times10}_{\text{write: }\$40}=\$90\qquad\text{vs embeddings: }\frac{10^{4}\times600}{10^{6}}\times0.02=\$0.12$$
+
+About **750× more** than embedding the same text. The sum is still small here, but it returns with every big change, and grows with your documents.
+
+#### 🧠 Remember
+- Similarity finds text that looks alike; a graph finds things that are connected.
+- Chunks → triples → merged nodes → graph. Keep the source of every edge.
+- Entity resolution decides the quality: too little splits the map, too much mixes people up.
+""")
+
+# ─────────────────────────────────────────────── 15 · Hero
+ch(4, "GraphRAG 2: asking the map", ["4", "5"], {
+    "local search": "GraphRAG for a question about certain things: start at their nodes and follow the edges for a few steps.",
+    "global search": "GraphRAG for a question about everything: combine short reports that cover the whole graph.",
+    "community detection": "An algorithm that finds groups of nodes that are closely connected with each other. *Leiden* is the usual one.",
+    "map-reduce": "Do the same small job on many pieces at once (map), then combine the results into one (reduce).",
+    "Cypher": "The query language of Neo4j and other graph databases; its patterns look like little drawings of the graph.",
+}, r"""
+#### 🪨 Caveman version
+> Two ways to use the detective's wall. **"What about Ahmed?"** Put your finger on his photo and follow the strings. **"What is this whole case about?"** Step back, see which photos form groups, and read the note under each group.
+
+#### Question type 1: about something specific → local search
+""" + ar.local_search() + r"""
+In a graph database, this whole search is one query. Read it like a drawing:
+
+```text
+MATCH (p:Person {name: 'Ahmed'})-[:MAINTAINS]->(system)<-[:USES]-(project)<-[:LEADS]-(lead)
+RETURN project.name, lead.name        // Payroll, Sara  ·  Invoices, Karim
+```
+
+How do you get from the question to the starting node? Search the node names and descriptions with **embeddings**, the same technique as in chapter 5. So GraphRAG doesn't replace embedding search. It starts with it.
+
+#### Question type 2: about everything → global search
+""" + ar.communities() + r"""
+*Coloring by community follows the figures in [Microsoft's GraphRAG paper](https://arxiv.org/abs/2404.16130).*
+
+With the reports ready, a question about the whole collection becomes a map-reduce job:
+""" + ar.global_search() + r"""
+#### Compare: which search for which question
+| Question | Use | Why |
+|---|---|---|
+| "How many leave days do I get?" | standard RAG | one fact in one place |
+| "Which projects depend on Ahmed?" | local search | a chain of connections |
+| "Who works with suppliers of our cloud server?" | local search, 2–3 steps | several hops |
+| "What are the main complaints this year?" | global search | needs an overview of everything |
+| "How many projects use the billing DB?" | a Cypher query | counting needs a query, not an LLM |
+
+A cheap first step that sorts the questions sends each one down the right path. Most go to standard RAG.
+
+#### What does the research say?
+- In Microsoft's paper, global search gave **more complete and more varied** answers than standard RAG on overview questions over collections of about 1 million tokens. Using only the top-level reports needed **over 97% fewer** tokens than summarizing the source texts for every question.
+- A [systematic comparison](https://arxiv.org/abs/2502.11371) found the two **complement** each other: standard RAG was better on direct, detailed questions, GraphRAG on questions that need several steps.
+
+#### Lighter versions
+The full version is expensive to build, so cheaper relatives appeared:
+
+| Version | Idea | Good to know |
+|---|---|---|
+| **GraphRAG** (Microsoft) | LLM extracts everything and writes all reports in advance | best overview, highest building cost |
+| **[LazyGraphRAG](https://www.microsoft.com/en-us/research/blog/lazygraphrag-setting-a-new-standard-for-quality-and-cost/)** | no summaries in advance; the LLM works only when a question comes | Microsoft reports building costs of 0.1% of the full version |
+| **LightRAG** | searches nodes and edges by keywords, no community reports | new documents can be added without rebuilding |
+| **HippoRAG** | spreads "importance" from the starting nodes through the graph | several hops in one search step |
+
+#### What breaks in production
+| Problem | What to do |
+|---|---|
+| **Permissions:** an edge or a report can reveal a secret document | store the ACL of the source on every edge; build reports only from documents with the same audience |
+| **Changes:** a document is deleted, but its edges stay | keep the source chunk of every edge; delete edges that have no source left |
+| **Popular nodes** (like "the company") connect to everything | limit steps and neighbors; ignore nodes with too many edges |
+| **Wrong triples** | check a sample of 100 by hand: how many are right, how many are missing? |
+| **Outdated reports** | rebuild only the communities that changed |
+
+The first one is easy to miss: security trimming (chapter 10) has to work on **edges and reports** too, not only on chunks.
+
+#### Do you need it? A 5-minute test
+1. Take 50 questions your current RAG gets **wrong**.
+2. Sort them: missing document, bad cut, bad order, **needs several steps**, **needs an overview**.
+3. Only the last two groups are a case for GraphRAG. Fewer than about 10 of 50? Fix the others first.
+4. If yes, start small: one topic, 4 to 6 node types, local search only.
+
+**In an interview:** "GraphRAG extracts nodes and edges from the documents, merges duplicates, and stores a graph. Local search follows edges from the things named in the question; global search combines community reports. I'd use it when measured failures are multi-hop or overview questions, next to hybrid search and not instead of it, because building it costs far more and permissions and updates get harder."
+
+#### 🧠 Remember
+- Local search: start at a node, follow edges. Global search: read all community reports, then combine.
+- It starts with embedding search and works alongside standard RAG.
+- Costs, updates and permissions are the hard part. Prove the need with failed questions first.
+""")
+
 NOTEBOOK = {
     "intro": """
-Start here if you know nothing about searching documents with AI. The chapters follow the order things happen: why it's needed, how text becomes searchable, how search finds things fast, how results are refined and protected, how quality is measured, and how to handle Arabic. New words are explained in a box at the top of the chapter where they first appear.
+Start here if you know nothing about searching documents with AI. The chapters follow the order things happen: why it's needed, how text becomes searchable, a first complete version, how search finds things fast and by exact words, how to measure it, how to improve the order and the questions, how to protect documents, how to judge the answers, Arabic, the advanced designs, and finally searching a map of connected facts, from the first fact to production. New words are explained in a box at the top of the chapter where they first appear.
 """,
     "chapters": C,
 }

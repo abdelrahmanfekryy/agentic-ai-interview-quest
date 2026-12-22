@@ -1,3 +1,4 @@
+import anim_evals as ae
 from svg import flow, bars, grid, versus, funnel, stack, hub, gantt, curves
 
 C = []
@@ -24,8 +25,9 @@ ch(0, "Why AI needs testing", ["1"], {
 
 #### How it really works
 Normal code gives the same output for the same input, so a few tests prove a lot. An LLM is non-deterministic and its "bugs" are fuzzy (a slightly wrong answer still looks fine). So you test it like a student: many questions, a score, a pass mark.
-""" + flow(["Test cases\n(inputs + what good\nlooks like)", "Run the system", "Score each answer", "Metrics\n(% correct, …)", "Compare with\nthresholds → pass/fail"],
-           "An evaluation. Run it on every change, like a test suite", kinds=[7, 1, 3, 2, 6]) + r"""
+
+An evaluation always has the same five parts: **test cases** → **run the system** → **score each answer** → **metrics** → **compare with the thresholds**.
+""" + ae.small_demo() + r"""
 #### Compare
 | | Normal software test | AI evaluation |
 |---|---|---|
@@ -67,8 +69,19 @@ One golden-set item:
 For a score \(\hat p\) measured on \(n\) cases, the 95% margin of error is about
 
 $$\text{MoE}=1.96\sqrt{\frac{\hat p(1-\hat p)}{n}}$$
-""" + bars([("n = 60", 9.0, 5, "± 9.0 points"), ("n = 300", 4.0, 4, "± 4.0 points"), ("n = 1,000", 2.2, 6, "± 2.2 points")],
-           "At 85% correct. With 60 cases, 82% vs 85% means nothing", maxv=10) + r"""
+""" + ae.margins() + r"""
+#### Where do test cases come from?
+| Source | Good | Watch out |
+|---|---|---|
+| Real questions from users | realistic, messy | remove names and phone numbers |
+| Known failures | the ones that hurt | grows only after something broke |
+| Experts | rare but important rules | too polite, too clear |
+| Written by an LLM | hundreds in an hour, all kinds of variants | too easy and too similar; people must check a sample |
+
+A good way to use the last one: list what varies (language, topic, mood, difficulty), and ask an LLM for one case per combination: *"angry, Egyptian Arabic, printer, no device name"*.
+
+**What about public benchmarks?** Scores like "92% on an exam for doctors" help you pick two or three models to try. They say little about **your** task, and the model may have seen the questions while it was learning. Your golden set decides.
+
 #### Compare: two versions on the same 60 cases
 | | New version right | New version wrong |
 |---|---|---|
@@ -98,6 +111,8 @@ ch(1, "Who does the grading", ["2"], {
              ("LLM-as-judge with a rubric: open-ended answers, at scale", 3),
              ("People: the hardest cases, and to calibrate the judge", 4)],
             "Use the cheapest grader that can judge each part reliably", title="Three kinds of grader") + r"""
+The third kind of grader has weaknesses of its own. The best known one:
+""" + ae.judge() + r"""
 #### Compare: known judge biases and fixes
 | Bias | What happens | Fix |
 |---|---|---|
@@ -112,7 +127,14 @@ Grade 100 answers by hand, then compare:
            "The judge agrees with people on 92 of 100 answers", kinds=[[6, 4], [4, 6]], cell_w=170, label_w=130) + r"""
 $$\text{agreement}=\frac{70+22}{100}=92\%$$
 
-Good enough to grade thousands automatically, with regular spot checks.
+But look closer: of the 26 answers people called bad, the judge caught only 22 (**85%**). If bad answers are rare, high agreement means little: with 95 good answers out of 100, a judge that always says "good" agrees 95% of the time and catches **nothing**. So always check separately how many **bad** answers the judge finds.
+
+#### Two answers or one?
+| | One answer, scored | Two answers, compared |
+|---|---|---|
+| Question | "Is this correct? yes/no" | "Which one is better?" |
+| Good for | pass/fail, tracking over time | choosing between two versions |
+| Weak at | small differences | says who wins, not if either is good enough |
 
 #### 🧠 Remember
 - Prefer code checks; use LLM-as-judge for open text; keep people for the hardest cases.
@@ -132,11 +154,17 @@ ch(2, "Hallucination and groundedness", ["2"], {
 
 #### How it really works
 For a RAG answer: break the answer into claims → check each claim against the retrieved passages (with an LLM-as-judge or a smaller checking model) → count.
-""" + grid(["25 days of leave", "carry over 10", "5% bonus"], ["In the passages?", "Verdict"],
-           [["✔ [hr-7.1]", "supported"], ["✔ [hr-7.5]", "supported"], ["✘ nowhere", "HALLUCINATED"]],
-           "Answer: \"You get 25 days of leave, can carry over 10, and get a 5% bonus for unused days.\"",
-           kinds=[[6, 6], [6, 6], [5, 5]], cell_w=200, label_w=140) + r"""
+""" + ae.claims() + r"""
 $$\text{groundedness}=\frac{\text{supported claims}}{\text{all claims}}=\frac{2}{3}\approx0.67$$
+
+#### Three questions for every RAG answer
+| Check | Question | If it fails, repair |
+|---|---|---|
+| Passages | Are the found passages about the question? | the search |
+| Groundedness | Is every claim backed by the passages? | the prompt, or the LLM |
+| Answer | Does it answer what was asked? | the prompt |
+
+Groundedness alone can fool you: "The office opens at 9" may be perfectly supported and still not answer "How many leave days do I have?"
 
 #### Compare: prevent, detect, contain
 | Stage | Techniques |
@@ -165,9 +193,7 @@ ch(2, "Grading agents", ["3"], {
 > For an agent, don't only ask **"did the patient get better?"** Also ask **"did the doctor do the steps safely?"** A patient can recover even though the doctor skipped the X-ray, and next time that's a disaster.
 
 #### How it really works
-""" + flow(["check the\ndevice ✔", "search help\narticles ✔", "propose a fix ✔", "user confirms ✔", "run the fix ✔", "check again ✔"],
-           "Expected trajectory for \"my laptop is slow\". Running the fix before checking the device fails the trajectory check, even if the end looks fine",
-           kinds=[1, 1, 3, 4, 2, 6]) + r"""
+""" + ae.paths() + r"""
 #### Compare: five ways to grade an agent
 | Check | Question | Example |
 |---|---|---|
@@ -179,8 +205,19 @@ ch(2, "Grading agents", ["3"], {
 
 #### Numbers: one success isn't reliability
 $$\text{pass}^k=p^{\,k}$$
-""" + curves([("p = 0.95 per run", [0.95, 0.9025, 0.857, 0.815, 0.774], 6), ("p = 0.90 per run", [0.9, 0.81, 0.729, 0.656, 0.59], 4), ("p = 0.80 per run", [0.8, 0.64, 0.512, 0.41, 0.328], 5)],
-             ["k = 1", "2", "3", "4", "5"], "An agent that succeeds 80% of the time succeeds 5 times in a row only 33% of the time", ymax=1, ymin=0) + r"""
+""" + ae.repeat_runs() + r"""
+#### Testing whole conversations
+One question and one answer is not how people use an agent. To test longer chats, let a second LLM **play the user**:
+
+| Give the simulated user | Example |
+|---|---|
+| a goal | get the laptop working before a meeting at 14:00 |
+| facts it knows | laptop LT-4411, slow since Monday |
+| a character | impatient, writes short messages, mixes Arabic and English |
+| a rule for the end | stop when it works, or after 10 messages |
+
+Then grade the final state and the trajectory, exactly as above. Run it against a **test copy** of your systems, never the real ones.
+
 **How bad beats how often:** 90% correct but 2 unsafe actions in 300 runs → **blocked**. Unsafe actions get their own threshold: zero.
 
 #### 🧠 Remember
@@ -189,12 +226,89 @@ $$\text{pass}^k=p^{\,k}$$
 - Safety failures are a separate gate, never averaged away.
 """)
 
-# ─────────────────────────────────────────────── 6 · Pro
+# ─────────────────────────────────────────────── 6 · Builder
+ch(2, "Seeing inside: tracing", ["4"], {
+    "log": "A line of text a program writes about something that happened.",
+    "trace": "The full record of one request: every step, with inputs, outputs, timing and errors, linked by one ID.",
+    "span": "One step inside a trace, such as one LLM call or one tool call.",
+    "OpenTelemetry": "An open standard for collecting traces, metrics and logs, with conventions for AI calls.",
+    "error analysis": "Reading failed cases, sorting them by cause, counting the causes, and fixing the biggest one first.",
+    "PII": "Personally identifiable information: names, IDs, phone numbers and other personal data.",
+}, r"""
+#### 🪨 Caveman version
+> A trace is the **flight recorder** for one request. When a user says "it gave a wrong answer", you open the recorder and see exactly which step went wrong: the search, the tool, or the LLM.
+
+#### How it really works
+""" + ae.trace() + r"""
+#### Compare: what to record
+| Record ✅ | Don't record ❌ |
+|---|---|
+| LLM, model version, prompt version, tokens, time, cost | passwords, sign-in passes, secret keys |
+| tool name, inputs, result or error | raw PII (mask it) |
+| IDs and scores of the passages found | whole documents when IDs are enough |
+| user feedback linked to the trace | anything without a deletion date |
+
+#### Numbers: error analysis on 80 bad answers
+""" + bars([("Search missed the passage", 34, 5, "34 (43%)"), ("Right passage ranked too low", 17, 4, "17 (21%)"), ("LLM misread the passage", 12, 3, "12 (15%)"),
+            ("Tool error or stale data", 9, 1, "9 (11%)"), ("Unclear question", 8, 7, "8 (10%)")],
+           "64% of failures come from search: fix search before touching the prompt") + r"""
+#### 🧠 Remember
+- One trace per request, one span per step; mask PII.
+- Error analysis: sort failures by cause, count, fix the biggest bucket.
+- Every analyzed failure becomes a test case.
+""")
+
+# ─────────────────────────────────────────────── 7 · Pro
+ch(3, "Numbers to watch every day", ["4", "6"], {
+    "latency": "How long the user waits.",
+    "percentile": "A way to describe a group: the p95 latency is the time that 95 of 100 requests stay under. p50 is the middle.",
+    "dashboard": "One screen that shows the most important numbers of a running system.",
+    "alert rule": "An automatic message to the team when a number crosses a limit.",
+    "SLO": "Service level objective: the target you promise, for example \"95% of answers start within 2 seconds\".",
+    "error budget": "How much failure the SLO allows. A 99.5% target leaves 0.5% for mistakes and outages.",
+}, r"""
+#### 🪨 Caveman version
+> A trace is a **medical file** for one patient. A dashboard is the **thermometer for the whole hospital**: a few numbers that tell you in 10 seconds if something is wrong. And an alert is the nurse who wakes you up, but only when it matters.
+
+#### Start with waiting time: why averages lie
+""" + ae.percentiles() + r"""
+#### The numbers for an AI system
+| Group | Watch | Typical trouble it shows |
+|---|---|---|
+| **Speed** | latency p50 and p95 | a slow tool, a busy provider |
+| **Errors** | failed requests, failed tool calls | an outage, a changed interface |
+| **Cost** | tokens and money per conversation | an agent stuck in a loop |
+| **Quality** | groundedness on a sample, thumbs down, handed to a person | a bad prompt change, outdated documents |
+| **Safety** | blocked actions, unsafe actions | misuse; the second one must be 0 |
+
+The first three are the same for every software system. **Quality is the special one:** an AI system can be fast, cheap, error-free, and wrong.
+
+#### From number to promise to alarm
+| | Example |
+|---|---|
+| Measure | p95 latency is 3.1 s |
+| SLO | p95 under 4 s, measured over 30 days |
+| Error budget | 5% of requests may be slower |
+| Alert | the budget is being used up 10× faster than planned |
+
+Alert on what **users feel**, not on every odd value. If nobody has to do anything now, it belongs on the dashboard and not on a phone at night.
+
+#### Numbers: what an error budget means
+$$0.5\%\times100{,}000\ \tfrac{\text{requests}}{\text{month}}=500\ \text{failed requests allowed}$$
+
+A 20-minute outage at 40 requests per minute uses 800. The budget is gone, so for the rest of the month the team works on stability and not on new features.
+
+#### 🧠 Remember
+- Use p50 and p95, never only the average.
+- Speed, errors, cost, quality, safety: five groups on one dashboard.
+- Alert only when a person needs to act.
+""")
+
+# ─────────────────────────────────────────────── 8 · Pro
 ch(3, "Evaluations in the delivery pipeline", ["1"], {
     "CI": "Continuous integration: automatic checks that run on every proposed code change before it can be merged.",
     "release gate": "A rule that blocks a release when a metric misses its threshold.",
     "online monitoring": "Measuring quality on real traffic after release: user feedback, escalations, sampled reviews.",
-    "drift": "Quality slowly changing over time because users, documents or the model changed.",
 }, r"""
 #### 🪨 Caveman version
 > The driving test happens **every time** the car is modified, automatically, and the car doesn't leave the garage if it fails. Once on the road, someone still watches how it drives.
@@ -215,7 +329,7 @@ def test_quality_gate():                      # runs in CI
 |---|---|---|
 | When | before release | after release, continuously |
 | Data | golden set | real users |
-| Catches | regressions you know about | new kinds of failure, drift |
+| Catches | regressions you know about | new kinds of failure, slow changes |
 | Output | pass/fail for the release | alerts and new test cases |
 
 #### Numbers
@@ -227,41 +341,46 @@ A PR that changes the prompt posts a comment like: *correct 90.8% → 92.1% · u
 - Online monitoring finds what the golden set doesn't cover; feed it back.
 """)
 
-# ─────────────────────────────────────────────── 7 · Pro
-ch(3, "Seeing inside: tracing", ["4"], {
-    "log": "A line of text a program writes about something that happened.",
-    "trace": "The full record of one request: every step, with inputs, outputs, timing and errors, linked by one ID.",
-    "span": "One step inside a trace, such as one LLM call or one tool call.",
-    "OpenTelemetry": "An open standard for collecting traces, metrics and logs, with conventions for AI calls.",
-    "error analysis": "Reading failed cases, sorting them by cause, counting the causes, and fixing the biggest one first.",
-    "PII": "Personally identifiable information: names, IDs, phone numbers and other personal data.",
+# ─────────────────────────────────────────────── 9 · Pro
+ch(3, "Releasing without fear", ["1", "4"], {
+    "shadow test": "The new version answers a copy of the real traffic; its answers are recorded, but users never see them.",
+    "canary": "Giving the new version to a small share of real users first, and watching their numbers.",
+    "rollback": "Switching back to the previous version.",
+    "A/B test": "Two groups of users get two versions at the same time, to measure which one works better for them.",
+    "drift": "Quality slowly changing over time because users, documents or the model changed.",
 }, r"""
 #### 🪨 Caveman version
-> A trace is the **flight recorder** for one request. When a user says "it gave a wrong answer", you open the recorder and see exactly which step went wrong: the search, the tool, or the LLM.
+> Miners took a **canary** into the mine: if the bird got sick, everyone left in time. You do the same with a new version: a few users first. And you keep the **way out** open, so going back takes seconds.
 
 #### How it really works
-""" + gantt([("llm: classify", 0, 400, 3), ("search", 400, 200, 2), ("tool: device health", 600, 600, 1), ("llm: plan", 1200, 1100, 3),
-             ("permission check", 2300, 10, 4), ("tool: run fix", 2310, 1200, 1), ("llm: reply", 3510, 300, 3)], 3900,
-            "One trace = 7 spans, 3.8 s, $0.011. Each span stores inputs, outputs, tokens and errors (PII masked)") + r"""
-#### Compare: what to record
-| Record ✅ | Don't record ❌ |
-|---|---|
-| LLM, model version, prompt version, tokens, time, cost | passwords, sign-in passes, secret keys |
-| tool name, inputs, result or error | raw PII (mask it) |
-| IDs and scores of the passages found | whole documents when IDs are enough |
-| user feedback linked to the trace | anything without a deletion date |
+Passing the release gate means the new version is good on questions you **know**. Real users will surprise you, so let them in slowly:
+""" + ae.rollout() + r"""
+#### Compare: three ways to try a new version
+| | Shadow test | Canary | A/B test |
+|---|---|---|---|
+| Users see the new version? | no | a few do | half of them |
+| Answers the question | "does it break on real traffic?" | "is it safe?" | "is it **better**?" |
+| Takes | hours to days | hours to days | often weeks |
+| Costs | every request runs twice | little | patience |
+| Careful with | tools that change things: they must be switched off in the copy | too few users to see small problems | stopping early because it looks good |
 
-#### Numbers: error analysis on 80 bad answers
-""" + bars([("Search missed the passage", 34, 5, "34 (43%)"), ("Right passage ranked too low", 17, 4, "17 (21%)"), ("LLM misread the passage", 12, 3, "12 (15%)"),
-            ("Tool error or stale data", 9, 1, "9 (11%)"), ("Unclear question", 8, 7, "8 (10%)")],
-           "64% of failures come from search: fix search before touching the prompt") + r"""
+#### Numbers: how long must an A/B test run?
+To notice an improvement from 80% to 82% solved requests with confidence, you need roughly
+
+$$n\approx\frac{16\,p(1-p)}{\Delta^{2}}=\frac{16\times0.8\times0.2}{0.02^{2}}=6{,}400\ \text{conversations per group}$$
+
+With 500 conversations a day in total, that is about **26 days**. Looking for a 5-point jump instead takes about 4 days: 1,024 per group.
+
+#### Everything needs a version number
+You can only go back if you know what to go back **to**. One release fixes all of these together: the prompt, the LLM version, the tools, the search settings, and the document index. Pin the exact LLM version too: a provider can update a model under the same name, and your quality moves without any change on your side. That is one cause of **drift**.
+
 #### 🧠 Remember
-- One trace per request, one span per step; mask PII.
-- Error analysis: sort failures by cause, count, fix the biggest bucket.
-- Every analyzed failure becomes a test case.
+- Gate → shadow → canary → everyone, with a rollback ready.
+- A canary shows that it's safe, an A/B test that it's better.
+- Version prompt, model, tools and search together.
 """)
 
-# ─────────────────────────────────────────────── 8 · Pro
+# ─────────────────────────────────────────────── 10 · Pro
 ch(3, "Staying up when things fail", ["5"], {
     "timeout": "The longest you'll wait for a call before giving up.",
     "retry": "Trying a failed call again.",
@@ -279,8 +398,13 @@ ch(3, "Staying up when things fail", ["5"], {
 
 #### How it really works
 $$t_{\text{wait}}(i)=\min\!\left(t_{\max},\ t_0\cdot2^{\,i}\right)+\text{jitter}$$
-""" + bars([("Attempt 1 fails → wait", 1, 4, "~1 s"), ("Attempt 2 fails → wait", 2, 4, "~2 s"), ("Attempt 3 fails → wait", 4, 4, "~4 s"), ("Attempt 4 fails → give up", 8, 5, "use the fallback")],
-           "Retry only errors that can succeed later (429, 5xx, timeouts). A 400 \"bad request\" fails immediately", maxv=8) + r"""
+""" + ae.retry_waves() + r"""
+*Idea of watching many clients at once from Sam Rose's interactive article [Retry Strategies](https://encore.dev/blog/retries). It's worth playing with.*
+
+Retry only errors that can go away by themselves: "too many requests" (429), server errors (5xx) and timeouts. A "bad request" (400) will be just as bad next time.
+
+#### When it stays broken: the circuit breaker
+""" + ae.breaker() + r"""
 #### Compare: each pattern and the problem it solves
 | Pattern | Problem |
 |---|---|
@@ -303,9 +427,8 @@ $$t_{\text{wait}}(i)=\min\!\left(t_{\max},\ t_0\cdot2^{\,i}\right)+\text{jitter}
 - Plan the outage: circuit breaker, fallback, a clear message to users.
 """)
 
-# ─────────────────────────────────────────────── 9 · Hero
+# ─────────────────────────────────────────────── 11 · Hero
 ch(4, "Fast and affordable", ["6"], {
-    "latency": "How long the user waits.",
     "TTFT": "Time to first token: how long until the first word of the answer appears.",
     "streaming": "Sending the answer to the user word by word as it's written, instead of all at the end.",
     "model routing": "Sending easy steps to a small, cheap model and only hard ones to a large model.",
@@ -317,9 +440,7 @@ ch(4, "Fast and affordable", ["6"], {
 > People judge speed by **when the first words appear**, not when the last one does. So start talking early (**streaming**), do independent chores at the same time, send easy jobs to the fast junior (**model routing**), and don't redo work you did a minute ago (**caching**).
 
 #### How it really works
-""" + gantt([("Before · classify (large model)", 0, 1200, 5), ("Before · search", 1200, 500, 5), ("Before · profile lookup", 1700, 400, 5), ("Before · rerank", 2100, 300, 5), ("Before · answer (shown at end)", 2400, 3600, 5),
-             ("After · classify (small model)", 0, 300, 6), ("After · search ∥ profile", 300, 500, 6), ("After · rerank", 800, 300, 6), ("After · answer (streamed)", 1100, 3600, 6)], 6000,
-            "Before: first text after 6.0 s. After: first words at ≈ 1.5 s, same total writing time", marks=[(1500, "first words (after)")]) + r"""
+""" + ae.faster() + r"""
 #### Compare: three caches
 | Cache | Saves | Danger |
 |---|---|---|
@@ -340,9 +461,59 @@ Route 4 of the 6 calls to a model at one tenth of the price → about **$0.031**
 - Never share semantic-cache answers across users unless the answer is truly public.
 """)
 
+# ─────────────────────────────────────────────── 12 · Hero
+ch(4, "The improvement loop", ["1", "4"], {
+    "failure mode": "One kind of failure with one cause, such as \"uses an outdated policy\".",
+    "data flywheel": "Real use produces failures, failures become test cases, test cases make the system better, and that brings more use.",
+}, r"""
+#### 🪨 Caveman version
+> Good hunters talk after every hunt: *what went wrong, how often, what do we change?* They don't buy a new spear each time. They fix the **most common mistake first**, and they never forget one they've already made.
+
+#### How it really works
+Everything in this notebook connects into one loop:
+""" + flow(["Real use\n(traces)", "Read failures,\nname the cause", "Most common\ncause first", "New test cases\n+ a fix", "Evaluation in CI\n→ canary", "Watch the\nnumbers"],
+           "One turn of the loop takes a week or two. Then it starts again", kinds=[7, 5, 4, 3, 6, 1]) + r"""
+#### Reading failures: how the experts do it
+1. Take about 100 traces: random ones, plus those with a thumbs down.
+2. For each bad one, write a short note about the **first** thing that went wrong.
+3. Group the notes. You will find 5 to 10 failure modes.
+4. Count them, and fix the biggest group.
+5. Write a check for each failure mode that keeps coming back.
+
+This is slow, and nothing replaces it. Ready-made scores such as "helpfulness: 4.2" don't tell you what to repair. ([Hamel Husain's evals FAQ](https://hamel.dev/blog/posts/evals-faq/) describes the method in detail.)
+
+#### A plan for the first 90 days
+| When | What | Result |
+|---|---|---|
+| Week 1–2 | tracing on; read 100 traces; agree with the client what "good" means | list of failure modes, thresholds |
+| Week 3–4 | golden set of 100 real cases; code checks | first honest score |
+| Month 2 | LLM judge, calibrated; evaluation in CI | no change without a score |
+| Month 3 | dashboard, alerts, canary releases | safe, regular updates |
+| From then on | read 20–50 traces every week | golden set and quality keep growing |
+
+#### Who does what
+| Role | Job |
+|---|---|
+| Subject expert | decides what a good answer is; labels examples |
+| Engineer | tracing, checks, CI, releases |
+| Product owner | sets the thresholds: which mistakes are acceptable? |
+
+#### Numbers: small steps add up
+Fixing the biggest failure mode each time, 20% of answers are bad at the start. Remove 40% of the remaining failures per turn, and after four turns:
+
+$$20\%\times0.6^{4}=2.6\%$$
+
+**In an interview:** "I start by reading traces, not by choosing tools. The failures I find become the golden set, the golden set becomes a gate in CI, and what still slips through comes back as new test cases."
+
+#### 🧠 Remember
+- Read real failures every week; it is the most valuable hour.
+- Fix the most common cause first, and keep it fixed with a test case.
+- Evaluation is a habit, not a project.
+""")
+
 NOTEBOOK = {
     "intro": """
-Start here if you've never tested software that can answer differently each time. The chapters go from why such systems need special testing, to building collections of test questions, grading, checking facts, testing multi-step systems, automating it all, seeing inside failures, surviving outages, and keeping things fast and affordable. New words are explained in a box at the top of the chapter where they first appear.
+Start here if you've never tested software that can answer differently each time. The chapters go from why such systems need special testing, to building collections of test questions, grading, checking facts, testing multi-step systems, seeing inside failures, choosing the numbers to watch, automating the tests, releasing in small safe steps, surviving outages, keeping things fast and affordable, and finally the weekly habit that ties it all together. New words are explained in a box at the top of the chapter where they first appear.
 """,
     "chapters": C,
 }
