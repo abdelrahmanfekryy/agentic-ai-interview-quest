@@ -177,7 +177,7 @@ $$\operatorname{Attention}(Q,K,V)=\operatorname{softmax}\!\left(\frac{QK^{\top}}
 - softmax = step 4, scores become shares
 - \(\cdots V\) = steps 5 and 6, mix the values by those shares
 
-**Does "sat" lose its own meaning?** No. In a real model the mix is added on top of the old "sat" vector (a residual connection), so the word keeps its meaning and gains the new information.
+**Does "sat" lose its own meaning?** No. In a real model the mix is added on top of the old "sat" vector (more on this in the next chapter), so the word keeps its meaning and gains the new information.
 
 **What about "down", the next word?** "sat" isn't allowed to look at it. The **causal mask** hides later tokens. Here are the shares for every word, and the "sat" row is the one you just computed:
 """ + anim.causal_mask() + r"""
@@ -243,6 +243,151 @@ Every token is scored against every token, so the work per attention head per la
 - Attention ignores word order by itself; RoPE adds it by turning queries and keys, so scores depend on distance.
 - Absolute encodings (sinusoidal, learned) are added to the token; relative ones (ALiBi, RoPE) act inside attention. YaRN stretches RoPE to longer texts.
 - Cost grows with the square of the prompt length.
+""")
+
+# ─────────────────────────────────────────────── One full layer · Builder
+ch(2, "One full transformer layer", ["1"], {
+    "residual connection": "A shortcut: the input of a step is added to its output, so the step only has to learn what to change, and nothing gets lost.",
+    "LayerNorm": "Rescaling a vector to a standard size before a step, so numbers don't grow or shrink out of control.",
+    "RMSNorm": "A simpler, faster LayerNorm: just divide the vector by its typical size. Used by Llama, Qwen and Mistral.",
+    "activation function": "A simple rule applied to each number, such as \"negatives become 0\". Without it, stacking layers would add nothing.",
+}, r"""
+#### 🪨 Caveman version
+> A word walks down a **long road**. At each stop, helpers look at it and hand it a **note**: "you are about a cat", "you are in the past". The word never gets replaced; it just **collects notes**. After 32 stops it knows enough for the model to guess the next word.
+
+#### How it really works
+Attention is only half of a layer. This is all of it, for one word:
+""" + anim.layer() + r"""
+As formulas, one layer is just two lines:
+
+$$x \leftarrow x+\operatorname{Attention}(\operatorname{Norm}(x))\qquad\quad x \leftarrow x+\operatorname{MLP}(\operatorname{Norm}(x))$$
+
+| Part | What it does | Without it |
+|---|---|---|
+| **Normalize** | Scales the vector to a standard size | Numbers explode or vanish after many layers |
+| **Attention** | Words share information | Every word would be alone |
+| **Residual connection** (the +) | Keeps the original and adds the change | Deep models can barely be trained: the learning signal fades on its way back through the layers |
+| **MLP** | Processes each word on its own | The model could only mix words, not work with what it found |
+
+#### Numbers: normalizing by hand
+RMSNorm divides a vector by its typical size (the root of the average square). For the vector in the animation:
+
+$$x=[1,\,7,\,-5,\,-5]\qquad \sqrt{\tfrac{1+49+25+25}{4}}=5\qquad \tfrac{x}{5}=[0.2,\,1.4,\,-1,\,-1]$$
+
+(Real models then multiply by a few learned numbers.) LayerNorm also subtracts the average first.
+
+#### Inside the MLP
+""" + anim.mlp() + r"""
+The same MLP is used for every word, but words don't see each other here. Much of what a model "knows" (Paris → France) seems to be stored in these matrices, and they hold **most of the parameters**.
+
+| Activation function | Rule | Used by |
+|---|---|---|
+| ReLU | Negatives become 0 | The original transformer |
+| GELU | Like ReLU, with a smooth curve | GPT-2, BERT |
+| **SwiGLU** | Smooth, plus a learned gate that decides how much passes | Llama, Qwen, Mistral |
+
+#### Compare: normalize before or after?
+| | Post-norm (2017) | **Pre-norm** (today) |
+|---|---|---|
+| Order | attention → add → **normalize** | **normalize** → attention → add |
+| Main road | Interrupted by a normalize step in every layer | Clear from start to end |
+| Training deep models | Unstable without tricks | Stable |
+| Used by | The original transformer, BERT | GPT-2 and later, Llama, Qwen |
+
+**In an interview:** "A layer is two residual blocks. First normalize, attention, add. Then normalize, MLP, add. Attention moves information between tokens, and the MLP processes each token on its own."
+
+#### 🧠 Remember
+- One layer = norm → attention → add → norm → MLP → add.
+- The residual connection keeps the original vector, so every step only adds a change.
+- The MLP expands, applies an activation function, and shrinks. It holds most of the parameters.
+- Modern LLMs use pre-norm with RMSNorm and SwiGLU.
+""")
+
+# ─────────────────────────────────────────────── The transformer family · Builder
+ch(2, "The transformer family", ["1"], {
+    "encoder": "A transformer that reads a whole text at once, with every word seeing all the others, and returns one vector per word.",
+    "decoder": "A transformer that writes: every word sees only earlier words, and the output is the next word.",
+    "cross-attention": "Attention between two texts: the queries come from the text being written, the keys and values from the text being read.",
+    "RNN": "Recurrent neural network: the older design that reads one word at a time and carries a single memory along. The LSTM is an improved version.",
+}, r"""
+#### 🪨 Caveman version
+> Three kinds of workers. The **reader** (encoder) studies the whole page and explains what it means. The **writer** (decoder) writes one word at a time and only sees what is already on the page. The **translator** has both: one part reads the foreign page, the other writes, and keeps **glancing back** at it (cross-attention).
+
+#### How it really works
+The three types use the same layers. The main difference is **who is allowed to look at whom**:
+""" + anim.family() + r"""
+#### Cross-attention: looking at another text
+In normal (self-) attention, Q, K and V all come from the same text. In cross-attention they come from two:
+""" + anim.cross_attention() + r"""
+#### Why can GPT translate without an encoder?
+Because the input can simply go **in the prompt**. The model reads `Translate to French: The cat sleeps →` and continues the text. Every word it writes can look back at the whole prompt with normal attention, so it doesn't need a second model to read it.
+
+Images work the same way: a small extra model cuts the picture into patches and turns each one into a vector, and those join the prompt like tokens.
+
+| You need | Pick | Why |
+|---|---|---|
+| Chat, code, writing, any open task | **Decoder-only** | One model for every task |
+| Search vectors, sorting many texts fast and cheaply | **Encoder-only** | Sees both sides of every word, small, one pass and done |
+| One fixed input → output job, such as speech to text | **Encoder-decoder** | Reads the input fully, then writes |
+
+#### What came before: RNNs
+""" + anim.rnn_vs() + r"""
+| | RNN / LSTM | Transformer |
+|---|---|---|
+| Reads | One word after the other | All words at once |
+| Training speed | Slow: each word waits for the last | Fast: the work runs in parallel |
+| Far-away words | Pass through one small memory and fade | Direct look-back, any distance |
+| Cost of a long text | Grows in step with its length | Attention grows with its **square** |
+
+The last row is the price transformers pay, and why long prompts are expensive. One more catch: transformers read in parallel, but when **writing**, they still produce one token at a time.
+
+**In an interview:** "Encoders see both directions, so they're for understanding. Decoders are causal, so they generate. Encoder-decoders connect the two with cross-attention. LLMs are decoder-only because any task can be written as a prompt."
+
+#### 🧠 Remember
+- Encoder = reads both ways. Decoder = writes, looking only backward.
+- Cross-attention: Q from the writer, K and V from the reader.
+- Transformers replaced RNNs because they train in parallel and link far-away words directly.
+""")
+
+# ─────────────────────────────────────────────── From vector to word · Builder
+ch(2, "From vector to word, and how it learns", ["1", "2"], {
+    "unembedding matrix": "The last matrix of an LLM: one row per known token. Comparing the final vector with each row gives the logits.",
+    "start token": "A special token (often written `<BOS>`, beginning of sequence) placed before a text, so the first real word also has something to follow.",
+    "mixture of experts": "MoE for short: a layer with many MLPs (experts), where a router picks only a few of them for each token.",
+}, r"""
+#### 🪨 Caveman version
+> After the long road, the word holds up its collected notes, and **every word in the dictionary** checks: "does that sound like me?" The best match gets said. To learn, the model plays this game on billions of texts with the next word **covered up**, and gets corrected every time.
+
+#### From the final vector to the next token
+""" + anim.to_next_token() + r"""
+(Real models normalize the final vector one last time before this step.) Some models reuse the embedding table from the very first step as this last matrix (*weight tying*), which saves parameters. Larger models usually keep two separate ones.
+
+#### How it learns: every position is a lesson
+""" + anim.every_position() + r"""
+How does the model know **which way** to nudge each parameter? The error is traced backward through all the layers (*backpropagation*), which gives every parameter a direction that would have made the loss smaller. The size and direction of that push is called the *gradient*.
+
+| | Training | Writing an answer |
+|---|---|---|
+| Are the next words known? | Yes, so all positions run at once | No, one token at a time |
+| A 1,000-token text takes | 1 pass | 1,000 passes to write |
+| Parameters | Change after every batch of texts | Stay fixed |
+
+#### Extra: mixture of experts (MoE)
+""" + anim.moe() + r"""
+| Model | Parameters stored | Used per token |
+|---|---|---|
+| Llama 3 70B (no experts) | 70 billion | 70 billion |
+| Mixtral 8x7B | 47 billion | 13 billion |
+| DeepSeek-V3 | 671 billion | 37 billion |
+
+**The price:** an MoE model computes like a small model but needs the memory of a big one. The experts also don't become neat specialists like "math" or "French"; what each one picks up is usually hard to name.
+
+**In an interview:** "MoE replaces the MLP with many experts and a router. You get the capacity of a big model at the compute cost of a small one, but you still have to keep all of it in memory."
+
+#### 🧠 Remember
+- Final vector × unembedding matrix = logits, then softmax, then pick.
+- Training shifts the text by one and learns from every position in one pass.
+- MoE: many experts stored, few used per token. Saves compute, not memory.
 """)
 
 # ─────────────────────────────────────────────── 5 · Builder

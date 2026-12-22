@@ -6,7 +6,7 @@ makes sense with animations turned off; keyframes only describe how each part ge
 app.js starts a scene when it scrolls into view and handles its pause and replay buttons.
 """
 from html import escape
-from math import cos, exp, radians, sin
+from math import cos, exp, log, radians, sin
 
 from svg import W, _arrow_defs, _box, _text, _uid
 
@@ -695,6 +695,257 @@ def attention_cost():
         s.add(s.grow(f'<rect class="k{k}" x="{x}" y="{top}" width="{side}" height="{side}" rx="2"/>', i, x, .2),
               s.appear(_t(394, y + h / 2 - 10, big, 16) + _t(394, y + h / 2 + 13, small, 12.5, cls="tm", weight=None), i, .8, 0))
     return s.fig(H, "4× longer prompt → 16× more attention work. The squares are drawn to scale (per head, per layer)")
+
+
+def _story(s, texts):
+    """The header of an in-place scene: a step badge and what happens in that step."""
+    for i, text in enumerate(texts):
+        s.add(s.during(_box(14, 10, 92, 40, 4, f"Step {i + 1} of {len(texts)}", 13.5)
+                       + _text(122, 30, text, 13.5, anchor="start", weight="600", lh=19), i, i))
+
+
+def _num(v):
+    return f"{round(v, 2):g}".replace("-", "−")
+
+
+def _nums(x, y, nums, k, w=28, h=24, size=12):
+    """A vector as a row of cells."""
+    return "".join(_box(x + i * w, y, w - 2, h, k, _num(v), size, rx=4) for i, v in enumerate(nums))
+
+
+def _node(cx, cy, k, label, r=19):
+    return f'<circle class="k{k}" cx="{cx}" cy="{cy}" r="{r}"/>' + _t(cx, cy + 1, label, 13, "middle")
+
+
+def layer():
+    """One full pre-norm transformer layer: the residual road with attention and MLP as side roads."""
+    s = Scene(5, 6.0)
+    _story(s, ["The word's vector comes in and travels along the main road (top).\nAttention and the MLP are two side roads.",
+               "Side road 1: normalize a copy of the vector (scale it to a\nstandard size), then let attention look at the other words.",
+               "Add: attention's result is added to the original vector, which\nwent straight through. This is the residual connection.",
+               "Side road 2 works the same way: normalize, run the MLP, add.\nThe MLP works on this word alone.",
+               "Same size out as in, so layers can be stacked. The next layer\ndoes it all again, with its own learned numbers."])
+    x = [1, 7, -5, -5]
+    d1, d2 = [0, 0, 4, -2], [3, -2, 0, 1]
+    mid = [a + b for a, b in zip(x, d1)]
+    out = [a + b for a, b in zip(mid, d2)]
+    norm = lambda v: [a / (sum(b * b for b in v) / len(v)) ** .5 for a in v]
+    s.add(_t(70, 82, "vector of \"sat\"", 12, "middle", "tm", None), s.appear(_nums(14, 98, x, 3), 0, .4),
+          s.appear(_t(340, 82, "after attention", 12, "middle", "tm", None), 2, 2.0, 0), s.appear(_t(610, 82, "after the MLP", 12, "middle", "tm", None), 3, 4.2, 0))
+    for vec, gx, px, ox, k, name, sub, delta, st, add, ad, res in ((x, 14, 214, 284, 1, "attention", "looks at other words", d1, 1, 2, .2, mid),
+                                                                (mid, 284, 484, 554, 2, "MLP", "works on this word alone", d2, 3, 3, 3.0, out)):
+        s.add(s.draw(f"M{gx + 56},124 V158", st, 7, .2, .4, width=2, arrow=True),
+              s.appear(_box(gx, 162, 110, 26, 7, "normalize", 12.5, rx=6), st, .5, 0),
+              s.appear(_nums(gx, 194, norm(vec), 7, size=11.5), st, .9),
+              s.draw(f"M{gx + 113},206 H{px - 55}", st, 7, 1.3, .3, width=2, arrow=True),
+              s.appear(_box(px - 52, 186, 104, 40, k, name, 15), st, 1.6, 0), s.appear(_t(px, 240, sub, 11.5, "middle", "tm", None), st, 1.8, 0),
+              s.appear(_nums(px - 55, 150, delta, k), st, 2.2, 14),
+              s.draw(f"M{gx + 114},110 H{px - 17}", add, 6, ad, .9, width=5),
+              s.draw(f"M{px},148 V129", add, 7, ad, .4, width=2, arrow=True),
+              s.appear(f'<circle class="k6" cx="{px}" cy="110" r="14"/>' + _t(px, 111, "+", 18, "middle"), add, ad + .5, 0),
+              s.draw(f"M{px + 16},110 H{ox - 4}", add, 6, ad + .9, .3, width=5), s.appear(_nums(ox, 98, res, 3), add, ad + 1.2, 0))
+    s.add(s.draw("M668,110 H706", 4, 6, .2, .4, width=5), _t(14, 276, "the whole model", 12.5))
+    for i in range(32):
+        s.add(f'<rect class="k0" x="{14 + i * 21.7:.1f}" y="290" width="18" height="26" rx="4"/>')
+    s.add(s.grow("".join(f'<rect class="k3" x="{14 + i * 21.7:.1f}" y="290" width="18" height="26" rx="4"/>' for i in range(32)), 4, 14, .6),
+          s.appear(_t(MID - 114, 334, "32 layers, one after the other: each adds its own small changes", 12.5, "middle", "tw"), 4, 1.6, 0))
+    return s.fig(350, "One transformer layer, as in Llama 3 (made-up numbers, real math). Green is the main road: "
+                      "the vector itself is never replaced, only added to")
+
+
+def mlp():
+    """Inside the MLP: expand, activation, shrink."""
+    s = Scene(3, 6.0)
+    _story(s, ["Expand: a learned matrix turns the 2 numbers into 4.\nEach new number checks for one pattern in the word's vector.",
+               "Activation: negative numbers become 0. That pattern wasn't\nfound, so it is switched off. Positive ones pass.",
+               "Shrink: a second learned matrix mixes what is left back into\n2 numbers. That is what gets added to the word."])
+    v, w1 = [1, -1], [[2, 0, 1, 1], [0, 3, 2, -1]]
+    w2 = [[1, 0], [1, 2], [-1, 1], [.5, -1]]
+    hid = [sum(v[r] * w1[r][c] for r in range(2)) for c in range(4)]
+    act = [max(0, h) for h in hid]
+    out = [sum(act[r] * w2[r][c] for r in range(4)) for c in range(2)]
+    X, y2, y4 = [100, 270, 440, 610], [145, 195], [95, 145, 195, 245]
+    for i, a in enumerate(y2):
+        for j, b in enumerate(y4):
+            s.add(s.draw(f"M{X[0] + 20},{a} L{X[1] - 20},{b}", 0, 7, .8 + j * .15, .5, width=1.5))
+    for j, b in enumerate(y4):
+        on = act[j] > 0
+        s.add(s.draw(f"M{X[1] + 20},{b} H{X[2] - 22}", 1, 6 if on else 7, .3 + j * .2, .5, width=3 if on else 1.5, arrow=True))
+        for i, a in enumerate(y2):
+            s.add(f'<g opacity="{1 if on else .2}">' + s.draw(f"M{X[2] + 20},{b} L{X[3] - 20},{a}", 2, 6 if on else 7, .3 + j * .1, .5, width=2) + "</g>")
+        s.add(s.appear(_node(X[1], b, 1, _num(hid[j])), 0, 1.6 + j * .3, 0), s.appear(_node(X[2], b, 6 if on else 7, _num(act[j])), 1, .9 + j * .3, 0),
+              "" if on else s.appear(_t(X[2] + 26, b - 14, "off", 11.5, cls="tw"), 1, 1.5 + j * .3, 0))
+    for i, a in enumerate(y2):
+        s.add(_node(X[0], a, 3, _num(v[i])), s.appear(_node(X[3], a, 3, _num(out[i])), 2, 1.4 + i * .3, 0))
+    for x, a, b in zip(X, ("in", "expand", "activation", "shrink"), ("2 numbers", "4 numbers", "negatives → 0", "2 numbers")):
+        s.add(_t(x, 284, a, 13, "middle"), _t(x, 301, b, 11.5, "middle", "tm", None))
+    return s.fig(316, "The MLP on one word (made-up numbers, real math, with ReLU as the activation). "
+                      "Llama 3 8B goes from 4,096 numbers to 14,336 and back")
+
+
+def family():
+    """Encoder-only, decoder-only and encoder-decoder side by side, by who can see whom."""
+    s = Scene(4, 6.0)
+    _story(s, ["Encoder-only: every word sees every other word, left and right.\nGreat for understanding a text. It doesn't write.",
+               "Decoder-only: every word sees only itself and earlier words\n(causal mask). That is what you need to write word by word.",
+               "Encoder-decoder: an encoder reads the input in both directions,\nthen a decoder writes, looking at the encoder's notes.",
+               "Today almost every chat LLM is decoder-only: put the task in\nthe prompt, and one simple design can do all of it."])
+    cols, colw, ws = [6, 246, 486], 228, ["The", "cat", "sat", "down"]
+    info = [("Encoder-only", 2, "left and right", "one vector per word", "search, sorting texts", "BERT"),
+            ("Decoder-only", 1, "only earlier words", "the next word", "chat, code, writing", "GPT, Llama, Claude"),
+            ("Encoder-decoder", 3, "input fully, output earlier", "a new text from a text", "translation, speech to text", "T5, BART, Whisper")]
+    for c, (name, k, sees, gives, use, ex) in enumerate(info):
+        x0 = cols[c]
+        s.glow(c, x0, 62, colw, 300, k)
+        s.add(f'<rect class="k{k} dash" x="{x0}" y="62" width="{colw}" height="300" rx="12"/>', _t(x0 + colw / 2, 82, name, 16, "middle", weight="800"))
+        for r, (lab, val) in enumerate((("sees", sees), ("gives", gives), ("used for", use), ("models", ex))):
+            s.add(_t(x0 + 58, 268 + r * 24, lab, 11.5, "end", "tm", None), s.appear(_t(x0 + 66, 268 + r * 24, val, 12), c, 2.4 + r * .3, 0))
+        if c < 2:
+            gx = x0 + 54
+            for i, w in enumerate(ws):
+                s.add(_t(gx + i * 40 + 18, 110, w, 11.5, "middle", "tm", None), _t(gx - 6, 134 + i * 28, w, 11.5, "end", "tm", None))
+                for j in range(4):
+                    s.add(_box(gx + j * 40, 122 + i * 28, 37, 25, 0, "", rx=4))
+                    if c == 0 or j <= i:
+                        s.add(s.appear(_box(gx + j * 40, 122 + i * 28, 37, 25, k, "👁", 11, rx=4), c, .4 + i * .35 + j * .08, 0))
+        else:
+            for g, (gx, lab, kk) in enumerate(((x0 + 14, "encoder", 2), (x0 + 142, "decoder", 1))):
+                s.add(_t(gx + 36, 110, lab, 12, "middle", "tm", None))
+                for i in range(3):
+                    for j in range(3):
+                        s.add(_box(gx + j * 24, 122 + i * 24, 22, 22, 0, "", rx=4))
+                        if g == 0 or j <= i:
+                            s.add(s.appear(_box(gx + j * 24, 122 + i * 24, 22, 22, kk, "", rx=4), 2, .4 + g * 1.2 + i * .2 + j * .06, 0))
+            s.add(s.draw(f"M{x0 + 90},157 H{x0 + 138}", 2, 4, 1.3, .5, width=4, arrow=True), s.appear(_t(x0 + 114, 142, "K, V", 11.5, "middle", "tw"), 2, 1.5, 0),
+                  s.appear(_t(x0 + colw / 2, 214, "cross-attention: the decoder", 12, "middle", "tw") + _t(x0 + colw / 2, 231, "looks at the encoder's words", 12, "middle", "tw"), 2, 2.0, 0))
+    s.glow(3, cols[1], 62, colw, 300, 4)
+    return s.fig(376, "Who can see whom. A colored box means the word on the left can look at the word on top")
+
+
+def cross_attention():
+    """Cross-attention in translation: queries from the decoder, keys and values from the encoder."""
+    s = Scene(4, 6.0)
+    _story(s, ["The encoder reads the whole English sentence at once.\nEvery word ends up with a key (K) and a value (V).",
+               "The decoder has written \"Le chat\". To find the next word, its\nlast word makes a query (Q).",
+               "Cross-attention: the decoder's Q is compared with the\nencoder's keys. \"sleeps\" gets the biggest share.",
+               "The values are mixed by those shares, and the decoder writes\n\"dort\" (sleeps). Then the loop runs again."])
+    cx = [250, 420, 590]
+    s.add(f'<rect class="k2 dash" x="6" y="62" width="708" height="104" rx="12"/>', _t(20, 96, "Encoder", 15), _t(20, 116, "reads English", 12, cls="tm", weight=None),
+          f'<rect class="k1 dash" x="6" y="262" width="708" height="116" rx="12"/>', _t(20, 336, "Decoder", 15), _t(20, 356, "writes French", 12, cls="tm", weight=None))
+    for i, (w, sh) in enumerate(zip(("The", "cat", "sleeps"), (5, 10, 85))):
+        s.add(s.appear(_box(cx[i] - 65, 74, 130, 32, 7, w, 15), 0, .3, 0),
+              s.appear(_box(cx[i] - 65, 116, 63, 28, 4, "K", 14, rx=6) + _box(cx[i] + 2, 116, 63, 28, 2, "V", 14, rx=6), 0, 1.4 + i * .3, -8),
+              s.draw(f"M420,268 L{cx[i]},202", 2, 1, .3 + i * .4, .6, width=1.5 + sh / 12),
+              s.appear(_t(cx[i], 186, f"{sh}%", 15, "middle", "tw" if sh > 50 else "t"), 2, 1.0 + i * .4, 0))
+    s.add(s.appear(_box(300, 272, 240, 30, 1, "Q: what comes after \"chat\"?", 13.5, rx=8), 1, 1.2, 14))
+    for i, w in enumerate(("Le", "chat")):
+        s.add(s.appear(_box(cx[i] - 65, 328, 130, 34, 7, w, 15), 1, .3, 0))
+    s.add(f'<rect class="k0 dash" x="{cx[2] - 65}" y="328" width="130" height="34" rx="10"/>', s.appear(_box(cx[2] - 65, 328, 130, 34, 6, "dort", 15), 3, .8))
+    return s.fig(392, "Cross-attention (example shares). It is the same attention math as before; "
+                      "the only difference is that Q comes from one text, and K and V from another")
+
+
+def rnn_vs():
+    """Reading one word at a time versus all at once."""
+    s = Scene(3, 6.0)
+    _story(s, ["RNN: reads one word at a time and carries one memory along.\nWord 7 has to wait for words 1 to 6, and old words fade.",
+               "Transformer: all words are processed at the same time.\nNobody waits, so training is much faster.",
+               "\"are\" needs \"keys\" (keys are, not is). In the RNN that news passes\nthrough 5 memory updates. Attention looks straight back."])
+    words, keep = ["The", "keys", "on", "the", "old", "table", "are"], [0, 100, 75, 55, 40, 28, 20]
+    cx = [56 + i * 101 for i in range(7)]
+    s.add(f'<rect class="k5 dash" x="6" y="62" width="708" height="148" rx="12"/>', _t(18, 80, "RNN: one after the other", 14),
+          f'<rect class="k6 dash" x="6" y="224" width="708" height="126" rx="12"/>', _t(18, 242, "Transformer: all at once", 14))
+    for i, w in enumerate(words):
+        s.add(s.appear(_box(cx[i] - 40, 94, 80, 30, 4 if i in (1, 6) else 7, w, 14), 0, .2 + i * .6, 0),
+              f'<rect class="k0" x="{cx[i] - 40}" y="138" width="80" height="16" rx="4"/>',
+              s.appear(_box(cx[i] - 40, 306, 80, 30, 4 if i in (1, 6) else 7, w, 14), 1, .4, 0))
+        if keep[i]:
+            s.add(s.grow(f'<rect class="k5" x="{cx[i] - 40}" y="138" width="{.8 * keep[i]:.0f}" height="16" rx="4"/>', 0, cx[i] - 40, .3 + i * .6),
+                  s.appear(_t(cx[i], 166, f"{keep[i]}%", 11.5, "middle", "tm"), 0, .6 + i * .6, 0))
+        if i:
+            s.add(s.draw(f"M{cx[i - 1] + 41},109 H{cx[i] - 43}", 0, 7, i * .6, .3, width=2, arrow=True))
+        if i > 1:
+            s.add(s.draw(f"M{cx[i - 1] + 41},146 H{cx[i] - 43}", 2, 4, .2 + (i - 2) * .5, .4, width=3, arrow=True))
+    s.add(_t(360, 191, "how much of \"keys\" is left in the memory", 12, "middle", "tm", None),
+          s.appear(_t(702, 80, "7 steps, one by one", 13, "end", "tw"), 0, 4.6, 0), s.appear(_t(702, 242, "1 step", 13, "end", "tw"), 1, 1.0, 0),
+          s.draw(f"M{cx[6]},304 C{cx[6] - 60},252 {cx[1] + 60},252 {cx[1]},302", 2, 6, 3.0, .8, width=4, arrow=True))
+    return s.fig(364, "The percentages illustrate the fading, they are not measurements. LSTMs are RNNs with a better memory: "
+                      "they fade more slowly, but still read one word at a time")
+
+
+def to_next_token():
+    """The last step: the final vector is compared with one row per token in the vocabulary."""
+    s = Scene(4, 6.0)
+    _story(s, ["After the last layer, take the vector of the last word, \"sat\".\nIt now holds everything needed to guess what comes next.",
+               "Compare it with one learned row per token the model knows:\nmultiply matching numbers, add up. Those are the logits.",
+               "Softmax turns the logits into chances that add up to 100%.",
+               "Pick a token (sampling), add it to the text, and run\nthe whole model again for the next one."])
+    h = [2, 1, -1]
+    rows = [("down", [1, .9, 0], 6), ("quietly", [.5, .7, 0], 1), ("banana", [-1.5, 0, 1], 5)]
+    z = [sum(a * b for a, b in zip(h, r)) for _, r, _ in rows]
+    tot = sum(exp(v) for v in z)
+    s.add(_t(74, 122, "final vector", 13, "middle"), _t(74, 140, "of \"sat\"", 12, "middle", "tm", None), s.appear(_nums(14, 154, h, 3, 40, 30, 14), 0, .5),
+          s.appear(_t(160, 169, "×", 18, "middle"), 1, .2, 0), _t(324, 84, "one row per known token", 12, "middle", "tm", None),
+          _t(446, 84, "logit", 12, "middle", "tm", None), _t(564, 84, "chance", 12, "middle", "tm", None))
+    s.glow(3, 184, 98, 530, 40, 6)
+    for i, (w, r, k) in enumerate(rows):
+        y = 104 + i * 48
+        p = exp(z[i]) / tot
+        s.add(s.appear(_t(254, y + 14, w, 14, "end") + _nums(266, y, r, k, 40, 28, 13), 1, .4 + i * .5, 0),
+              s.appear(_t(446, y + 14, f"{z[i]:.1f}".replace("-", "−"), 16, "middle"), 1, 1.2 + i * .6, 0),
+              s.grow(f'<rect class="k{k}" x="500" y="{y + 2}" width="{max(3, 150 * p):.0f}" height="24" rx="5"/>', 2, 500, .3 + i * .4),
+              s.appear(_t(508 + max(3, 150 * p), y + 14, f"{p:.0%}" if p > .01 else "0.1%", 14), 2, .9 + i * .4, 0))
+    s.add(s.appear(_t(324, 252, "… and about 128,000 more rows", 12, "middle", "tm", None), 1, 2.6, 0))
+    for i, (w, bw) in enumerate((("The", 60), ("cat", 60), ("sat", 60))):
+        s.add(_box(214 + i * 66, 282, bw, 32, 7, w, 14))
+    s.add(s.appear(_box(412, 282, 76, 32, 6, "down", 14), 3, .8, -60), s.appear(_t(500, 298, "← new, now run again", 12.5, cls="tw"), 3, 1.6, 0))
+    return s.fig(330, "From vector to word (made-up numbers, real math). The table of rows is called the unembedding matrix")
+
+
+def every_position():
+    """Training: the input is the text shifted by one, and every position is a guess."""
+    s = Scene(4, 6.0)
+    _story(s, ["Training text: \"The cat sat down\". The input is the same text\nmoved one place to the right, with a start token in front.",
+               "All 4 positions guess their next word at the same time. The\ncausal mask makes it fair: nobody can see the answer.",
+               "Compare each guess with the real next word. The lower the\nchance it gave the right word, the bigger the loss.",
+               "Average the losses and nudge all parameters a little.\nOne short text gave 4 lessons in a single pass."])
+    cx = [206 + i * 144 for i in range(4)]
+    inp, tgt, pr = ["<BOS>", "The", "cat", "sat"], ["The", "cat", "sat", "down"], [.05, .10, .30, .50]
+    loss = [-log(v) for v in pr]
+    for y, a, b in ((99, "input", "what it sees"), (199, "its guess", "chance for the answer"), (247, "answer", "real next word"), (301, "loss", "how wrong")):
+        s.add(_t(16, y - 8, a, 13.5), _t(16, y + 9, b, 11, cls="tm", weight=None))
+    s.add(_box(138, 136, 568, 32, 3, "", rx=8), s.appear(_t(422, 152, "transformer: all positions at once", 13.5, "middle"), 1, .3, 0))
+    for i in range(4):
+        s.add(s.appear(_box(cx[i] - 62, 82, 124, 32, 4 if i == 0 else 7, inp[i], 14), 0, 1.4 + i * .2, 0),
+              s.appear(_box(cx[i] - 62, 230, 124, 32, 6, tgt[i], 14), 0, .3, 0),
+              s.draw(f"M{cx[i]},115 V133", 1, 7, .5, .3, width=2, arrow=True), s.draw(f"M{cx[i]},169 V184", 1, 7, 1.1, .3, width=2, arrow=True),
+              s.appear(_t(cx[i], 199, f"\"{tgt[i]}\": {pr[i]:.0%}", 13.5, "middle"), 1, 1.5, 0),
+              f'<rect class="k0" x="{cx[i] - 62}" y="282" width="90" height="26" rx="5"/>',
+              s.grow(f'<rect class="k5" x="{cx[i] - 62}" y="282" width="{30 * loss[i]:.0f}" height="26" rx="5"/>', 2, cx[i] - 62, .4 + i * .4),
+              s.appear(_t(cx[i] + 36, 295, f"{loss[i]:.1f}", 14), 2, 1.0 + i * .4, 0))
+    s.add(s.appear(_t(422, 334, f"average loss {sum(loss) / 4:.1f} → adjust the parameters → next text", 13.5, "middle", "tw"), 3, .6, 0))
+    return s.fig(350, "How an LLM learns from one text (example chances). Loss = −ln(chance given to the right word)")
+
+
+def moe():
+    """Mixture of experts: a router picks a few experts per token."""
+    s = Scene(3, 6.0)
+    _story(s, ["MoE swaps the layer's one MLP for many (here 8), called experts.\nA small router picks the best 2 for this token. The rest do nothing.",
+               "A different token can go to different experts. The router and\nthe experts are trained together.",
+               "So the model can store a lot of knowledge, while each token only\npays for a small part of it. All experts still need memory."])
+    ex = [46 + i * 90 for i in range(8)]
+    s.add(_box(290, 128, 140, 34, 3, "router", 15))
+    for i in range(8):
+        s.add(_box(ex[i] - 40, 216, 80, 44, 7, f"expert {i + 1}", 12.5, rx=8))
+    for first, last, tok, picks in ((0, 0, "cat", ((1, 70), (4, 30))), (1, 2, "def", ((2, 60), (7, 40)))):
+        s.add(s.during(_box(310, 70, 100, 32, 4, tok, 15) + f'<path class="v7" style="stroke-width:2" fill="none" d="M360,103 V124" marker-end="url(#{s.uid})"/>', first, last, .3))
+        for j, (e, sh) in enumerate(picks):
+            s.add(s.during(f'<path class="v6" style="stroke-width:{sh / 12:.1f}" fill="none" d="M360,163 L{ex[e]},214"/>'
+                           + _box(ex[e] - 40, 216, 80, 44, 6, f"expert {e + 1}", 12.5, rx=8) + _t(ex[e], 276, f"{sh}%", 14, "middle", "tw"), first, last, 1.4 + j * .5))
+    for y, name, v, k, txt in ((302, "stored", 47, 7, "47 billion parameters"), (334, "used per token", 13, 6, "13 billion")):
+        s.add(_t(130, y + 11, name, 13, "end"), s.grow(f'<rect class="k{k}" x="142" y="{y}" width="{v * 8}" height="22" rx="5"/>', 2, 142, .4 + (y > 310) * .8),
+              s.appear(_t(152 + v * 8, y + 11, txt, 13), 2, 1.2 + (y > 310) * .8, 0))
+    return s.fig(370, "Mixture of experts (example shares). The bars are Mixtral 8x7B: 8 experts per layer, 2 used per token")
 
 
 def kv_cache():
