@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agentic AI Interview Quest</title>
+  <meta name="description" content="Gamified, untimed mock interview for Senior Agentic AI Engineer roles: LLM fundamentals, agents, RAG, evaluation, security, production engineering and system design.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎤</text></svg>">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <button class="brand" data-nav="home" title="Home">
+      <span class="brand-icon">🎤</span>
+      <span class="brand-text">Agentic AI <b>Interview Quest</b></span>
+    </button>
+    <div class="player" id="player"></div>
+  </header>
+
+  <main id="app" aria-live="polite"></main>
+
+  <div id="toasts" class="toasts" aria-live="assertive"></div>
+  <canvas id="confetti" class="confetti"></canvas>
+
+  <footer class="footer">
+    Practice questions for Senior Agentic AI Engineer interviews, written from public documentation and papers (linked under the answers).
+    Model answers show one strong way to answer; there are others. Progress is saved in this browser only.
+  </footer>
+
+  <script src="vendor/marked.min.js"></script>
+  <script src="data/questions.js"></script>
+  <script src="data/exams/index.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
