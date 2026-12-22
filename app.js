@@ -982,6 +982,16 @@
     fig.querySelector('[data-act="fig-pause"]').textContent = paused ? "▶ Play" : "⏸ Pause";
   }
 
+  // Pause on the finished picture of the next or previous step
+  function stepFigure(fig, dir) {
+    const n = +fig.dataset.steps, step = +fig.dataset.step * 1000;
+    const anims = fig.querySelector("svg").getAnimations({ subtree: true }).filter((a) => a.animationName !== "nb-flow");
+    const now = anims[0].currentTime % anims[0].effect.getTiming().duration;
+    const at = (Math.min(n - 1, Math.floor(now / step)) + dir + n) % n;
+    anims.forEach((a) => { a.currentTime = (at + 1) * step - 50; });
+    setFigPaused(fig, true);
+  }
+
   // ------------------------------------------------------------------ study bank
   let study = { q: "", domains: [1, 2, 3], sources: Object.keys(SOURCES), shown: 25, open: {} };
   function renderStudy() {
@@ -1085,6 +1095,7 @@
       case "notebook": return renderNotebook(S.prefs.svc);
       case "nb-open": return renderNotebook(session.exam, sectionOf(session.idx)?.short);
       case "fig-pause": { const f = t.closest(".nb-anim"); return setFigPaused(f, !f.dataset.paused); }
+      case "fig-prev": case "fig-next": return stepFigure(t.closest(".nb-anim"), ds.act === "fig-next" ? 1 : -1);
       case "fig-replay": {
         const f = t.closest(".nb-anim");
         f.querySelector("svg").getAnimations({ subtree: true }).forEach((a) => { a.currentTime = 0; });

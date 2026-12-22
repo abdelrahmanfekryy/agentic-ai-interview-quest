@@ -137,6 +137,10 @@ ch(2, "Inside the transformer", ["1"], {
     "attention": "The step where every token looks at the other tokens and mixes in information from the ones that help it.",
     "attention head": "One independent copy of attention inside a layer. Many heads run side by side, each free to look for different relationships.",
     "causal mask": "A rule that stops a token from looking at tokens that come after it, so the model can't peek at the answer during training.",
+    "positional encoding": "Any way of telling the model where each token sits in the text, because attention alone ignores word order.",
+    "RoPE": "Rotary position encoding: turns each query and key by an angle that depends on the token's position. Used by most modern open models.",
+    "ALiBi": "Attention with linear biases: subtracts a fixed penalty from the attention score for every token of distance.",
+    "YaRN": "A way to run RoPE on texts longer than it was trained on: slow down the slow-turning parts and leave the fast ones alone.",
     "MLP": "Multi-layer perceptron: the small network in each layer that processes each token on its own after attention.",
 }, r"""
 #### 🪨 Caveman version
@@ -150,6 +154,39 @@ $$\operatorname{Attention}(Q,K,V)=\operatorname{softmax}\!\left(\frac{QK^{\top}}
 
 \(d_k\) is the length of the key vectors. The **causal mask** hides later tokens:
 """ + anim.causal_mask() + r"""
+#### Word order: positional encoding
+"dog bites man" and "man bites dog" use the same words, but mean opposite things. The attention formula compares queries with keys and never asks **where** a word sits. (The causal mask only hides later words; it doesn't say how far away the earlier ones are.) So the model needs a **positional encoding**. There are several types, and each one fixes a problem of an earlier one.
+
+#### Type 1: add a position signal (sinusoidal, learned)
+""" + anim.positions_added() + r"""
+#### Type 2: change the score by distance (relative bias, ALiBi)
+What matters is usually "2 words back", not "position 4,817". So these work inside attention, on the **distance** between two tokens:
+""" + anim.positions_relative() + r"""
+#### Type 3: turn queries and keys (RoPE)
+RoPE also depends on distance, but it doesn't force far words to fade, and it adds no parameters:
+""" + anim.positions() + r"""
+In math, \(R(\alpha)\) means "turn by angle \(\alpha\)". With the query at position \(m\), the key at position \(n\), and a turn of \(\theta\) per position:
+
+$$\big(R(m\theta)\,q\big)\cdot\big(R(n\theta)\,k\big)=q\cdot R\big((n-m)\theta\big)\,k$$
+
+Only the distance \(n-m\) is left. Values aren't turned: position decides **who to listen to**, not what is said.
+
+#### Making RoPE work on longer texts (interpolation, YaRN)
+""" + anim.positions_longer() + r"""
+#### Compare: every type, its problem and the fix
+| Type | Idea | Its problem | What fixed it | Used by |
+|---|---|---|---|---|
+| Position number | Add 1, 2, 3… | Big numbers drown the meaning | Waves between −1 and 1 | nobody |
+| Sinusoidal | Add a pattern of fixed waves | Mixed into the meaning; distance is indirect | Work on distance, inside attention | The original transformer (2017) |
+| Learned | Add a trained vector per position | Hard limit: no vector past the last row | Rules that work for any position | GPT-2, BERT |
+| Relative bias | Learn a score change per distance | All far distances look the same | A rule that keeps counting (ALiBi), or RoPE | T5 |
+| ALiBi | Fixed penalty per token of distance | Far words always fade | RoPE has no built-in fading | BLOOM, MPT |
+| **RoPE** | Turn queries and keys by position | Fails beyond its training length | Interpolation, YaRN | Llama, Qwen, Mistral |
+| RoPE + interpolation | Squeeze all positions into the trained range | Neighbors blur together | YaRN: slow only the slow parts | Early long-context Llama variants |
+| RoPE + YaRN | Slow only the slow-turning parts | Still needs some extra training for best quality | (current practice) | DeepSeek-V3, Qwen long-context modes |
+
+**In an interview:** "Absolute encodings hit a length limit, relative ones look at distance, and RoPE gets distance for free by rotating queries and keys. Its weak spot is running past the trained length, which YaRN-style scaling fixes."
+
 #### Numbers: why divide by \(\sqrt{d_k}\)?
 If the parts of \(q\) and \(k\) have variance 1, then \(\operatorname{Var}(q\cdot k)=d_k\): scores get huge as vectors get longer. With \(d_k=64\):
 
@@ -163,6 +200,8 @@ Every token is scored against every token, so the work per attention head per la
 #### 🧠 Remember
 - A transformer = many layers of attention (tokens share information) + MLP (tokens process alone).
 - Attention compares queries with keys, then mixes values; the causal mask blocks the future.
+- Attention ignores word order by itself; RoPE adds it by turning queries and keys, so scores depend on distance.
+- Absolute encodings (sinusoidal, learned) are added to the token; relative ones (ALiBi, RoPE) act inside attention. YaRN stretches RoPE to longer texts.
 - Cost grows with the square of the prompt length.
 """)
 
@@ -170,6 +209,8 @@ Every token is scored against every token, so the work per attention head per la
 ch(2, "Memory, speed and long prompts", ["2"], {
     "GPU": "Graphics processing unit: the chip that runs models fast. Its memory (for example 80 GB) limits what fits.",
     "KV cache": "Saved keys and values of the tokens already processed, so each new token doesn't recompute them. Costs GPU memory per token.",
+    "MHA": "Multi-head attention: every attention head has its own queries, keys and values. The original design.",
+    "MQA": "Multi-query attention: every head has its own queries, but all heads share one single set of keys and values.",
     "GQA": "Grouped-query attention: several attention heads share one set of keys and values, which shrinks the KV cache.",
     "lost in the middle": "The tendency of LLMs to use facts at the start and end of a long prompt better than facts in the middle.",
 }, r"""
@@ -177,11 +218,21 @@ ch(2, "Memory, speed and long prompts", ["2"], {
 > Writing each new word, the model would have to re-read the whole conversation from scratch. Instead it keeps **notes** on every word it already read (the KV cache). The notes save time but take up **desk space** (GPU memory), and a very long pile of notes makes the middle pages easy to overlook.
 
 #### How it really works
-The model writes one token at a time, and each new token has to look back at **all** earlier ones. What it needs from them is only their keys and values. Those never change, so the model computes them once and saves them: that's the **KV cache**.
+The model writes one token at a time. For each one, attention does the same math: the **query** of the last token is compared with the **keys** of all tokens, and the scores mix their **values**. The keys and values of old tokens never change, so there are two ways to run this:
+- **Without a cache:** compute every token again, every time.
+- **With the KV cache:** save each key and value the first time, and only compute the new token.
+
+Watch the red boxes on top turn into purple boxes below:
 """ + anim.kv_cache() + r"""
-#### Same answer, with and without the cache
-Here the model continues "The cat sat" with "down on the mat":
-""" + anim.kv_race() + r"""
+*Layout inspired by João Lages' [KV Caching Explained](https://medium.com/@joaolages/kv-caching-explained-276520203249).*
+
+**Why is it safe to reuse them?** The causal mask: "cat" can only look back at "The". It never sees "sat" or "down", so nothing that comes later can change its key or value.
+
+**Why aren't queries saved?** A query is only used once, to find its own token's result. Later tokens ask with their own query.
+
+**What about positions?** With RoPE, each key is turned by its token's position before it's saved. New tokens join at the end, so old positions never move and the saved keys stay right. Insert text at the **start**, though, and everything after it has to be computed again.
+
+#### How much work does it save?
 With a 1,000-token prompt and a 500-token answer, that's **624,750** tokens computed without the cache and **1,499** with it: about 400× less.
 
 #### The price: memory
@@ -196,13 +247,21 @@ $$\text{KV per token}=2\times L\times h_{kv}\times d_{\text{head}}\times b$$
 
 $$2\times32\times8\times128\times2=131{,}072\ \text{B}=128\ \text{KiB per token}\qquad32\ \text{users}\times4{,}096\ \text{tokens}\times128\ \text{KiB}=16\ \text{GiB}$$
 
-#### Compare: attention variants and the cache
-| | Multi-head | **GQA** | Multi-query |
+#### Sharing the notes: MHA, GQA and MQA
+A layer has many attention heads. Each one asks its own question, but do they all need their own notes? The three designs differ only in **how many heads share one set of keys and values**:
+""" + anim.head_sharing() + r"""
+Fewer sets of notes means a smaller cache. The number of sets is \(h_{kv}\) in the formula above, so memory shrinks by exactly that factor:
+""" + anim.head_memory() + r"""
+| | MHA | **GQA** | MQA |
 |---|---|---|---|
+| Who shares keys and values | nobody | small teams of heads | all heads |
 | Query heads | 32 | 32 | 32 |
 | Key/value heads | 32 | 8 | 1 |
 | KV cache size | 100% | **25%** | ~3% |
 | Quality | best | almost the same | a bit lower |
+| Used by | GPT-2, Llama 1 | Llama 3, Mistral 7B | PaLM, Falcon 7B |
+
+**In an interview:** "MHA and MQA are the two ends, and GQA is the dial between them. With 1 group it is MQA; with as many groups as heads it is MHA."
 
 #### Lost in the middle
 """ + anim.lost_in_middle() + r"""

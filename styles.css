@@ -381,7 +381,7 @@ details.examples table, details.scenario table { font-size: 13px; }
 .nb-anim .knob { fill: var(--card2); }
 @keyframes nb-flow { to { stroke-dashoffset: -11; } }
 .nb-anim:not(.playing) svg * { animation-play-state: paused !important; }
-.nb-ctl { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
+.nb-ctl { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
 @media (prefers-reduced-motion: reduce) {
   .nb-anim svg * { animation: none !important; }
   .nb-anim .glow, .nb-ctl { display: none; }

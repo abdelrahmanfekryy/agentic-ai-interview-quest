@@ -6,7 +6,7 @@ makes sense with animations turned off; keyframes only describe how each part ge
 app.js starts a scene when it scrolls into view and handles its pause and replay buttons.
 """
 from html import escape
-from math import cos, radians, sin
+from math import cos, exp, radians, sin
 
 from svg import W, _arrow_defs, _box, _text, _uid
 
@@ -16,10 +16,10 @@ LEFT = 236   # width of the explanation column
 
 
 class Scene:
-    def __init__(self, steps):
-        self.n = steps
+    def __init__(self, steps, step=STEP):
+        self.n, self.step = steps, step
         self.uid = _uid()
-        self.total = steps * STEP + HOLD
+        self.total = steps * self.step + HOLD
         self.css, self.body, self._k = [], [], 0
 
     def _pct(self, t):
@@ -38,19 +38,19 @@ class Scene:
 
     def appear(self, content, step, delay=0.0, dy=-14):
         """Fades in during a step (0-based), then stays until the loop ends."""
-        t = step * STEP + delay
+        t = step * self.step + delay
         hid, on = f"opacity:0;transform:translate(0,{dy}px)", "opacity:1;transform:none"
         return self.animate(content, [(0, hid), (t, hid), (t + .5, on), (self.total - .4, on), (self.total, hid)])
 
     def slide(self, content, step, dx, delay=0.0):
         """Starts dx to the side and slides into place during a step."""
-        t = step * STEP + delay
+        t = step * self.step + delay
         a, b = f"transform:translate({dx}px,0)", "transform:none"
         return self.animate(content, [(0, a), (t, a), (t + .9, b), (self.total - .4, b), (self.total, a)])
 
     def grow(self, content, step, x, delay=0.0):
         """Grows to the right from x during a step (bars)."""
-        t = step * STEP + delay
+        t = step * self.step + delay
         a, b = [f"transform-origin:{x:.1f}px 0;transform:scaleX({v})" for v in (0, 1)]
         return self.animate(content, [(0, a), (t, a), (t + .9, b), (self.total - .4, b), (self.total, a)])
 
@@ -60,9 +60,18 @@ class Scene:
         return self.animate(content, [(0, off), (t0, off), (t0 + .1, on), (t1, on), (t1 + .1, off), (self.total, off)]
                             ).replace("<g ", '<g opacity="0" ', 1)
 
+    def during(self, content, first, last, delay=0.0):
+        """Visible from step first to step last (0-based). For scenes where one picture changes in place."""
+        off, on = "opacity:0", "opacity:1"
+        t = first * self.step + delay
+        stays = last == self.n - 1
+        end = self.total - .4 if stays else (last + 1) * self.step
+        g = self.animate(content, [(0, off), (t, off), (t + .3, on), (end, on), (min(end + .2, self.total), off), (self.total, off)])
+        return g if stays else g.replace("<g ", '<g opacity="0" ', 1)
+
     def draw(self, d, step, kind, delay=0.0, dur=.9, width=3, arrow=False):
         """A line that draws itself along path d."""
-        t = step * STEP + delay
+        t = step * self.step + delay
         a, b = "stroke-dashoffset:1;opacity:0", "stroke-dashoffset:0;opacity:1"
         end = f' marker-end="url(#{self.uid})"' if arrow else ""
         path = f'<path class="v{kind}" style="stroke-width:{width}" fill="none" pathLength="1" d="{d}"{end}/>'
@@ -87,7 +96,7 @@ class Scene:
 
     def glow(self, step, x, y, w, h, kind):
         """A highlight that is on only while a step is active."""
-        a, b = step * STEP, (step + 1) * STEP
+        a, b = step * self.step, (step + 1) * self.step
         off, on = "opacity:0", "opacity:1"
         frames = ([(0, on)] if step == 0 else [(0, off), (a, off), (a + .3, on)]) + [(b, on), (b + .3, off), (self.total, off)]
         self.add(f'<g class="glow">{self.animate(_box(x, y, w, h, kind, "", rx=12), frames)}</g>')
@@ -115,9 +124,11 @@ class Scene:
 
     def fig(self, h, caption):
         style = "".join(self.css)
-        return (f'\n\n<figure class="nb-fig nb-anim"><svg viewBox="0 0 {W} {h}" role="img" aria-label="{escape(caption)}">'
+        return (f'\n\n<figure class="nb-fig nb-anim" data-steps="{self.n}" data-step="{self.step:g}"><svg viewBox="0 0 {W} {h}" role="img" aria-label="{escape(caption)}">'
                 f'<style>{style}</style>{_arrow_defs(self.uid).replace('markerWidth="7" markerHeight="7"', 'markerWidth="4" markerHeight="4"')}{"".join(self.body)}</svg>'
-                f'<div class="nb-ctl"><button type="button" class="btn ghost small" data-act="fig-pause">⏸ Pause</button>'
+                f'<div class="nb-ctl"><button type="button" class="btn ghost small" data-act="fig-prev">◀ Step</button>'
+                f'<button type="button" class="btn ghost small" data-act="fig-pause">⏸ Pause</button>'
+                f'<button type="button" class="btn ghost small" data-act="fig-next">Step ▶</button>'
                 f'<button type="button" class="btn ghost small" data-act="fig-replay">↻ Replay</button></div>'
                 f'<figcaption>{escape(caption)}</figcaption></figure>\n\n')
 
@@ -343,6 +354,172 @@ def causal_mask():
     return s.fig(H, "Attention weights for one head. Each row adds up to 1. The causal mask hides every later token")
 
 
+DIAL = 38   # radius of a clock in the position scenes
+
+
+def _tip(cx, cy, deg, r=DIAL):
+    """A point on a clock face: 0 is up, clockwise."""
+    return cx + r * sin(radians(deg)), cy - r * cos(radians(deg))
+
+
+def _dial(s, cx, cy, ghost=None):
+    """An empty clock; ghost draws a grey hand at that angle (the "before" direction)."""
+    s.add(f'<circle class="k0" cx="{cx}" cy="{cy}" r="{DIAL + 4}"/>')
+    if ghost is not None:
+        x, y = _tip(cx, cy, ghost)
+        s.add(f'<path class="v7" style="stroke-width:2" stroke-dasharray="3 3" fill="none" d="M{cx},{cy} L{x:.1f},{y:.1f}"/>')
+
+
+def _hand(s, cx, cy, deg, k, step, delay, dur=1.0, start=0):
+    """A clock hand that turns from start to deg; the finished picture shows it at deg."""
+    x, y = _tip(cx, cy, deg)
+    a, b = [f"transform-origin:{cx}px {cy}px;transform:rotate({v}deg)" for v in (start - deg, 0)]
+    t0 = step * STEP + delay
+    s.add(s.animate(f'<path class="v{k}" fill="none" d="M{cx},{cy} L{x:.1f},{y:.1f}" marker-end="url(#{s.uid})"/>',
+                    [(0, a), (t0, a), (t0 + dur, b), (s.total - .4, b), (s.total, a)]))
+
+
+def _verdict(s, step, y, h, text):
+    """The last line of a panel: what is still wrong, or what got fixed."""
+    s.add(s.appear(_t(MID, y + h - 15, text, 12.5, "middle", "tw"), step, 2.0, 0))
+
+
+def positions_added():
+    """Chapter 4: the order problem, then the encodings that are added to the token vector."""
+    s = Scene(4)
+    ys, H = s.rows([124, 126, 136, 100], 14)
+    y, h = ys[0]
+    s.panel(0, y, h, 5, "The problem: no order", "\"bites\" gives \"dog\" and \"man\" the\nsame scores in both sentences.\nIt sees which words are there,\nbut not their order.")
+    kinds = {"dog": 1, "bites": 2, "man": 3}
+    for r, words in enumerate((("dog", "bites", "man"), ("man", "bites", "dog"))):
+        for x, w in zip(XS, words):
+            s.add(_chip(x, y + 10 + r * 40, w, kinds[w], h=32),
+                  s.appear(_t(x + 58, y + 26 + r * 40, "10%" if w == "bites" else "45%", 11.5, "end", "tm"), 0, .4 + r * .8, 0))
+    _verdict(s, 0, y, h, "✗ Same scores. So who bit whom?")
+
+    y, h = ys[1]
+    s.panel(1, y, h, 7, "First idea: add 1, 2, 3…", "Add the position number to the\ntoken's vector. But the numbers\nthat hold meaning are small, and\npositions get huge.")
+    for r, (name, v, k, txt) in enumerate((("meaning", 1, 6, "about 1"), ("position 500", 500, 4, "500"), ("position 5,000", 5000, 5, "5,000"))):
+        s.bar(1, y + 10 + r * 28, name, v, k, txt, maxv=5000, label_w=104, delay=.2 + r * .4, area=270)
+    _verdict(s, 1, y, h, "✗ Big positions drown out the meaning")
+
+    y, h = ys[2]
+    s.panel(2, y, h, 2, "Sinusoidal: use waves", "Waves always stay between −1\nand 1. Read a few waves at one\nposition, and their heights are\nthat position's fingerprint. Add it\nto the token's vector.")
+    x0, x1, px = 256, 696, 256 + 440 * .62
+    for r, (turns, k) in enumerate(((9, 1), (3, 2), (1, 3))):
+        mid = y + 22 + r * 30
+        pts = " L".join(f"{x0 + (x1 - x0) * i / 180:.1f},{mid - 11 * sin(2 * 3.14159265 * turns * i / 180):.1f}" for i in range(181))
+        s.add(s.draw(f"M{pts}", 2, k, .2 + r * .3, .9, width=2),
+              s.appear(f'<circle class="k4" cx="{px:.1f}" cy="{mid - 11 * sin(2 * 3.14159265 * turns * .62):.1f}" r="5"/>', 2, 1.5, 0))
+    s.add(s.appear(f'<line class="mk" x1="{px:.1f}" y1="{y + 8}" x2="{px:.1f}" y2="{y + 98}"/>' + _t(px + 8, y + 102, "one position", 11.5, cls="tm", weight=None), 2, 1.3, 0))
+    _verdict(s, 2, y, h, "✗ Mixed into the meaning, and distance is only indirect")
+
+    y, h = ys[3]
+    s.panel(3, y, h, 3, "Learned: a trained table", "Let training pick one vector per\nposition. GPT-2 has 1,024 rows.\nSimple, and works well up to\nthe last row.")
+    for i, (lab, w) in enumerate((("1", 50), ("2", 50), ("3", 50), ("…", 50), ("1,024", 80))):
+        s.add(s.appear(_box(252 + i * 58, y + 16, w, 34, 3, lab, 14, rx=6), 3, .2 + i * .2, 0))
+    s.add(s.appear(f'<rect class="k5 dash" x="590" y="{y + 16}" width="110" height="34" rx="6"/>' + _t(645, y + 33, "1,025  ?", 14, "middle"), 3, 1.5, 0))
+    _verdict(s, 3, y, h, "✗ No row for token 1,025: a hard limit on length")
+    return s.fig(H, "Absolute encodings: give each position its own signal and add it to the token's vector, once, "
+                    "before the first layer (example numbers)")
+
+
+def positions_relative():
+    """Chapter 4: encodings that change the attention score by distance."""
+    s = Scene(2)
+    ys, H = s.rows([150, 150], 14)
+    dist = ["0", "1", "2", "3", "10", "200"]
+    for r, (title, why, k, vals, verdict) in enumerate([
+            ("Relative bias (T5)", "Forget positions; use distance.\nTraining learns a bonus or penalty\nfor each distance, and adds it to\nthe attention score. Far distances\nshare one number.", 1,
+             (0, -.1, -.4, -.6, -1.2, -1.5), "✗ Everything beyond 128 tokens looks equally far"),
+            ("ALiBi: a fixed penalty", "Nothing to learn: subtract 0.5\n(in this head) per token of\ndistance. The rule never runs out,\nso it works on texts longer than\nthose seen in training.", 2,
+             (0, -.5, -1, -1.5, -5, -100), "✗ Far words always fade, even when they matter")]):
+        y, h = ys[r]
+        s.panel(r, y, h, k, title, why)
+        s.add(_t(314, y + 101, "distance", 12, "end", "tm", None), _t(314, y + 77, "change", 12, "end", "tm", None), _t(314, y + 42, "strength", 12, "end", "tm", None))
+        for i, (d, v) in enumerate(zip(dist, vals)):
+            x, bh = 324 + i * 63, max(1.5, 44 * exp(v))
+            top = y + 60 - bh
+            s.add(s.appear(f'<rect class="k{k}" x="{x + 8}" y="{top:.1f}" width="40" height="{bh:.1f}" rx="3"/>', r, .2 + i * .22, 10),
+                  s.appear(_t(x + 28, y + 77, f"{v:g}".replace("-", "−"), 12.5, "middle"), r, .3 + i * .22, 0),
+                  _t(x + 28, y + 101, d, 12, "middle", "tm", None))
+        _verdict(s, r, y, h, verdict)
+    return s.fig(H, "Relative encodings: change the score by how far apart two words are, inside attention. "
+                    "Bars show how strongly a word still counts (example numbers for one head)")
+
+
+def positions():
+    """Chapter 4: RoPE adds positions by rotating queries and keys."""
+    s = Scene(3)
+    ys, H = s.rows([136, 136, 136], 14)
+    y = ys[0][0]
+    cy = y + 52
+    s.panel(0, *ys[0], 1, "RoPE: turn the arrow", "Turn each query and key arrow by\nits position, like a clock hand.\nSame word, new place: new\ndirection. (Grey: before turning.)")
+    for i, x in enumerate(XS):
+        _dial(s, x, cy, 0)
+        _hand(s, x, cy, 30 * (i + 1), 1, 0, .3 + i * .6)
+        s.add(_t(x, y + 106, f"\"dog\" at position {i + 1}", 12.5, "middle"), _t(x, y + 123, f"turned {30 * (i + 1)}°", 12, "middle", "tm", None))
+
+    y = ys[1][0]
+    cy = y + 52
+    s.panel(1, *ys[1], 6, "Only the distance counts", "Move the same two words along\ntogether: both arrows turn, but\nthe angle between them stays.\nSame angle, same score.")
+    for x, a, d in ((XS[0] + 30, 1, .3), (XS[2] - 30, 6, 1.0)):
+        q, k = 30 * a, 30 * (a + 2) + 20
+        _dial(s, x, cy)
+        _hand(s, x, cy, q, 1, 1, d)
+        _hand(s, x, cy, k, 3, 1, d, start=20)
+        (x1, y1), (x2, y2) = _tip(x, cy, q, 20), _tip(x, cy, k, 20)
+        s.add(s.draw(f"M{x1:.1f},{y1:.1f} A20,20 0 0 1 {x2:.1f},{y2:.1f}", 1, 4, d + 1.0, .6),
+              _t(x, y + 106, f"positions {a} and {a + 2}", 12.5, "middle"),
+              s.appear(_t(x, y + 123, "80° between them", 12, "middle", "tw"), 1, d + 1.4, 0))
+    s.add(s.appear(_t(MID, cy, "=", 26, "middle"), 1, 2.4, 0))
+
+    y = ys[2][0]
+    cy = y + 52
+    s.panel(2, *ys[2], 3, "Many clocks at once", "A real vector is split into many\nsmall arrows, each with its own\nspeed. Fast ones tell neighbors\napart; slow ones measure long\ndistances. Shown: position 3.")
+    for x, deg, name, sub in zip(XS, (270, 90, 15), ("fast", "medium", "slow"), ("90° per position", "30° per position", "5° per position")):
+        _dial(s, x, cy)
+        _hand(s, x, cy, deg, 3, 2, .3, 1.8)
+        s.add(_t(x, y + 106, name, 12.5, "middle"), _t(x, y + 123, sub, 12, "middle", "tm", None))
+    return s.fig(H, "Rotary position encoding (RoPE). Angles are examples; blue is a query and purple a key in step 2")
+
+
+def positions_longer():
+    """Chapter 4: running RoPE beyond its training length, and the two fixes."""
+    s = Scene(3)
+    ys, H = s.rows([116, 116, 156], 14)
+    x0, full = 262, 432
+    quarter = full / 4
+    y, h = ys[0]
+    s.panel(0, y, h, 5, "RoPE's own problem", "The model trained on texts of\n8,000 tokens. Now you send\n32,000. The slow clocks turn to\nangles they never reached before.")
+    s.add(_box(x0, y + 18, quarter, 34, 6, "trained", 13, rx=6), _t(x0, y + 66, "0", 11.5, cls="tm", weight=None),
+          _t(x0 + quarter, y + 66, "8,000", 11.5, "middle", "tm", None), _t(x0 + full, y + 66, "32,000", 11.5, "end", "tm", None),
+          s.grow(f'<rect class="k5" x="{x0 + quarter}" y="{y + 18}" width="{full - quarter}" height="34" rx="6"/>', 0, x0 + quarter, .4),
+          s.appear(_t(x0 + quarter + (full - quarter) / 2, y + 35, "never seen in training", 13, "middle"), 0, 1.2, 0))
+    _verdict(s, 0, y, h, "✗ Quality collapses beyond the trained length")
+
+    y, h = ys[1]
+    s.panel(1, y, h, 4, "Fix 1: squeeze positions", "Position interpolation: divide\nevery position by 4, so 32,000\nbecomes 8,000. All angles are\nfamiliar again.")
+    a, b = [f"transform-origin:{x0}px 0;transform:scaleX({v})" for v in (4, 1)]
+    t0 = STEP + .5
+    s.add(f'<rect class="k0 dash" x="{x0}" y="{y + 18}" width="{full}" height="34" rx="6"/>',
+          s.animate(f'<rect class="k4" x="{x0}" y="{y + 18}" width="{quarter}" height="34" rx="6"/>',
+                    [(0, a), (t0, a), (t0 + 1.2, b), (s.total - .4, b), (s.total, a)]),
+          s.appear(_t(x0 + quarter + 14, y + 35, "◀ all 32,000 tokens fit in the trained range", 12.5), 1, 1.6, 0),
+          _t(x0, y + 66, "0", 11.5, cls="tm", weight=None), _t(x0 + quarter, y + 66, "8,000", 11.5, "middle", "tm", None))
+    _verdict(s, 1, y, h, "✗ Neighbors are now ¼ step apart: fine detail blurs")
+
+    y, h = ys[2]
+    cy = y + 52
+    s.panel(2, y, h, 6, "Fix 2: YaRN", "The fast clocks were never the\nproblem: they went all the way\naround in training. So leave them\nalone, and slow down only the\nslow ones. (Grey: before.)")
+    for x, before, after, name in zip(XS, (270, 90, 80), (270, 60, 20), ("fast: unchanged", "medium: a bit slower", "slow: 4× slower")):
+        _dial(s, x, cy, before)
+        _hand(s, x, cy, after, 6, 2, .4, 1.2, start=before)
+        s.add(_t(x, y + 108, name, 12.5, "middle"))
+    _verdict(s, 2, y, h, "✓ Neighbors stay sharp and long texts work")
+    return s.fig(H, "Stretching RoPE to longer texts. Llama 3.1 went from 8,000 to 128,000 tokens with a method of the second kind")
+
+
 def attention_cost():
     """Chapter 4: n x n drawn to scale."""
     s = Scene(3)
@@ -359,99 +536,144 @@ def attention_cost():
     return s.fig(H, "4× longer prompt → 16× more attention work. The squares are drawn to scale (per head, per layer)")
 
 
-def _kv(x, y, kind, word, w=106):
-    """One token's key and value cards, stacked."""
-    return _box(x, y, w, 26, kind, f"🏷 key: {word}", 12.5, rx=6) + _box(x, y + 30, w, 26, kind, f"📦 value: {word}", 12, rx=6)
-
-
 def kv_cache():
-    """Chapter 5: which vectors are saved, who uses them, and why they stay valid."""
-    s = Scene(5)
-    words = ["The", "cat", "sat", "down"]
-    xs = [250 + c * 114 for c in range(4)]
-    cx = [x + 53 for x in xs]
-    ys, H = s.rows([116, 100, 206, 124, 112], 36)
+    """Chapter 5: the attention math without and with the cache, one picture that changes in place.
+    The side-by-side matrix layout follows João Lages' "KV Caching Explained"."""
+    words, after = ["The", "cat", "sat", "down"], ["cat", "sat", "down", "."]
+    scores = [[100], [30, 70], [10, 65, 25], [5, 20, 60, 15]]   # same head as causal_mask()
+    n = len(words)
+    s = Scene(n, 7.0)
+    NEW, AGAIN, SAVED = 6, 5, 3
+    ch, cw = 26, 38                                  # cell height and width
+    xq, xk, xs, xv, xo, xn = 14, 100, 276, 452, 548, 650
+    wq, wv, wo = 66, 74, 70
 
-    y = ys[0][0]
-    s.panel(0, *ys[0], 7, "Read the prompt once", "Every token makes a key (\"what\ndo I contain?\") and a value\n(\"what do I pass on?\").")
-    for i in range(3):
-        s.add(_box(xs[i], y + 10, 106, 30, i + 1, words[i], 15),
-              s.appear(_kv(xs[i], y + 48, i + 1, words[i]), 0, .3 + i * .6))
-        s.wire(cx[i], y + 118, ys[1][0] - 2, i + 1)
+    def cell(x, y, w, k, label, h=ch - 3):
+        return _box(x, y, w, h, k, label, 12, rx=5)
 
-    y = ys[1][0]
-    s.panel(1, *ys[1], 6, "Save them", "This shelf in GPU memory is\nthe KV cache. One column per\ntoken, with room for more.")
-    s.add(_t(MID, y + 16, "💾 KV cache: 3 tokens saved", 12.5, "middle"))
-    for i in range(3):
-        s.add(s.appear(_kv(xs[i], y + 32, i + 1, words[i]), 1, .3 + i * .3, -50))
-    s.add(f'<rect class="k0 dash" x="{xs[3]}" y="{y + 32}" width="106" height="56" rx="6"/>', _t(cx[3], y + 60, "empty", 12, "middle", "tm", None))
-    s.wire(MID, y + 102, ys[2][0] - 2)
+    def key(r, top, k, label):
+        return _box(xk + r * cw, top, cw - 3, n * ch - 3, k, label, 12, rx=5)
 
-    y = ys[2][0]
-    s.panel(2, *ys[2], 3, "Guess the next token", "Only the last token, \"sat\", asks\na question: its query. It is\ncompared with every saved key,\nand the scores decide how much\nof each value to mix in.\n\nThe query is not saved: no later\ntoken will ever need it.")
-    s.add(s.appear(_box(MID - 125, y + 10, 250, 32, 3, "❓ query of \"sat\": who helps me?", 13), 2, .1))
-    for i, v in enumerate((.10, .65, .25)):
-        s.add(s.draw(f"M{MID},{y + 43} L{cx[i]},{y + 78}", 2, 3, .5 + i * .3, .5, width=1.5 + 7 * v),
-              _box(xs[i], y + 80, 106, 26, i + 1, f"🏷 {words[i]}", 12.5, rx=6),
-              s.appear(_t(cx[i], y + 121, f"{v:.0%} of value", 13, "middle"), 2, 1.1 + i * .2, 0))
-    s.add(f'<path class="flow v7" d="M{MID},{y + 134} V{y + 155}" marker-end="url(#{s.uid})"/>',
-          _t(MID + 14, y + 143, "mix, then the rest of the model", 12, cls="tm", weight=None),
-          s.appear(_t(MID - 62, y + 176, "next token:", 13, "end", "tm", None) + _box(MID - 53, y + 161, 106, 32, 4, "down", 15), 2, 2.0))
-    s.wire(MID, y + 208, ys[3][0] - 2, 4)
+    for i, text in enumerate([
+            "Nothing is saved yet, so both sides do the same work.",
+            "Top: \"The\" is computed again, with the same result as before.\nBottom: its key and value come from the cache. Only \"cat\" is new.",
+            "Top: the red, repeated work grows.\nBottom: still only one new token to compute, \"sat\".",
+            "Both sides find the same next token. Tokens computed so far:\n1 + 2 + 3 + 4 = 10 without the cache, 1 + 1 + 1 + 1 = 4 with it."]):
+        s.add(s.during(_box(14, 10, 92, 40, 4, f"Step {i + 1} of {n}", 13.5) + _text(122, 30, text, 13.5, anchor="start", weight="600", lh=19), i, i))
+
+    tops = (108, 278)
+    for sec, (top, name) in enumerate(zip(tops, ("Without cache", "With KV cache"))):
+        s.add(f'<rect class="k{(AGAIN, SAVED)[sec]} dash" x="6" y="{top - 44}" width="708" height="{n * ch + 54}" rx="12"/>',
+              _t(16, top - 29, name, 14))
+        for x, w, lab in ((xq, wq, "query"), (xk, n * cw, "keys"), (xs, n * cw, "scores"), (xv, wv, "values"), (xo, wo, "result"), (xn, 56, "next")):
+            s.add(_t(x + w / 2, top - 10, lab, 11.5, "middle", "tm", None))
+        for x, sym in ((xk - 10, "×"), (xs - 14, "="), (xv - 14, "×"), (xo - 11, "=")):
+            s.add(_t(x, top + n * ch / 2 - 1, sym, 16, "middle"))
+        for r in range(n):                           # faint empty slots, so nothing jumps around
+            s.add(cell(xq, top + r * ch, wq, 0, ""), key(r, top, 0, ""), cell(xv, top + r * ch, wv, 0, ""), cell(xo, top + r * ch, wo, 0, ""))
+            s.add("".join(cell(xs + c * cw, top + r * ch, cw - 3, 0, "") for c in range(r + 1)))
+
+    def row_scores(r, top, k):
+        return "".join(cell(xs + c * cw, top + r * ch, cw - 3, k, f"{v}%") for c, v in enumerate(scores[r]))
+
+    def answer(i, top):
+        y = top + i * ch
+        return (f'<path class="v7" style="stroke-width:2" fill="none" d="M{xo + wo + 2},{y + 11} H{xn - 3}" marker-end="url(#{s.uid})"/>'
+                + _box(xn, y - 3, 56, 28, 4, after[i], 13, rx=7))
+
+    top = tops[0]
+    for i in range(n):                               # without: every row is computed in every step
+        for r in range(i + 1):
+            y, k = top + r * ch, NEW if r == i else AGAIN
+            s.add(s.during(cell(xq, y, wq, k, words[r]) + key(r, top, k, words[r]) + cell(xv, y, wv, k, words[r]), i, i, .8 + r * .5),
+                  s.during(row_scores(r, top, k), i, i, 1.4 + i * .5 + r * .4),
+                  s.during(cell(xo, y, wo, k, words[r]), i, i, 1.8 + i * .9 + r * .1))
+        s.add(s.during(answer(i, top), i, i, 2.3 + i * 1.0),
+              s.during(_t(704, top - 29, f"computes {i + 1} token{'s' * (i > 0)}" + (f", {i} of them again" if i > 1 else ", 1 of them again" if i else ""), 13, "end"), i, i, .3))
+
+    top = tops[1]
+    for r in range(n):                               # with: a row is computed once, then its key and value stay
+        y = top + r * ch
+        s.add(s.during(cell(xq, y, wq, NEW, words[r]) + key(r, top, NEW, words[r]) + cell(xv, y, wv, NEW, words[r]), r, r, .8),
+              s.during(row_scores(r, top, NEW), r, r, 1.4),
+              s.during(cell(xo, y, wo, NEW, words[r]), r, r, 1.9),
+              s.during(answer(r, top), r, r, 2.3),
+              s.during(_t(704, top - 29, "computes 1 token" + (f", reads {r} from the cache" if r else ""), 13, "end"), r, r, .3))
+        if r < n - 1:
+            skip = "".join(_t(x + w / 2, y + 11, "skip", 11.5, "middle", "tm", None) for x, w in ((xq, wq), (xo, wo)))
+            s.add(s.during(key(r, top, SAVED, f"💾\n{words[r]}") + cell(xv, y, wv, SAVED, f"💾 {words[r]}") + skip, r + 1, n - 1))
+
+    for x, k, lab in ((110, NEW, "computed for the first time"), (318, AGAIN, "computed again: wasted"), (500, SAVED, "read from the cache")):
+        s.add(f'<rect class="k{k}" x="{x}" y="406" width="16" height="16" rx="4"/>', _t(x + 23, 414, lab, 12.5, weight=None))
+    return s.fig(434, "Four turns of the loop for one attention head, writing one token per turn (example scores). "
+                      "Use the Step buttons to move at your own speed")
+
+
+def head_sharing():
+    """Chapter 5: MHA, GQA and MQA as eight query heads wired to 8, 2 or 1 sets of keys and values."""
+    s = Scene(4)
+    ys, H = s.rows([132, 132, 132, 128], 14)
+    n, x0, step = 8, 252, 56.5
+    w = step - 7
+    for r, (title, why, groups, kinds, total) in enumerate([
+            ("MHA: nobody shares", "Multi-head attention. Every head\nasks its own question (Q) and\nkeeps its own notes: keys and\nvalues (K V). Best quality,\nbiggest cache.", 8, [1], "8 questions, 8 sets of notes"),
+            ("GQA: small teams share", "Grouped-query attention. Each\nteam of 4 heads shares one set\nof notes. Still 8 different\nquestions, but 4× fewer notes.", 2, [2, 3], "8 questions, 2 sets of notes"),
+            ("MQA: everyone shares", "Multi-query attention. All heads\nread the same single set of\nnotes. Smallest cache, but\nquality drops a bit.", 1, [4], "8 questions, 1 set of notes")]):
+        y, size = ys[r][0], n // groups
+        s.panel(r, *ys[r], (1, 2, 4)[r], title, why)
+        for i in range(n):
+            g = i // size
+            k = kinds[g % len(kinds)]
+            x = x0 + i * step
+            box_mid = x0 + g * size * step + (size * step - 7) / 2
+            s.add(_box(x, y + 10, w, 26, k, f"Q{i + 1}", 13, rx=6),
+                  s.draw(f"M{x + w / 2:.1f},{y + 37} L{box_mid:.1f},{y + 73}", r, k, .3 + i * .1, .5, width=2))
+        for g in range(groups):
+            s.add(s.appear(_box(x0 + g * size * step, y + 74, size * step - 7, 28, kinds[g % len(kinds)],
+                                "K V" if groups == 8 else "one shared K V", 13, rx=6), r, 1.1 + g * .1, 0))
+        s.add(s.appear(_t(MID, y + 118, total, 12.5, "middle", "tw"), r, 1.9, 0))
 
     y = ys[3][0]
-    s.panel(3, *ys[3], 4, "Add only the new token", "\"down\" makes one key and one\nvalue, which go in the empty\nslot. The other three are read\nfrom the shelf, not computed.\nThen step 3 runs again, with\n\"down\" asking.")
-    s.add(_t(MID, y + 16, "💾 KV cache: 4 tokens saved", 12.5, "middle"))
-    for i in range(3):
-        s.add(_kv(xs[i], y + 32, i + 1, words[i]),
-              s.appear(_t(cx[i], y + 106, "✓ reused", 12.5, "middle", "tm"), 3, .2, 0))
-    s.add(s.appear(_kv(xs[3], y + 32, 4, words[3]), 3, .9, -50),
-          s.appear(_t(cx[3], y + 106, "⚙ computed", 12.5, "middle", "tw"), 3, 1.3, 0))
-    s.wire(MID, y + 126, ys[4][0] - 2)
-
-    y = ys[4][0]
-    s.panel(4, *ys[4], 2, "Why old notes stay right", "The causal mask: tokens only look\nback. \"cat\" never sees \"down\", so\nits key and value can't change\nwhen \"down\" arrives.")
-    top = y + 52
-    for i, w in enumerate(words):
-        s.add(_box(xs[i], top, 106, 30, i + 1, w, 15))
-    s.add(s.draw(f"M{cx[1] - 14},{top} C{cx[1] - 30},{y + 26} {cx[0] + 30},{y + 26} {cx[0]},{top - 3}", 4, 6, .3, arrow=True),
-          s.appear(_t((cx[0] + cx[1]) / 2, y + 20, "✓ can look back", 12.5, "middle"), 4, .6, 0),
-          s.draw(f"M{cx[1] + 14},{top} C{cx[1] + 50},{y + 26} {cx[3] - 50},{y + 26} {cx[3]},{top - 3}", 4, 5, 1.2),
-          s.appear(_t((cx[1] + cx[3]) / 2, y + 20, "✗ can't look ahead", 12.5, "middle"), 4, 1.6, 0),
-          s.appear(_t(cx[1], y + 97, "🔒 unchanged", 12.5, "middle", "tw"), 4, 2.1, 0))
-    return s.fig(H, "The KV cache over one turn of the loop, for one attention head (example scores). "
-                    "Every head in every layer keeps its own shelf")
+    s.panel(3, *ys[3], 6, "Same notes, own answers", "Q1 and Q2 read the same keys but\nask different things, so they\nscore the words differently.\nThat's why sharing costs so\nlittle quality.")
+    for i, wd in enumerate(("The", "cat", "sat")):
+        s.add(_box(340 + i * 122, y + 10, 112, 26, 2, f"🏷 key: {wd}", 12.5, rx=6))
+    s.add(_t(326, y + 23, "shared", 12.5, "end", "tm", None))
+    for row, (q, vals) in enumerate((("Q1: who?", (.10, .65, .25)), ("Q2: did what?", (.05, .15, .80)))):
+        ry = y + 50 + row * 38
+        s.add(_t(326, ry + 13, q, 12.5, "end"))
+        for i, v in enumerate(vals):
+            x = 340 + i * 122
+            s.add(f'<rect class="k0" x="{x}" y="{ry}" width="112" height="28" rx="6"/>',
+                  s.grow(f'<rect class="k2" x="{x + 6}" y="{ry + 19}" width="{100 * v:.0f}" height="5" rx="2.5"/>', 3, x + 6, .3 + row * 1.1 + i * .2),
+                  s.appear(_t(x + 56, ry + 10, f"{v:.0%}", 12.5, "middle"), 3, .5 + row * 1.1 + i * .2, 0))
+    return s.fig(H, "8 heads are drawn to keep it readable; Llama 3 8B has 32 query heads sharing 8 sets of keys and values, "
+                    "also teams of 4 (example scores)")
 
 
-def kv_race():
-    """Chapter 5: the same four tokens written without and with the cache."""
-    s = Scene(5)
-    text = ["The", "cat", "sat", "down", "on", "the", "mat"]
-    ys, H = s.rows([92] * 4 + [92], 14)
-    whys = ["The prompt has 3 tokens. Nothing\nis saved yet, so both sides\ncompute all 3.",
-            "Without a cache, the first 3 are\ncomputed again. With it, only\n\"down\" is new.",
-            "The red row keeps growing.\nGreen stays at 1 token.",
-            "6 tokens computed against 1,\nfor the same answer."]
-    x0, cw = LEFT + 84, 49
-    for r in range(4):
-        y, n = ys[r][0], 3 + r
-        s.panel(r, *ys[r], 7, f"To write \"{text[n]}\"", whys[r])
-        for row, (label, ry) in enumerate((("no cache", y + 13), ("KV cache", y + 51))):
-            s.add(_t(x0 - 8, ry + 14, label, 12.5, "end"))
-            for i in range(n):
-                fresh = row == 0 or r == 0 or i == n - 1
-                b = _box(x0 + i * cw, ry, cw - 4, 28, (5 if row == 0 else 6) if fresh else 7, text[i], 12.5, rx=6)
-                delay = .2 + i * .38 if row == 0 or r == 0 else (.6 if fresh else .2)
-                s.add(s.appear(b, r, delay, 0))
-            work = n if row == 0 or r == 0 else 1
-            end = .3 + n * .38 if row == 0 or r == 0 else 1.0
-            s.add(s.appear(_t(x0 + 6 * cw + 6, ry + 14, f"{work} computed", 13), r, end, 0))
-    y = ys[4][0]
-    s.panel(4, *ys[4], 6, "Total computed", "Same four tokens written, 3× less\nwork. The longer the text, the\nbigger the gap.")
-    s.bar(4, y + 17, "no cache", 18, 5, "18  (3+4+5+6)", maxv=18, area=240)
-    s.bar(4, y + 53, "KV cache", 6, 6, "6  (3+1+1+1)", maxv=18, delay=.5, area=240)
-    return s.fig(H, "Red and green: tokens computed, meaning passed through the whole model. "
-                    "Grey: read from the cache, not computed")
+def head_memory():
+    """Chapter 5: what one token, then a busy server, costs in cache for each variant."""
+    s = Scene(3)
+    ys, H = s.rows([116, 102, 102], 36)
+    names, kinds = ["MHA", "GQA", "MQA"], [1, 2, 4]
+    y = ys[0][0]
+    s.panel(0, *ys[0], 7, "One new token arrives", "In every layer, each set of notes\nstores one key and one value.\nOne square = one saved pair.\nMHA saves 32 of them, GQA 8,\nand MQA only 1.")
+    x0 = LEFT + 62
+    for r, (name, k, c) in enumerate(zip(names, kinds, (32, 8, 1))):
+        ry = y + 16 + r * 32
+        s.add(_t(x0 - 10, ry + 10, name, 13, "end"))
+        for i in range(c):
+            s.add(s.appear(f'<rect class="k{k}" x="{x0 + i * 10.6:.1f}" y="{ry}" width="8.4" height="20" rx="2"/>', 0, .2 + r * .3 + i * .04, 0))
+        s.add(s.appear(_t(x0 + c * 10.6 + 8, ry + 10, f"{c} pair" + "s" * (c > 1), 13), 0, .5 + r * .3 + c * .04, 0))
+    s.wire(MID, y + 118, ys[1][0] - 2)
+    for st, (title, why, vals, unit) in enumerate([
+            ("Add up all 32 layers", "128 numbers per key and per\nvalue, 2 bytes each. This is the\nmemory for a single token.", (512, 128, 16), "KiB"),
+            ("Now serve 32 users", "4,096 tokens per user. Same\nmodel size, same questions:\nonly the sharing changed.", (64, 16, 2), "GiB")], 1):
+        y = ys[st][0]
+        s.panel(st, *ys[st], (3, 6)[st - 1], title, why)
+        for j, (name, k, v) in enumerate(zip(names, kinds, vals)):
+            s.bar(st, y + 12 + j * 28, name, v, k, f"{v} {unit}", maxv=vals[0], label_w=46, delay=.2 + j * .4, area=310)
+    s.wire(MID, ys[1][0] + 104, ys[2][0] - 2)
+    return s.fig(H, "Cache memory for a model shaped like Llama 3 8B, which really uses GQA. The MHA and MQA rows show what it would need instead")
 
 
 def lost_in_middle():
