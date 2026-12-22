@@ -50,7 +50,7 @@ interview questions**: answer out loud, reveal the model answer, then grade your
 
 Questions live in `src/exams/*.py` (helpers in `src/qlib.py`), and their examples in `src/examples/<exam id>.py`,
 keyed by a unique piece of the question's text. The build fails if a question has no example.
-Notebooks live in `src/notebooks/<exam id>.py` as ordered chapters with `terms` and `practice` lists (see `tools/notebooks.py`); diagrams come from `src/svg.py`. Rebuild the site data with:
+Notebooks live in `src/notebooks/<exam id>.py` as ordered chapters with `terms` and `practice` lists (see `tools/notebooks.py`); diagrams come from `src/svg.py`. The animated diagrams in the foundations notebook come from `src/anim.py` (plain SVG + CSS, no libraries). Rebuild the site data with:
 
 ```bash
 python3 tools/build.py

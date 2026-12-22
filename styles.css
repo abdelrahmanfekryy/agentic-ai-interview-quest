@@ -373,6 +373,19 @@ details.examples table, details.scenario table { font-size: 13px; }
 .nb-fig .v1 { stroke: var(--d1); stroke-width: 3; } .nb-fig .v2 { stroke: var(--d2); stroke-width: 3; }
 .nb-fig .v3 { stroke: var(--d3); stroke-width: 3; } .nb-fig .v4 { stroke: var(--warn); stroke-width: 3; }
 .nb-fig .v5 { stroke: var(--bad); stroke-width: 3; } .nb-fig .v6 { stroke: var(--good); stroke-width: 3; }
+/* animated scenes (src/anim.py): each one carries its own keyframes */
+.nb-anim .dash { fill-opacity: .35; stroke-dasharray: 5 4; }
+.nb-anim .glow rect { stroke-width: 3; fill-opacity: .4; }
+.nb-anim .flow { fill: none; stroke-width: 2.5; stroke-dasharray: 6 5; animation: nb-flow .8s linear infinite; }
+.nb-anim .v7 { stroke: var(--muted); }
+.nb-anim .knob { fill: var(--card2); }
+@keyframes nb-flow { to { stroke-dashoffset: -11; } }
+.nb-anim:not(.playing) svg * { animation-play-state: paused !important; }
+.nb-ctl { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
+@media (prefers-reduced-motion: reduce) {
+  .nb-anim svg * { animation: none !important; }
+  .nb-anim .glow, .nb-ctl { display: none; }
+}
 .nb-head h2 { margin: 0; }
 .nb-toc { margin-top: 12px; }
 .nb-toc a.chip { text-decoration: none; }

@@ -1,4 +1,4 @@
-from svg import flow, bars, grid, versus, funnel, stack, vectors, curves, gantt
+import anim
 
 C = []
 
@@ -22,8 +22,7 @@ ch(0, "What is a model?", [], {
 
 #### How it really works
 A model is a big math function with adjustable numbers (**parameters**). During **training** we give it an example, measure how wrong it was (the **loss**), and adjust every parameter slightly in the direction that reduces the loss. Repeat millions of times.
-""" + flow(["Example\n(input + right answer)", "Model guesses", "Measure the loss\n(how wrong?)", "Adjust parameters\na tiny bit", "Repeat\nmillions of times"],
-           "Training loop. After training, inference is just the first two boxes", kinds=[7, 1, 5, 3, 2]) + r"""
+""" + anim.training() + r"""
 An **LLM** is a model trained on a huge amount of text with one simple job: **guess the next piece of text**. Chat, summaries, code and translation all come from that one skill, applied over and over.
 
 #### Compare
@@ -57,8 +56,7 @@ ch(1, "Turning text into numbers", [], {
 > Computers only do math on numbers. So first we chop text into **Lego pieces** (tokens), give each piece a number, and then turn each number into a list of numbers that describes what that piece means.
 
 #### How it really works
-""" + flow(["Text\n\"Reset my password\"", "Tokenizer\ncuts into tokens", "Token IDs\n[ 9208, 856, 3636 ]", "Each ID → a vector\n(its embedding)", "Model does math\non the vectors"],
-           "From text to something a model can compute with", kinds=[7, 1, 4, 3, 2]) + r"""
+""" + anim.tokenization() + r"""
 - A **tokenizer** has a fixed list of pieces (often 100,000+). Common English words are usually one token; rare words split into several.
 - Each token ID is looked up in a table that gives its **embedding**: a **vector** with hundreds or thousands of numbers.
 - These numbers start random and are learned during training, so tokens used in similar ways end up with similar vectors.
@@ -104,8 +102,7 @@ ch(1, "Guessing the next token", ["2"], {
 > The model writes **one Lego piece at a time**. Each time, it gives every possible next piece a score, turns the scores into chances, and rolls a **weighted dice**. Temperature decides how wild the dice is.
 
 #### How it really works
-""" + flow(["Prompt tokens", "Model gives every\ntoken a logit", "Softmax turns logits\ninto probabilities", "Pick one token\n(sampling)", "Add it and\nrepeat"],
-           "Generation is a loop: one token per step, until a stop sequence or the length limit", kinds=[7, 1, 3, 4, 2]) + r"""
+""" + anim.generation() + r"""
 The **softmax** with **temperature** \(T\):
 
 $$p_i=\frac{e^{z_i/T}}{\sum_j e^{z_j/T}}$$
@@ -114,9 +111,7 @@ where \(z_i\) is the logit of token \(i\). Dividing by a small \(T\) stretches t
 
 #### Numbers
 Logits for the next token: \(z_{\text{restart}}=2.0,\ z_{\text{reboot}}=1.0,\ z_{\text{banana}}=0.1\)
-""" + bars([("T = 1.0 · restart", 0.66, 1, "0.66"), ("T = 1.0 · reboot", 0.24, 1, "0.24"), ("T = 1.0 · banana", 0.10, 1, "0.10"),
-            ("T = 0.5 · restart", 0.86, 2, "0.86"), ("T = 0.5 · reboot", 0.12, 2, "0.12"), ("T = 0.5 · banana", 0.02, 2, "0.02")],
-           "Lower temperature: the favorite gets more likely. Top-p = 0.9 at T = 1 keeps restart + reboot (0.66 + 0.24 = 0.90) and drops banana", maxv=1) + r"""
+""" + anim.temperature() + r"""
 #### Compare: the settings
 | Setting | Effect | Use it for |
 |---|---|---|
@@ -148,17 +143,13 @@ ch(2, "Inside the transformer", ["1"], {
 > Every word in a sentence looks at every earlier word and asks: *"who helps me understand what I mean here?"* It gives points to the helpful words and mixes their meaning into its own. Do that about 32 times in a row, and the model understands the sentence well enough to guess what comes next.
 
 #### How it really works
-""" + flow(["Token vectors\n+ position info", "Attention\n(tokens talk)", "MLP\n(tokens think)", "× 32 layers", "Logits for the\nnext token"],
-           "A decoder-only transformer, the design behind GPT, Llama, Qwen and Claude", kinds=[1, 2, 3, 4, 6]) + r"""
+""" + anim.transformer() + r"""
 In **attention**, each token makes three vectors: a **query** \(q\) (what am I looking for?), a **key** \(k\) (what do I contain?) and a **value** \(v\) (what do I pass on?). A token's query is compared with every key using a dot product (multiply matching numbers and add them up); high scores mean "useful to me". The scores go through a softmax and are used to mix the values:
 
 $$\operatorname{Attention}(Q,K,V)=\operatorname{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V$$
 
 \(d_k\) is the length of the key vectors. The **causal mask** hides later tokens:
-""" + grid(["The", "cat", "sat", "down"], ["The", "cat", "sat", "down"],
-           [["1.00", "–", "–", "–"], ["0.30", "0.70", "–", "–"], ["0.10", "0.65", "0.25", "–"], ["0.05", "0.20", "0.60", "0.15"]],
-           "Attention weights for one head (each row adds up to 1). Grey cells are masked. \"sat\" looks mostly at \"cat\": who sat?",
-           kinds=[[2, 7, 7, 7], [1, 2, 7, 7], [0, 2, 1, 7], [0, 1, 2, 0]]) + r"""
+""" + anim.causal_mask() + r"""
 #### Numbers: why divide by \(\sqrt{d_k}\)?
 If the parts of \(q\) and \(k\) have variance 1, then \(\operatorname{Var}(q\cdot k)=d_k\): scores get huge as vectors get longer. With \(d_k=64\):
 
@@ -168,8 +159,7 @@ The first is one-hot, and training barely learns from it; the second keeps the o
 
 #### Numbers: why long prompts are expensive
 Every token is scored against every token, so the work per attention head per layer is \(n^{2}\) for \(n\) tokens:
-""" + bars([("2,000 tokens", 4, 6, "4 million scores"), ("8,000 tokens", 64, 4, "64 million"), ("32,000 tokens", 1024, 5, "1 billion")],
-           "4× longer prompt → 16× more attention work") + r"""
+""" + anim.attention_cost() + r"""
 #### 🧠 Remember
 - A transformer = many layers of attention (tokens share information) + MLP (tokens process alone).
 - Attention compares queries with keys, then mixes values; the causal mask blocks the future.
@@ -187,7 +177,15 @@ ch(2, "Memory, speed and long prompts", ["2"], {
 > Writing each new word, the model would have to re-read the whole conversation from scratch. Instead it keeps **notes** on every word it already read (the KV cache). The notes save time but take up **desk space** (GPU memory), and a very long pile of notes makes the middle pages easy to overlook.
 
 #### How it really works
-Generating token number 1,001 needs the keys and values of tokens 1–1,000. The **KV cache** keeps them, so each step only computes the new token. Its size:
+The model writes one token at a time, and each new token has to look back at **all** earlier ones. What it needs from them is only their keys and values. Those never change, so the model computes them once and saves them: that's the **KV cache**.
+""" + anim.kv_cache() + r"""
+#### Same answer, with and without the cache
+Here the model continues "The cat sat" with "down on the mat":
+""" + anim.kv_race() + r"""
+With a 1,000-token prompt and a 500-token answer, that's **624,750** tokens computed without the cache and **1,499** with it: about 400× less.
+
+#### The price: memory
+Each new token compares its query with every saved key, so the whole cache has to stay in GPU memory while the answer is written. Its size:
 
 $$\text{KV per token}=2\times L\times h_{kv}\times d_{\text{head}}\times b$$
 
@@ -207,9 +205,7 @@ $$2\times32\times8\times128\times2=131{,}072\ \text{B}=128\ \text{KiB per token}
 | Quality | best | almost the same | a bit lower |
 
 #### Lost in the middle
-""" + versus("Whole 40-page policy in the prompt", ["≈ 30,000 tokens per question", "slow first word, high cost", "fact on page 20 often missed", "\"the policy doesn't say\""],
-             "5 relevant passages, best one last", ["≈ 2,000 tokens", "fast and cheap", "the fact sits right before the question", "\"10 days [hr-7.5]\""],
-             "Fewer, better passages beat a giant prompt") + r"""
+""" + anim.lost_in_middle() + r"""
 #### 🧠 Remember
 - The KV cache trades GPU memory for speed; memory grows with tokens × users.
 - GQA shares keys and values between heads: about 4× smaller cache.
@@ -227,8 +223,7 @@ ch(2, "Meaning as geometry", ["3"], {
 > An embedding turns each sentence into a **dot on a map**. Sentences that mean the same thing land close together, even with different words. To find similar text, you drop the question on the map and grab the nearest dots.
 
 #### How it really works
-""" + vectors([("\"reset my password\"", 0.85, 0.45, 1), ("\"I forgot my login\"", 0.7, 0.6, 2), ("\"printer is jammed\"", -0.55, 0.75, 5)],
-              "Same meaning → arrows point the same way. Different topic → wide angle", angle_between="cos(reset, forgot) ≈ 0.98 · cos(reset, printer) ≈ −0.15") + r"""
+""" + anim.meaning_map() + r"""
 $$\cos(\mathbf a,\mathbf b)=\frac{\mathbf a\cdot\mathbf b}{\lVert\mathbf a\rVert\,\lVert\mathbf b\rVert}$$
 
 \(\lVert\mathbf a\rVert\) is the length of the arrow. If you first scale every vector to length 1 (*normalize* it), cosine similarity is just the dot product, which is faster.
@@ -248,8 +243,7 @@ $$\mathbf a\cdot\mathbf b=3\cdot4+4\cdot3=24,\qquad\lVert\mathbf a\rVert=\lVert\
 | Typical job | find 50 possible matches | re-sort those 50 |
 
 #### Numbers: storage for a million embeddings (4 bytes per number)
-""" + bars([("3,072 numbers each", 12.3, 5, "12.3 GB"), ("1,024 numbers each", 4.1, 4, "4.1 GB"), ("256 numbers each", 1.0, 6, "1.0 GB")],
-           "Matryoshka embeddings let you keep only the first 256 numbers and lose little quality") + r"""
+""" + anim.matryoshka() + r"""
 #### 🧠 Remember
 - Similar meaning → nearby vectors; compare with cosine similarity.
 - Never compare embeddings from two different embedding models; switching means re-embedding everything.
@@ -275,8 +269,7 @@ ch(3, "Teaching a model new things", ["4"], {
 > - **Fine-tuning** = send them on a course so their habits change.
 
 #### How it really works
-""" + bars([("Prompting / few-shot", 1, 6, "hours"), ("RAG / tool calling", 3, 2, "days to weeks"), ("Fine-tuning with LoRA", 6, 4, "weeks + labeled data"), ("Training from scratch", 10, 5, "months, huge budget")],
-           "Relative effort. Climb only as high as your measurements say you need", maxv=10) + r"""
+""" + anim.effort_ladder() + r"""
 #### Compare: which one for which problem
 | Problem | Prompt | RAG | Tools | Fine-tune |
 |---|---|---|---|---|
@@ -325,10 +318,7 @@ ch(3, "Grading a yes/no model", ["5"], {
 > Shout at every noise → great recall, terrible precision. Shout only when you *see teeth* → great precision, but some wolves get through.
 
 #### How it really works
-""" + grid(["Really yes", "Really no"], ["Model said yes", "Model said no"],
-           [["TP = 90", "FN = 10"], ["FP = 30", "TN = 870"]],
-           "Confusion matrix for 1,000 tickets: 100 really need the fix",
-           kinds=[[6, 4], [5, 7]], cell_w=170, label_w=130) + r"""
+""" + anim.confusion() + r"""
 $$\text{Precision}=\frac{TP}{TP+FP}=\frac{90}{120}=75\%\qquad\text{Recall}=\frac{TP}{TP+FN}=\frac{90}{100}=90\%$$
 
 $$F_1=\frac{2PR}{P+R}=\frac{2\times0.75\times0.90}{1.65}\approx0.82\qquad\text{Accuracy}=\frac{90+870}{1{,}000}=96\%$$
@@ -343,9 +333,7 @@ Accuracy looks great, yet 30 laptops got a fix they didn't need. A model that **
 | Finding documents before answering | missing the right document | **recall** |
 
 #### Numbers: moving the threshold
-""" + bars([("Threshold 0.5 · precision", 75, 4, "75%"), ("Threshold 0.5 · recall", 90, 4, "90%"),
-            ("Threshold 0.9 · precision", 98, 6, "98%"), ("Threshold 0.9 · recall", 60, 6, "60%")],
-           "Raising the threshold: wrong fixes drop from 30 to 1, but 40 tickets go to humans instead of 10", maxv=100) + r"""
+""" + anim.threshold() + r"""
 #### 🧠 Remember
 - Precision = "when I act, am I right?"; recall = "did I catch them all?"
 - Choose by the cost of each mistake, then move the threshold to hit the target.
@@ -367,11 +355,9 @@ ch(4, "Training that generalizes", ["5"], {
 
 #### How it really works
 Split your examples three ways:
-""" + bars([("Training set", 80, 1, "80%: the model learns from these"), ("Validation set", 10, 4, "10%: check progress, pick settings"), ("Test set", 10, 6, "10%: final honest score, used once")],
-           "Never tune anything on the test set, or its score stops being honest", maxv=100) + r"""
+""" + anim.data_split() + r"""
 Watch both losses after every epoch. When the validation loss turns up while the training loss keeps falling, the model has started memorizing:
-""" + curves([("Training loss", [1.20, 0.80, 0.55, 0.35, 0.20], 1), ("Validation loss", [1.25, 0.95, 0.88, 0.93, 1.05], 5)],
-             ["epoch 1", "epoch 2", "epoch 3", "epoch 4", "epoch 5"], "Best model: epoch 3. Early stopping keeps that version", ymax=1.3, marks=[(2, "best")]) + r"""
+""" + anim.overfitting() + r"""
 #### Compare: fixes for overfitting
 | Fix | Why it helps |
 |---|---|

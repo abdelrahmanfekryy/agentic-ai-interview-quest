@@ -960,11 +960,27 @@
         <button class="btn primary big" data-act="nb-start">Start the full ${esc(bank.name)} exam ▶</button>
       </div>`;
     nbExam = id;
+    watchFigures();
     const target = secId && nb.chapters.find((c) => c.practice.includes(secId));
     if (target) document.getElementById("nb-ch-" + target.id)?.scrollIntoView();
     else window.scrollTo(0, 0);
   }
   let nbExam = null;
+
+  // Animated diagrams play only while on screen, and stay paused if the reader paused them
+  let figObs = null;
+  function watchFigures() {
+    figObs?.disconnect();
+    figObs = new IntersectionObserver((es) => es.forEach((e) => {
+      e.target.classList.toggle("playing", e.isIntersecting && !e.target.dataset.paused);
+    }), { threshold: 0.25 });
+    app.querySelectorAll(".nb-anim").forEach((f) => figObs.observe(f));
+  }
+  function setFigPaused(fig, paused) {
+    if (paused) fig.dataset.paused = "1"; else delete fig.dataset.paused;
+    fig.classList.toggle("playing", !paused);
+    fig.querySelector('[data-act="fig-pause"]').textContent = paused ? "▶ Play" : "⏸ Pause";
+  }
 
   // ------------------------------------------------------------------ study bank
   let study = { q: "", domains: [1, 2, 3], sources: Object.keys(SOURCES), shown: 25, open: {} };
@@ -1068,6 +1084,12 @@
       case "study": return renderStudy();
       case "notebook": return renderNotebook(S.prefs.svc);
       case "nb-open": return renderNotebook(session.exam, sectionOf(session.idx)?.short);
+      case "fig-pause": { const f = t.closest(".nb-anim"); return setFigPaused(f, !f.dataset.paused); }
+      case "fig-replay": {
+        const f = t.closest(".nb-anim");
+        f.querySelector("svg").getAnimations({ subtree: true }).forEach((a) => { a.currentTime = 0; });
+        return setFigPaused(f, false);
+      }
       case "nb-back": resume(); return renderQuiz(true);
       case "nb-start": case "nb-practice": {
         const bank = BANKS[nbExam];

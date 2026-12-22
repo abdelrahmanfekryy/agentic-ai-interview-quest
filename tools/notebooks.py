@@ -48,6 +48,7 @@ def _pattern(term):
 
 def visible_text(md):
     """What the reader sees: markdown and SVG text, without tags or attributes."""
+    md = re.sub(r"<style>.*?</style>|<button.*?</button>", " ", md, flags=re.S)
     s = re.sub(r"<(svg|figure)[^>]*>", " ", md)
     s = re.sub(r"<[^>]+>", " ", s)
     return html.unescape(s)
