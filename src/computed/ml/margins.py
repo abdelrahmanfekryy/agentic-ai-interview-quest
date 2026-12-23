@@ -184,7 +184,7 @@ def separable():
 
 
 def street(ax, w, b, color=INK):
-    """The boundary w·x + b = 0 and the two edges where it is +1 and -1."""
+    """The boundary β₀ + x·β = 0 and the two edges where it is +1 and -1."""
     n = np.linalg.norm(w)
     along = np.array([-w[1], w[0]]) / n * 12
     for side, style in [(0, "-"), (1, "--"), (-1, "--")]:

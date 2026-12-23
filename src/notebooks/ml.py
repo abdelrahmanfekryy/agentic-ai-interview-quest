@@ -619,7 +619,10 @@ The answer is a **number**: a price, a time, a temperature. Both models here add
 
 model(1, 'Linear regression', ['2'], {
     'linear regression': 'Predicting a number as a weighted sum of the features.',
-    'residual': 'What is left over: the true value minus the prediction.',
+    'residual': 'The error of one prediction, measured on the data: the true value minus the prediction.',
+    'closed-form solution': 'A formula that gives the best parameters at once, without repeated steps.',
+    'pseudoinverse': 'The best possible replacement for the inverse of a table of numbers. It exists for every table (also called Moore–Penrose inverse).',
+    'singular value decomposition': 'Splits a table of numbers into turn · stretch · turn, or: into patterns and their strengths (SVD).',
     'likelihood': 'How probable the data you saw would be if the model were true.',
     'correlation': 'A number from −1 to +1 that says how closely two values follow a straight line together.',
     'standard error': 'How far an estimate, such as a slope, typically lands from the truth when you collect new data of the same size.',
@@ -639,27 +642,34 @@ model(1, 'Linear regression', ['2'], {
 
 Draw the line for which the *squares* built on the errors have the smallest total area. A point twice as far away costs four times as much, so the line works hardest on its worst misses.
 """ + plot("linear-regression") + r"""
-**What the model does to the data:** it projects. Each example is moved straight up or down onto the plane, and the length of that move is its residual. Every feature adds its own share, \(w_j x_j\), no matter what the other features say.
+**What the model does to the data:** it projects. Each example is moved straight up or down onto the plane, and the length of that move is its residual. Every feature adds its own share, \(\beta_j x_{ij}\), no matter what the other features say.
 
 #### Objective Function (Loss / Scoring)
-Linear regression makes the **mean squared error** small:
+Linear regression makes the **sum of squared errors** (SSE) small:
 
 $$
-\hat{y} = w^\top x + b
+\hat{y}_i = \beta_0 + \beta_1 x_{i1} + \dots + \beta_p x_{ip} = x_i^\top \beta
 \qquad
-L(w, b) = \frac{1}{n} \sum_{i=1}^{n} \left(y_i - w^\top x_i - b\right)^2
+e_i = y_i - \hat{y}_i
+\qquad
+\text{SSE}(\beta) = \sum_{i=1}^{n} e_i^2
 $$
 
 | Symbol | Meaning |
 |---|---|
-| \(\hat{y}\) | prediction |
-| \(x\) | features of one example |
-| \(w\) | weights: change of \(\hat{y}\) when a feature grows by 1 and the others stay |
-| \(w^\top x\) | dot product: each feature times its weight, added up |
-| \(b\) | intercept: the prediction when all features are 0 |
-| \(L(w, b)\) | mean squared error |
-| \(n\) | number of examples |
-| \(x_i, y_i\) | features and true value of example \(i\) |
+| \(i, n\) | number of one row, and how many rows there are |
+| \(p\) | number of features |
+| \(y_i, \hat{y}_i\) | true value and prediction of row \(i\) |
+| \(x_{i1}, \dots, x_{ip}\) | the features of row \(i\) |
+| \(\beta_0\) | intercept: the prediction when all features are 0 |
+| \(\beta_1, \dots, \beta_p\) | weights: change of \(\hat{y}_i\) when this feature grows by 1 and the others stay |
+| \(\beta\) | \(\beta_0\) and all weights in one column |
+| \(x_i\) | row \(i\) as a column, with a 1 in front for \(\beta_0\) |
+| \(x_i^\top \beta\) | dot product: each entry times its weight, added up |
+| \(e_i\) | error of row \(i\), also called its residual |
+| \(\text{SSE}(\beta)\) | sum of squared errors: one number for the whole model |
+
+Divided by \(n\), the SSE is the **MSE** of the chapter on regression metrics. Both are smallest at the same \(\beta\).
 
 **What if you swap the loss?**
 
@@ -714,7 +724,7 @@ $$
 
 Here \(\ell\) is the log-likelihood, and the hats mark the best values. So the plain mean isn't just a habit: it is the most likely center. For the eight points in the picture, \(\hat{\mu} = 32.1 / 8 = 4.01\).
 
-**From the bell to the squared error.** Put a line in the center of the bell, \(\mu_i = w x_i + b\), where \(w\) and \(b\) are its slope and intercept and \(y_i\) the true value. The only part of \(\ell\) that depends on the line is \(-\frac{1}{2\sigma^2} \sum_i (y_i - w x_i - b)^2\). Making it as large as possible means making the squared error as small as possible.
+**From the bell to the squared error.** Let every row have its own bell for its true value \(y_i\), with the prediction in the center: \(\mu_i = x_i^\top \beta\). The only part of \(\ell\) that depends on \(\beta\) is \(-\frac{1}{2\sigma^2} \sum_i (y_i - x_i^\top \beta)^2 = -\frac{1}{2\sigma^2} \text{SSE}(\beta)\). Making it as large as possible means making the SSE as small as possible.
 
 **Why it matters:** it explains where losses come from. Bell-shaped noise gives the **squared error**; a coin flip gives the **log loss**; heavy-tailed (Laplace) noise gives the **absolute error**.
 
@@ -733,7 +743,7 @@ Four values, 2, 3, 5 and 6, and a bell that starts in the wrong place. Watch the
 - **Too narrow is as wrong as too wide.** The right width \(\sigma^2\) is the mean of the squares: (4 + 1 + 1 + 4) / 4 = 2.5.
 
 #### Training / Optimization Algorithm
-There is also a direct solution, with no steps. The next picture shows the way with steps, and the section after it derives this formula from scratch:
+Linear regression has a **closed-form solution**: one formula that gives the best weights at once, without walking downhill. The next picture shows the way downhill. The one after it derives this formula in ten lines:
 
 $$
 \hat{\beta} = (X^\top X)^{-1} X^\top y
@@ -741,61 +751,60 @@ $$
 
 | Symbol | Meaning |
 |---|---|
-| \(X\) | matrix with one row per example and a column of ones for \(b\) |
+| \(X\) | table with one row \(x_i^\top\) per example. Its first column is all ones, for \(\beta_0\) |
 | \(y\) | vector of all true values |
-| \(\hat{\beta}\) | best weights and intercept in one vector |
+| \(\hat{\beta}\) | the best \(\beta\): the hat marks the solution |
 | \((\cdot)^{-1}\) | matrix inverse |
 
 With a **single feature** it becomes a formula you can work out on paper:
 
 $$
-w = \frac{\sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y})}{\sum_{i=1}^{n} (x_i - \bar{x})^2}
+\hat{\beta}_1 = \frac{\sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y})}{\sum_{i=1}^{n} (x_i - \bar{x})^2}
 \qquad
-b = \bar{y} - w \bar{x}
+\hat{\beta}_0 = \bar{y} - \hat{\beta}_1 \bar{x}
 $$
 
-Here \(\bar{x}\) and \(\bar{y}\) are the means of the feature and of the true values. The second part says that the best line always goes through the middle of the data.
+Here \(x_i\) is just the one feature of row \(i\), and \(\bar{x}\) and \(\bar{y}\) are the means of the feature and of the true values. The second part says that the best line always goes through the middle of the data.
 
 ##### The fit, number by number
 Here is the whole fit with four points that you can check by hand. Each step does the same four things: **predict, measure, find downhill, move**. Use **Pause** and **Step** to stop and check the numbers.
 """ + plot("linear-regression-by-hand") + r"""
 $$
-r_i = y_i - (w x_i + b)
+e_i = y_i - (\beta_0 + \beta_1 x_i)
 \qquad
-\frac{\partial L}{\partial w} = -\frac{2}{n} \sum_{i=1}^{n} r_i x_i
+\frac{\partial\, \text{SSE}}{\partial \beta_1} = -2 \sum_{i=1}^{n} e_i x_i
 \qquad
-\frac{\partial L}{\partial b} = -\frac{2}{n} \sum_{i=1}^{n} r_i
+\frac{\partial\, \text{SSE}}{\partial \beta_0} = -2 \sum_{i=1}^{n} e_i
 $$
 
 $$
-w \leftarrow w - \eta \frac{\partial L}{\partial w}
+\beta_1 \leftarrow \beta_1 - \eta \frac{\partial\, \text{SSE}}{\partial \beta_1}
 \qquad
-b \leftarrow b - \eta \frac{\partial L}{\partial b}
+\beta_0 \leftarrow \beta_0 - \eta \frac{\partial\, \text{SSE}}{\partial \beta_0}
 $$
 
 | Symbol | Meaning |
 |---|---|
 | \(x_i, y_i\) | feature and true value of point \(i\) |
 | \(n\) | number of points, here 4 |
-| \(w, b\) | slope and intercept of the line; both start at 0 |
-| \(r_i\) | residual of point \(i\): positive when the line is too low |
-| \(L\) | loss: the mean of the squared residuals |
-| \(\frac{\partial L}{\partial w}, \frac{\partial L}{\partial b}\) | slope of the loss when only \(w\), or only \(b\), changes |
-| \(\eta\) | learning rate, here 0.02 |
+| \(\beta_1, \beta_0\) | slope and intercept of the line; both start at 0 |
+| \(e_i\) | error of point \(i\): positive when the line is too low |
+| \(\frac{\partial\, \text{SSE}}{\partial \beta_1}, \frac{\partial\, \text{SSE}}{\partial \beta_0}\) | slope of the SSE when only \(\beta_1\), or only \(\beta_0\), changes |
+| \(\eta\) | learning rate, here 0.005 |
 | \(\leftarrow\) | "becomes" |
 
-| After step | \(w\) | \(b\) | Loss |
+| After step | \(\beta_1\) | \(\beta_0\) | SSE |
 |---|---|---|---|
-| 0 | 0.00 | 0.00 | 34.50 |
-| 1 | 0.64 | 0.22 | 15.42 |
-| 2 | 1.07 | 0.37 | 6.96 |
-| 3 | 1.35 | 0.47 | 3.21 |
-| 5 | 1.66 | 0.58 | 0.81 |
-| 10 | 1.88 | 0.66 | 0.23 |
-| 100 | 1.86 | 0.81 | 0.21 |
-| 1,000 | 1.80 | 1.00 | 0.20 |
+| 0 | 0.00 | 0.00 | 138.00 |
+| 1 | 0.64 | 0.22 | 61.70 |
+| 2 | 1.07 | 0.37 | 27.85 |
+| 3 | 1.35 | 0.47 | 12.84 |
+| 5 | 1.66 | 0.58 | 3.23 |
+| 10 | 1.88 | 0.66 | 0.91 |
+| 100 | 1.86 | 0.81 | 0.82 |
+| 1,000 | 1.80 | 1.00 | 0.80 |
 
-**Check it with the direct solution.** The means are \(\bar{x} = 2.5\) and \(\bar{y} = 5.5\).
+**Check it with the closed-form solution.** The means are \(\bar{x} = 2.5\) and \(\bar{y} = 5.5\).
 
 | \(x_i\) | \(y_i\) | \(x_i - \bar{x}\) | \(y_i - \bar{y}\) | product | \((x_i - \bar{x})^2\) |
 |---|---|---|---|---|---|
@@ -805,124 +814,134 @@ $$
 | 4 | 8 | 1.5 | 2.5 | 3.75 | 2.25 |
 | | | | **sum** | **9** | **5** |
 
-So \(w = 9 / 5 = 1.8\) and \(b = 5.5 - 1.8 \cdot 2.5 = 1\): exactly where the 1,000 steps ended.
+So \(\hat{\beta}_1 = 9 / 5 = 1.8\) and \(\hat{\beta}_0 = 5.5 - 1.8 \cdot 2.5 = 1\): exactly where the 1,000 steps ended.
 
 **What the numbers show:**
-- **The minus sign does the steering.** The line starts too low, so the residuals are positive, the slopes are negative, and \(w\) and \(b\) go up.
-- **Big misses make big steps.** As the residuals shrink, so do the slopes, and the steps get shorter on their own.
-- **\(x\) sets the pull on \(w\).** A point far to the right turns the line more than a point near 0 with the same residual.
-- **The last bit is slow.** Ten steps remove nearly all of the loss. Then \(w\) is slightly too large and \(b\) too small, and they need hundreds of tiny steps to trade places. Scaling the features fixes this.
-- **It stops when the pulls cancel, not when the loss is 0.** At the end the residuals are 0.2, −0.6, 0.6 and −0.2. Their sum is 0, and so is their sum after multiplying by \(x\). A loss of 0.20 is the best any straight line can do here.
+- **The minus sign does the steering.** The line starts too low, so the errors are positive, the slopes are negative, and \(\beta_1\) and \(\beta_0\) go up.
+- **Big misses make big steps.** As the errors shrink, so do the slopes, and the steps get shorter on their own.
+- **\(x\) sets the pull on \(\beta_1\).** A point far to the right turns the line more than a point near 0 with the same error.
+- **The last bit is slow.** Ten steps remove nearly all of the SSE. Then \(\beta_1\) is slightly too large and \(\beta_0\) too small, and they need hundreds of tiny steps to trade places. Scaling the features fixes this.
+- **It stops when the pulls cancel, not when the SSE is 0.** At the end the errors are 0.2, −0.6, 0.6 and −0.2. Their sum is 0, and so is their sum after multiplying by \(x\). An SSE of 0.80 is the best any straight line can do here.
 
-##### Where the direct solution comes from
-At the bottom of a valley the ground is flat. So we write down the loss, ask where **both of its slopes are zero**, and solve for \(w\) and \(b\). That is the whole idea; the rest is school algebra.
+##### The closed-form solution in ten lines
+The SSE is a bowl over all possible \(\beta\). At its bottom the ground is flat. So we write the SSE down, ask where **all its slopes are zero**, and solve for \(\beta\). Use **Step** to go line by line, and watch where each colored part comes from.
+""" + plot("closed-form") + r"""
+| Symbol | Meaning |
+|---|---|
+| \(\hat{y}_i, y_i, e_i\) | prediction, true value and error of row \(i\) |
+| \(x_{i1}, \dots, x_{ip}\) | the \(p\) features of row \(i\) |
+| \(x_i^\top\) | row \(i\) lying on its side, with a 1 in front |
+| \(\beta_0, \dots, \beta_p\) | intercept and weights |
+| \(\beta, \hat{\beta}\) | all of them in one column; with the hat: the best ones |
+| \(n, p\) | number of rows, number of features |
+| \(\text{SSE}(\beta)\) | sum of squared errors, for this choice of \(\beta\) |
+| \(y\) | (without \(i\)) column of all true values |
+| \(X\) | table of all rows \(x_i^\top\): \(n\) rows and \(p + 1\) columns |
+| \(\lVert \cdot \rVert_2^2\) | squared length of a column: the sum of its squares |
+| \({}^\top\) | turned on its side: rows become columns |
+| \(\nabla_\beta\) | gradient: the slopes for all entries of \(\beta\), in one column |
+| \(0\) | (in line 8) a column of zeros |
+| \((\cdot)^{-1}\) | matrix inverse: the matrix version of "divide by" |
+| \(a, A\) | (in the notes of line 8) any column, and any table that equals its own \(A^\top\), such as \(X^\top X\) |
+
+**Is it really the bottom, and not a top?** Take the slope of line 8 once more: the bend is \(2 X^\top X\). In any direction \(v\) it is \(2 v^\top X^\top X v = 2 \lVert X v \rVert_2^2\). That is a sum of squares, so it is never negative. The bowl opens upward everywhere.
+
+**With one feature you can see it.** The two slopes of line 8, for \(\beta_0\) and \(\beta_1\), become flat one after the other:
 """ + plot("least-squares-derivation") + r"""
-**Step 1: write down the line and its misses.**
+##### From the formula to the pseudoinverse
+Line 10 has a weak spot: it needs the inverse of \(X^\top X\), and that doesn't always exist. So we go on. Everything in front of \(y\) is one table, made from \(X\) alone. We give it a name, \(X^+\), and rewrite it until no inverse is left. What remains is the **Moore–Penrose pseudoinverse**, which exists for every \(X\).
 
-$$
-\hat{y}_i = w x_i + b
-\qquad
-r_i = y_i - \hat{y}_i = y_i - w x_i - b
-$$
-
-**Step 2: turn the misses into one number.** Squares stop plus and minus from canceling, and they give a smooth curve.
-
-$$
-L(w, b) = \frac{1}{n} \sum_{i=1}^{n} (y_i - w x_i - b)^2
-$$
-
-**Step 3: take the slope in each direction.** The rule for a square is: 2 · (inside) · (slope of the inside). The inside changes by \(-1\) when \(b\) grows by 1, and by \(-x_i\) when \(w\) does.
-
-$$
-\frac{\partial L}{\partial b} = -\frac{2}{n} \sum_{i=1}^{n} (y_i - w x_i - b)
-\qquad
-\frac{\partial L}{\partial w} = -\frac{2}{n} \sum_{i=1}^{n} x_i (y_i - w x_i - b)
-$$
-
-**Step 4: set the slope for \(b\) to zero.** The factor \(-2\) doesn't matter for "equals zero". The mean of a sum is the sum of the means:
-
-$$
-\frac{1}{n} \sum_{i=1}^{n} (y_i - w x_i - b) = 0
-\;\;\Rightarrow\;\;
-\bar{y} - w \bar{x} - b = 0
-\;\;\Rightarrow\;\;
-b = \bar{y} - w \bar{x}
-$$
-
-**Step 5: put this \(b\) into the slope for \(w\), and set it to zero.** Only \(w\) is left:
-
-$$
-\sum_{i=1}^{n} x_i \big( (y_i - \bar{y}) - w (x_i - \bar{x}) \big) = 0
-\;\;\Rightarrow\;\;
-w = \frac{\sum_{i=1}^{n} x_i (y_i - \bar{y})}{\sum_{i=1}^{n} x_i (x_i - \bar{x})}
-$$
-
-**Step 6: make it symmetric.** Distances from a mean always add up to 0. So we may replace the first \(x_i\) by \(x_i - \bar{x}\) above and below: this subtracts \(\bar{x}\) times 0.
-
+Lines 19 to 22 then prove the four rules by which Moore and Penrose defined it.
+""" + plot("closed-form-pseudoinverse") + r"""
 $$
 \boxed{\;
-w = \frac{\sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y})}{\sum_{i=1}^{n} (x_i - \bar{x})^2}
+X^+ = V \Sigma^+ U^\top
 \qquad
-b = \bar{y} - w \bar{x}
+\hat{\beta} = X^+ y
+\qquad
+\sigma_j^+ = \begin{cases} 1 / \sigma_j & \text{if } \sigma_j > 0 \\ 0 & \text{if } \sigma_j = 0 \end{cases}
 \;}
-$$
-
-**Step 7: check that it is the bottom, not a top.** With the best \(b\) for every \(w\), the loss is a parabola in \(w\). Its bend is \(\frac{2}{n} \sum_i (x_i - \bar{x})^2\), which is positive as soon as two \(x\) values differ. So it opens upward and has exactly one lowest point.
-
-**The same with many features.** Now each row has many \(x\) values, so write all rows at once. The steps are the same:
-
-$$
-L(\beta) = \frac{1}{n} (y - X\beta)^\top (y - X\beta) = \frac{1}{n} \left( y^\top y - 2 \beta^\top X^\top y + \beta^\top X^\top X \beta \right)
-$$
-
-$$
-\nabla L(\beta) = -\frac{2}{n} X^\top (y - X\beta) = 0
-\;\;\Rightarrow\;\;
-X^\top X \, \beta = X^\top y
-\;\;\Rightarrow\;\;
-\boxed{\hat{\beta} = (X^\top X)^{-1} X^\top y}
 $$
 
 | Symbol | Meaning |
 |---|---|
-| \(x_i, y_i\) | feature and true value of row \(i\) |
-| \(n\) | number of rows |
-| \(\hat{y}_i, r_i\) | prediction and residual of row \(i\) |
-| \(w, b\) | slope and intercept; the boxed ones are the best |
-| \(L\) | loss: the mean of the squared residuals |
-| \(\frac{\partial L}{\partial w}, \frac{\partial L}{\partial b}\) | slope of the loss when only \(w\), or only \(b\), changes |
-| \(\bar{x}, \bar{y}\) | means of the feature and of the true values |
-| \(X\) | table with one row per example, one column per feature, and a column of ones for \(b\) |
-| \(y\) | (without \(i\)) vector of all true values |
-| \(\beta, \hat{\beta}\) | all weights and \(b\) in one vector; with the hat: the best ones |
-| \(X^\top\) | \(X\) turned on its side: rows become columns |
-| \(\nabla L\) | gradient: all slopes in one vector |
-| \((\cdot)^{-1}\) | matrix inverse: the matrix version of "divide by" |
+| \(X^+\) | the pseudoinverse of \(X\): \(p + 1\) rows, \(n\) columns |
+| \(U, V\) | square tables that only turn things and change no length: \(U^\top U = I\), \(V^\top V = I\) |
+| \(I\) | identity matrix: ones on the diagonal, zeros elsewhere. It changes nothing |
+| \(\Sigma\) | the stretches: zeros everywhere, except on the diagonal |
+| \(\sigma_j\) | stretch number \(j\), a "singular value": 0 or larger |
+| \(\Sigma^+, \sigma_j^+\) | the stretches undone, where that is possible |
 
-**With our four points**, the column of \(x\) first and the ones second:
+This split \(X = U \Sigma V^\top\) is the singular value decomposition. It exists for *every* table.
+
+| Rule of Moore and Penrose | In words | Line |
+|---|---|---|
+| **1.** \(X X^+ X = X\) | there and back and there again is the same as going once | 21 |
+| **2.** \(X^+ X X^+ = X^+\) | the same, starting from the other side | 22 |
+| **3.** \((X X^+)^\top = X X^+\) | \(X X^+\) throws a straight shadow, at a right angle | 20 |
+| **4.** \((X^+ X)^\top = X^+ X\) | the same for the weights | 20 |
+
+**Why is there only one such table?** Suppose \(P\) and \(Q\) both obey the rules. Rules 1 and 3 give \(XP = (XQX)P = (XQ)^\top (XP)^\top = (XPXQ)^\top = (XQ)^\top = XQ\). In the same way, rules 1 and 4 give \(PX = QX\). So \(P = PXP = PXQ = QXQ = Q\).
+
+**Why is line 18 right even without an inverse?** Lines 11 to 16 used the inverse, so here is a way without it. Turning changes no length, so turn the errors by \(U^\top\):
 
 $$
-X^\top X = \begin{pmatrix} 30 & 10 \\ 10 & 4 \end{pmatrix}
+\text{SSE}(\beta) = \lVert y - U \Sigma V^\top \beta \rVert_2^2 = \lVert c - \Sigma g \rVert_2^2 = \sum_{j} (c_j - \sigma_j g_j)^2
 \qquad
-X^\top y = \begin{pmatrix} 64 \\ 22 \end{pmatrix}
-\qquad
-\hat{\beta} = \frac{1}{20} \begin{pmatrix} 4 & -10 \\ -10 & 30 \end{pmatrix} \begin{pmatrix} 64 \\ 22 \end{pmatrix} = \begin{pmatrix} 1.8 \\ 1 \end{pmatrix}
+c = U^\top y, \;\; g = V^\top \beta
 $$
+
+Now every part stands alone. If \(\sigma_j > 0\), then \(g_j = c_j / \sigma_j\) makes its part 0. If \(\sigma_j = 0\), then \(g_j\) changes nothing, and we take the shortest choice, \(g_j = 0\). Together that is \(g = \Sigma^+ c\), and turning back gives \(\hat{\beta} = V \Sigma^+ U^\top y\). So \(X^+ y\) is always a best answer, and the shortest one.
+
+| Symbol | Meaning |
+|---|---|
+| \(P, Q\) | two tables that could both be the pseudoinverse |
+| \(c, c_j\) | the true values, turned; and number \(j\) of them. If \(j\) is larger than \(p + 1\), there is no \(\sigma_j\), and \(c_j^2\) always stays |
+| \(g, g_j\) | the weights, turned; and number \(j\) of them |
+
+**By hand, for our four points:**
+""" + plot("pseudoinverse-by-hand") + r"""
+The bottom row of \(X^+\), divided by 20, is −0.3, −0.1, 0.1, 0.3. These are exactly \((x_i - \bar{x}) / 5\), the parts of the formula for one feature. So the short formula from the start of this part is just line 10 with \(p = 1\).
+
+**What the pseudoinverse does:**
+""" + plot("pseudoinverse-projection") + r"""
+A real inverse would undo \(X\) and hit \(y\) exactly. That is impossible here: there are more points than weights, and \(y\) doesn't lie on the sheet. The pseudoinverse does the best thing that is possible. It gives the \(\beta\) of the *closest* point on the sheet.
+
+**When there is no inverse:** line 10 breaks down if one column of \(X\) can be built from the others. Line 18 still works.
+""" + plot("pseudoinverse-twins") + r"""
+In this picture \(\beta_1\) and \(\beta_2\) are the weights of the two equal features, and the stretches are 3.16 and 0. In general:
+
+| Case | What \(X^+ y\) gives you |
+|---|---|
+| As many rows as columns, and an inverse exists | the exact solution: \(X^+ = X^{-1}\) |
+| More rows than columns, and no column can be built from the others | the least squares solution, \((X^\top X)^{-1} X^\top y\) |
+| A column can be built from the others, or there are more columns than rows | of all best solutions, the one with the shortest \(\hat{\beta}\) |
 
 **What the derivation tells you:**
-- **The residuals of the best line always add up to 0** (step 4), and so do the residuals times \(x\) (step 5). Nothing is left that the line could still use.
-- **When it fails:** if all \(x\) are equal, step 5 divides by 0. With many features the same happens when one column can be built from the others: \(X^\top X\) has no inverse.
-- **Why squares:** their slopes are straight lines in \(w\) and \(b\), so "slope = 0" can be solved on paper. With absolute errors it can't.
+- **Nothing is left to use.** Line 9 can be written as \(X^\top (y - X\hat{\beta}) = 0\). So the errors of the best model add up to 0, and so do the errors times any feature.
+- **Many features cost nothing extra.** The ten lines are the same for 1 and for 1,000 features.
+- **Why squares:** they give slopes that are straight lines in \(\beta\), so "slope = 0" can be solved on paper. With absolute errors it can't.
 
-**In practice:** libraries don't compute the inverse. They solve the same problem with safer methods, such as the QR decomposition, which lose fewer digits.
+**In practice:** don't type the formula with the inverse. It loses digits when columns are similar. `np.linalg.lstsq(X, y)` and scikit-learn's `LinearRegression` solve the same problem through the singular value decomposition, so they also survive twins:
+
+```python
+import numpy as np
+
+X = np.array([[1, 1], [1, 2], [1, 3], [1, 4]])            # a column of ones, and x
+y = np.array([3, 4, 7, 8])
+
+np.linalg.inv(X.T @ X) @ X.T @ y                          # [1.0, 1.8]: line 10
+np.linalg.pinv(X) @ y                                     # [1.0, 1.8]: line 18, works for every X
+np.linalg.lstsq(X, y)[0]                                  # [1.0, 1.8]: the one to use
+```
 
 ##### What it costs
 | Way | Time | Use it when |
 |---|---|---|
-| Direct solution | grows with \(n p^2\) | up to some thousand features. The default |
+| Closed-form solution | grows with \(n p^2\) | up to some thousand features. The default |
 | Gradient descent on mini-batches | grows with \(n p\) per epoch | the data doesn't fit into memory, or keeps coming |
 
-Here \(n\) is the number of rows and \(p\) the number of features. There is no hyperparameter in the plain version. The loss is a bowl with one bottom, so both ways end at the same place.
+Here \(n\) is the number of rows and \(p\) the number of features. There is no hyperparameter in the plain version. If no column can be built from the others, the SSE is a bowl with one bottom, so both ways end at the same place.
 
 #### Assumptions & Inductive Biases
 It believes that the world is **straight** and that effects **add up**: one more kilometer costs the same number of minutes on a short and on a long way, in rain and in sunshine.
@@ -933,16 +952,16 @@ It believes that the world is **straight** and that effects **add up**: one more
 The line itself needs little. The *statements about how exact it is* in the part about evaluation need more. The residuals show whether you may make them: turn the line flat and look at what is left.
 """ + plot("residual-plots") + r"""
 $$
-y_i = w x_i + b + \varepsilon_i
+y_i = x_i^\top \beta + \varepsilon_i
 \qquad
 \varepsilon_i \sim \mathcal{N}(0, \sigma^2) \text{, independent}
 $$
 
 | Symbol | Meaning |
 |---|---|
-| \(x_i, y_i\) | feature and true value of row \(i\) |
-| \(w, b\) | true slope and intercept, which nobody knows |
-| \(\varepsilon_i\) | random error of row \(i\). The residuals are our best guess of these errors |
+| \(x_i, y_i\) | features (with a 1 in front) and true value of row \(i\) |
+| \(\beta\) | the true intercept and weights, which nobody knows |
+| \(\varepsilon_i\) | random error of row \(i\). The residuals \(e_i\) are our best guess of it |
 | \(\sim \mathcal{N}(0, \sigma^2)\) | "follows a bell curve with center 0 and variance \(\sigma^2\)" |
 | \(\sigma\) | typical size of the errors, the same for every row |
 
@@ -985,7 +1004,7 @@ At a correlation of 0.98, VIF = 1 / (1 − 0.98²) = 25, so the standard error i
 #### Data Requirements & Preprocessing
 | Topic | What to do |
 |---|---|
-| **Scaling** | Not needed for the direct solution. Needed for gradient descent, for penalties, and to compare the sizes of weights |
+| **Scaling** | Not needed for the closed-form solution. Needed for gradient descent, for penalties, and to compare the sizes of weights |
 | **Categories** | One-hot vectors. Leave one category out, or the columns always add up to 1 and copy the intercept |
 | **Missing values** | It can't handle them. Fill in the median, and add a column "was missing" |
 | **Outliers** | Very sensitive, because of the squares. Check them, or use the Huber loss |
@@ -1051,25 +1070,26 @@ Our slope is 3.32 minutes per km. Twelve other deliveries would have given anoth
 In real life you have only one sample. Luckily, its residuals are enough to *estimate* the width of that bell:
 
 $$
-s = \sqrt{\frac{1}{n - 2} \sum_{i=1}^{n} \left(y_i - \hat{y}_i\right)^2}
+s = \sqrt{\frac{\text{SSE}(\hat{\beta})}{n - 2}}
 \qquad
 \text{SE} = \frac{s}{\sqrt{\sum_{i=1}^{n} (x_i - \bar{x})^2}}
 $$
 
 $$
-t = \frac{\hat{w}}{\text{SE}}
+t = \frac{\hat{\beta}_1}{\text{SE}}
 \qquad
-\text{95\% interval} = \hat{w} \pm t^{*} \cdot \text{SE}
+\text{95\% interval} = \hat{\beta}_1 \pm t^{*} \cdot \text{SE}
 $$
 
 | Symbol | Meaning | Deliveries |
 |---|---|---|
 | \(n\) | number of rows | 12 |
-| \(x_i, y_i, \hat{y}_i\) | feature, true value and prediction of row \(i\) | |
+| \(x_i\) | feature of row \(i\) | |
+| \(\text{SSE}(\hat{\beta})\) | sum of squared errors of the fitted line | 319 |
 | \(\bar{x}\) | mean of the feature | 5.21 km |
 | \(s\) | typical size of an error | 5.65 min |
 | \(n - 2\) | "degrees of freedom": two rows' worth of information went into slope and intercept | 10 |
-| \(\hat{w}\) | fitted slope | 3.32 |
+| \(\hat{\beta}_1\) | fitted slope | 3.32 |
 | \(\text{SE}\) | standard error of the slope | 5.65 / √91.2 = 0.59 |
 | \(t\) | how many standard errors the slope is away from 0 | 3.32 / 0.59 = 5.6 |
 | \(t^{*}\) | how many are needed for 95%: about 2, a bit more with few rows | 2.23 |
@@ -1077,21 +1097,21 @@ $$
 **How we get the standard error.** Start from the formula for the slope. It is a weighted sum of the \(y_i\):
 
 $$
-\hat{w} = \sum_{i=1}^{n} c_i y_i
+\hat{\beta}_1 = \sum_{i=1}^{n} c_i y_i
 \qquad
 c_i = \frac{x_i - \bar{x}}{\sum_{k=1}^{n} (x_k - \bar{x})^2}
 $$
 
-Now put in where the data comes from, \(y_i = w x_i + b + \varepsilon_i\). Because \(\sum_i c_i = 0\) and \(\sum_i c_i x_i = 1\), the intercept disappears and the true slope is left, plus noise:
+Now put in where the data comes from, \(y_i = \beta_0 + \beta_1 x_i + \varepsilon_i\). Because \(\sum_i c_i = 0\) and \(\sum_i c_i x_i = 1\), the intercept disappears and the true slope is left, plus noise:
 
 $$
-\hat{w} = w + \sum_{i=1}^{n} c_i \varepsilon_i
+\hat{\beta}_1 = \beta_1 + \sum_{i=1}^{n} c_i \varepsilon_i
 $$
 
-The noise is 0 on average, so \(\hat{w}\) is **right on average** ("unbiased"). For independent errors variances add up, and a factor \(c_i\) counts squared:
+The noise is 0 on average, so \(\hat{\beta}_1\) is **right on average** ("unbiased"). For independent errors variances add up, and a factor \(c_i\) counts squared:
 
 $$
-\text{Var}(\hat{w}) = \sigma^2 \sum_{i=1}^{n} c_i^2 = \frac{\sigma^2}{\sum_{i=1}^{n} (x_i - \bar{x})^2}
+\text{Var}(\hat{\beta}_1) = \sigma^2 \sum_{i=1}^{n} c_i^2 = \frac{\sigma^2}{\sum_{i=1}^{n} (x_i - \bar{x})^2}
 \;\;\Rightarrow\;\;
 \boxed{\text{SE} = \frac{s}{\sqrt{\sum_{i=1}^{n} (x_i - \bar{x})^2}}}
 $$
@@ -1100,8 +1120,8 @@ The last step takes the square root and replaces the unknown \(\sigma\) by its e
 
 | New symbol | Meaning |
 |---|---|
-| \(c_i\) | pull of row \(i\) on the slope: large at the ends, 0 in the middle |
-| \(w, b\) | the true slope and intercept |
+| \(c_i, y_i\) | pull of row \(i\) on the slope: large at the ends, 0 in the middle. And its true value |
+| \(\beta_1, \beta_0\) | the true slope and intercept |
 | \(\varepsilon_i\) | random error of row \(i\), with variance \(\sigma^2\) |
 | \(\text{Var}\) | variance over many repeated samples |
 
@@ -1192,14 +1212,14 @@ Give the weights a budget. Ridge limits the sum of their squares (a circle), las
 """ + plot("ridge-lasso") + r"""
 
 #### Objective Function (Loss / Scoring)
-Both add a price for large weights to the squared error of linear regression:
+Both add a price for large weights to the SSE of linear regression:
 
 $$
-L_{\text{ridge}} = \sum_{i=1}^{n} (y_i - w^\top x_i - b)^2 + \lambda \sum_{j=1}^{p} w_j^2
+L_{\text{ridge}} = \sum_{i=1}^{n} (y_i - x_i^\top \beta)^2 + \lambda \sum_{j=1}^{p} \beta_j^2
 $$
 
 $$
-L_{\text{lasso}} = \sum_{i=1}^{n} (y_i - w^\top x_i - b)^2 + \lambda \sum_{j=1}^{p} \lvert w_j \rvert
+L_{\text{lasso}} = \sum_{i=1}^{n} (y_i - x_i^\top \beta)^2 + \lambda \sum_{j=1}^{p} \lvert \beta_j \rvert
 $$
 
 | Symbol | Meaning |
@@ -1207,14 +1227,13 @@ $$
 | \(L_{\text{ridge}}, L_{\text{lasso}}\) | the losses that are minimized |
 | \(n, p\) | number of examples, number of features |
 | \(x_i, y_i\) | features and true value of example \(i\) |
-| \(w, b\) | weights and intercept; the intercept is not penalized |
-| \(w_j\) | weight of feature \(j\) |
-| \(\lvert w_j \rvert\) | its size without the sign |
+| \(x_i^\top \beta\) | prediction for row \(i\), with the intercept \(\beta_0\) inside |
+| \(\beta_1, \dots, \beta_p\) | the weights. The sum of the penalty starts at \(j = 1\), so \(\beta_0\) is not penalized |
+| \(\beta_j\) | weight of feature \(j\) |
+| \(\lvert \beta_j \rvert\) | its size without the sign |
 | \(\lambda\) | strength of the penalty; a larger \(\lambda\) is a smaller budget |
 
 **What if you swap the penalty?** This is the only difference between the two, and it changes the result completely:
-
-\(X\) is the table of centered features, \(y\) the vector of centered true values, and \(I\) the identity matrix: ones on the diagonal, zeros elsewhere. Adding \(\lambda\) to the diagonal makes the inverse exist, even if features are copies of each other. The lasso has no such formula for many features. Programs apply the one-feature rule to one weight after the other until nothing changes.
 
 | | Ridge (L2) | Lasso (L1) | Elastic net |
 |---|---|---|---|
@@ -1223,24 +1242,24 @@ $$
 | Use when | Most features matter a little | Few features matter | Unsure |
 
 #### Training / Optimization Algorithm
-**How we get there.** Take one feature, with the means already subtracted, so that \(b\) disappears. Two sums are all we need: \(S = \sum_i x_i^2\) and \(P = \sum_i x_i y_i\). Without a penalty the best weight is \(P / S\).
+**How we get there.** Take one feature, with the means already subtracted, so that \(\beta_0\) disappears and \(\beta\) is a single number. Two sums are all we need: \(S = \sum_i x_i^2\) and \(P = \sum_i x_i y_i\). Without a penalty the best weight is \(P / S\).
 
 **Ridge:** take the slope and set it to zero.
 
 $$
-\frac{\partial L_{\text{ridge}}}{\partial w} = -2 (P - w S) + 2 \lambda w = 0
+\frac{\partial L_{\text{ridge}}}{\partial \beta} = -2 (P - S \beta) + 2 \lambda \beta = 0
 \;\;\Rightarrow\;\;
-\boxed{w = \frac{P}{S + \lambda}}
+\boxed{\beta = \frac{P}{S + \lambda}}
 $$
 
 The penalty makes the *denominator* larger. The weight shrinks, but it reaches 0 only for an endless \(\lambda\).
 
-**Lasso:** the slope of \(\lvert w \rvert\) is \(+1\) for positive \(w\) and \(-1\) for negative \(w\). For \(P > 0\):
+**Lasso:** the slope of \(\lvert \beta \rvert\) is \(+1\) for positive \(\beta\) and \(-1\) for negative \(\beta\). For \(P > 0\):
 
 $$
--2 (P - w S) + \lambda = 0
+-2 (P - S \beta) + \lambda = 0
 \;\;\Rightarrow\;\;
-\boxed{w = \frac{P - \lambda / 2}{S} \;\text{ if } P > \lambda / 2, \text{ otherwise } 0}
+\boxed{\beta = \frac{P - \lambda / 2}{S} \;\text{ if } P > \lambda / 2, \text{ otherwise } 0}
 $$
 
 The penalty *subtracts* a fixed amount. If \(P\) is smaller than that amount, moving away from 0 costs more than it gains, so the weight stays at **exactly 0**. (For negative \(P\) it is the mirror image.)
@@ -1253,18 +1272,20 @@ The penalty *subtracts* a fixed amount. If \(P\) is smaller than that amount, mo
 | 5 | 0.90 | 1.30 |
 | 20 | 0.36 | **0** |
 
-**With many features**, ridge still has a direct solution. The steps are the same as in [[Linear regression]]:
+**With many features**, ridge still has a closed-form solution. The steps are the same as in [[Linear regression]]. Here \(\beta\) holds only the weights: there is no intercept, because all means are subtracted:
 
 $$
--2 X^\top (y - Xw) + 2 \lambda w = 0
+-2 X^\top (y - X\beta) + 2 \lambda \beta = 0
 \;\;\Rightarrow\;\;
-\boxed{\hat{w} = (X^\top X + \lambda I)^{-1} X^\top y}
+\boxed{\hat{\beta} = (X^\top X + \lambda I)^{-1} X^\top y}
 $$
+
+\(X\) is the table of centered features, \(y\) the vector of centered true values, and \(I\) the identity matrix: ones on the diagonal, zeros elsewhere. Adding \(\lambda\) to the diagonal makes the inverse exist, even if features are copies of each other. If \(\lambda\) gets smaller and smaller, the result ends exactly at the pseudoinverse. The lasso has no such formula for many features. Programs apply the one-feature rule to one weight after the other until nothing changes.
 
 ##### The penalty, number by number
 The four points of [[Linear regression]] once more. Without a penalty the best weight is 9 / 5. Now the penalty \(\lambda\) goes up. The dots mark the lowest point of each curve.
 """ + plot("penalty-by-hand") + r"""
-- **Left:** gray is the squared error alone. The ridge curve stays round. The lasso curve gets a sharp corner at \(w = 0\), and at \(\lambda = 18\) its lowest point falls into that corner.
+- **Left:** gray is the squared error alone. The ridge curve stays round. The lasso curve gets a sharp corner at \(\beta = 0\), and at \(\lambda = 18\) its lowest point falls into that corner.
 - **Middle:** \(S\) and \(P\) are the two sums from above. From \(\lambda = 4\) to 8, ridge loses 0.31, and from 16 to 20 only 0.07. Lasso loses 0.40 each time until it hits 0.
 - **Right:** a curve that flattens out against a straight line that ends. That is the whole difference between "all small" and "some exactly zero".
 
@@ -1380,41 +1401,39 @@ Today it is rarely the final choice. It is worth knowing because it is the small
 
 The oldest learning rule: go through the points, and whenever one is on the wrong side, turn the line a little towards it. Right answers change nothing.
 """ + plot("perceptron") + r"""
-The weights \(w\) form an arrow that stands at a right angle to the line and points to the \(+1\) side. The score of a point says on which side it lies. An update pulls the arrow toward a missed \(+1\) point, or pushes it away from a missed \(-1\) point.
+The weights \(\beta_1, \dots, \beta_p\) form an arrow that stands at a right angle to the line and points to the \(+1\) side. The score of a point says on which side it lies. An update pulls the arrow toward a missed \(+1\) point, or pushes it away from a missed \(-1\) point.
 
 #### Objective Function (Loss / Scoring)
-For the true class \(y_i\), the product \(y_i (w^\top x_i + b)\) is positive if the answer is right. So charge only for negative values:
+For the true class \(y_i\), the product \(y_i (x_i^\top \beta)\) is positive if the answer is right. So charge only for negative values:
 
 $$
-\ell_i = \max\left(0, -y_i (w^\top x_i + b)\right)
+\ell_i = \max\left(0, -y_i (x_i^\top \beta)\right)
 $$
 
 | Symbol | Meaning |
 |---|---|
 | \(\ell_i\) | loss of example \(i\) |
 | \(x_i, y_i\) | its features and its true class, \(-1\) or \(+1\) |
-| \(w, b\) | weights and intercept of the boundary |
-| \(w^\top x_i + b\) | the score |
+| \(\beta\) | intercept and weights of the boundary, in one column |
+| \(x_i^\top \beta\) | the score. As before, \(x_i\) starts with a 1 for \(\beta_0\) |
 
 **What if you swap it?** Counting mistakes sounds more natural, but the count is flat almost everywhere, so there is no slope to follow. Two small changes give the great successors of this model. Charging also for *right but narrow* answers makes the street of [[Support vector machine (SVM)]]. Charging smoothly gives the next chapter.
 
 #### Training / Optimization Algorithm
 $$
-\hat{y} = \text{sign}(w^\top x + b)
+\hat{y} = \text{sign}(x^\top \beta)
 \qquad
-w \leftarrow w + \eta y_i x_i
-\qquad
-b \leftarrow b + \eta y_i
+\beta \leftarrow \beta + \eta y_i x_i
 $$
 
-The two updates run only when example \(i\) is misclassified.
+The update runs only when example \(i\) is misclassified.
 
 | Symbol | Meaning |
 |---|---|
 | \(\hat{y}\) | predicted class, \(-1\) or \(+1\) |
 | \(\text{sign}\) | \(+1\) for positive numbers, otherwise \(-1\) |
-| \(w, b\) | weights and intercept of the boundary |
-| \(x\) | features of the example to classify |
+| \(\beta\) | intercept and weights of the boundary |
+| \(x\) | features of the example to classify, with a 1 in front |
 | \(x_i, y_i\) | features and true class (\(-1\) or \(+1\)) of the misclassified example |
 | \(\eta\) | learning rate |
 | \(\leftarrow\) | "is replaced by" |
@@ -1422,19 +1441,19 @@ The two updates run only when example \(i\) is misclassified.
 **How we get there.** The rule is gradient descent on the loss above, one example at a time:
 
 - **Right answer:** the loss is 0 and flat, so there is no step.
-- **Wrong answer:** the slopes are \(-y_i x_i\) for \(w\) and \(-y_i\) for \(b\). A step of length \(\eta\) downhill *adds* \(\eta y_i x_i\) and \(\eta y_i\).
+- **Wrong answer:** the slope for \(\beta\) is \(-y_i x_i\). A step of length \(\eta\) downhill *adds* \(\eta y_i x_i\). For the intercept that is just \(\eta y_i\), because its entry in \(x_i\) is 1.
 
-**Example:** \(w = (1, -1)\), \(b = 0\), \(\eta = 1\), and a point \(x_i = (1, 2)\) of class \(+1\). Its score is \(1 - 2 = -1\): wrong. After the step, \(w = (2, 1)\) and \(b = 1\), so the score is \(2 + 2 + 1 = 5\): right.
+**Example:** \(\beta = (0, 1, -1)\), \(\eta = 1\), and the point (1, 2) of class \(+1\), so \(x_i = (1, 1, 2)\). Its score is \(0 + 1 - 2 = -1\): wrong. After the step, \(\beta = (1, 2, 1)\), so the score is \(1 + 2 + 2 = 5\): right.
 
 ##### The perceptron, number by number
 Four points, and a line that starts out vertical. In each round the first wrong point, the circled one, turns the line.
 """ + plot("perceptron-by-hand") + r"""
 - **One column decides everything.** \(y\) · score is positive for a right answer. A point with 0 or less is a mistake.
-- **Fixing one point can break another.** The sum \(w\) forgets nothing, so an update for one class pulls against the last update for the other.
+- **Fixing one point can break another.** The sum \(\beta\) forgets nothing, so an update for one class pulls against the last update for the other.
 - **It stops at the first line that works.** Nothing in the rule asks for a line with much room on both sides.
 
 ##### Convergence and cost
-If a line can separate the classes, the perceptron finds one after a limited number of updates. If not, it **never** settles: the line keeps jumping. So set a maximum number of epochs. One epoch costs one multiplication per row and feature, and it needs only one row in memory. The learning rate hardly matters: with a start at 0, it only stretches \(w\) and \(b\), not the line.
+If a line can separate the classes, the perceptron finds one after a limited number of updates. If not, it **never** settles: the line keeps jumping. So set a maximum number of epochs. One epoch costs one multiplication per row and feature, and it needs only one row in memory. The learning rate hardly matters: with a start at 0, it only stretches \(\beta\), and the line stays the same.
 
 #### Assumptions & Inductive Biases
 | It assumes | Helps when | Breaks when |
@@ -1444,7 +1463,7 @@ If a line can separate the classes, the perceptron finds one after a limited num
 | Every mistake teaches something true | labels are right | a wrong label turns the line again and again |
 
 #### Data Requirements & Preprocessing
-- **Scaling matters a lot.** An update adds the raw features to \(w\), so a feature in thousands decides everything. On the breast cancer data, accuracy on new cases is 87.9% without scaling and 96.2% with it.
+- **Scaling matters a lot.** An update adds the raw features to \(\beta\), so a feature in thousands decides everything. On the breast cancer data, accuracy on new cases is 87.9% without scaling and 96.2% with it.
 - **Shuffle the rows** in every epoch. If all \(+1\) rows come first, the line swings from one extreme to the other.
 - **Categories** become one-hot vectors. **Missing values** must be filled.
 - **Features that unlock it:** anything that makes the classes separable by a line, such as products and squares, or many word counts for text.
@@ -1510,21 +1529,21 @@ All points at the same distance from the line get the same probability. Along th
 
 #### Objective Function (Loss / Scoring)
 $$
-p = \sigma(w^\top x + b) = \frac{1}{1 + e^{-(w^\top x + b)}}
+p = \sigma(x^\top \beta) = \frac{1}{1 + e^{-x^\top \beta}}
 $$
 
 $$
 L = -\frac{1}{n} \sum_{i=1}^{n} \left[ y_i \log p_i + (1 - y_i) \log(1 - p_i) \right]
 \qquad
-\log \frac{p}{1 - p} = w^\top x + b
+\log \frac{p}{1 - p} = x^\top \beta
 $$
 
 | Symbol | Meaning |
 |---|---|
 | \(p\) | predicted probability of class 1 |
 | \(\sigma\) | the sigmoid function, the S-curve |
-| \(x\) | features |
-| \(w, b\) | weights and intercept |
+| \(x\) | features of one example, with a 1 in front |
+| \(\beta\) | intercept \(\beta_0\) and weights, in one column |
 | \(e\) | 2.71828… |
 | \(L\) | log loss, also called binary cross-entropy |
 | \(n\) | number of examples |
@@ -1543,7 +1562,7 @@ $$
 | 0.01 | **4.61** | 0.98 |
 
 #### Training / Optimization Algorithm
-**How we get its slope.** Call the score \(z_i = w^\top x_i + b\). The S-curve has a very handy slope, \(\frac{\partial p_i}{\partial z_i} = p_i (1 - p_i)\). Go from the loss to the score, one link at a time:
+**How we get its slope.** Call the score \(z_i = x_i^\top \beta\). The S-curve has a very handy slope, \(\frac{\partial p_i}{\partial z_i} = p_i (1 - p_i)\). Go from the loss to the score, one link at a time:
 
 $$
 \frac{\partial L}{\partial z_i}
@@ -1552,24 +1571,22 @@ $$
 = -\frac{1}{n} (y_i - p_i)
 $$
 
-Everything complicated cancels. The score changes by \(x_i\) when \(w\) changes, and by 1 when \(b\) does:
+Everything complicated cancels. The score changes by \(x_i\) when \(\beta\) changes, so multiply by \(x_i\) and add up:
 
 $$
-\boxed{\nabla_w L = -\frac{1}{n} \sum_{i=1}^{n} (y_i - p_i) \, x_i
-\qquad
-\frac{\partial L}{\partial b} = -\frac{1}{n} \sum_{i=1}^{n} (y_i - p_i)}
+\boxed{\nabla_\beta L = -\frac{1}{n} \sum_{i=1}^{n} (y_i - p_i) \, x_i = -\frac{1}{n} X^\top (y - p)}
 $$
 
-Apart from a factor 2, this is the slope of linear regression: **(truth − prediction) · feature**, averaged.
+Here \(X\) is the table with one row \(x_i^\top\) per example, and \(y\) and \(p\) (without \(i\)) are the columns of all truths and predictions. Compare with linear regression: its slope is \(-2 X^\top (y - X\beta)\). Apart from the factor in front, both say **(truth − prediction) · feature**.
 
-**Why there is no direct solution.** Setting this to zero gives \(\sum_i (y_i - p_i) x_i = 0\), but \(w\) sits inside the S-curve of every \(p_i\) and can't be moved to one side. So we walk downhill. The loss is a bowl without side valleys, so the walk ends at the best place. One thing can be read off, though: at the end \(\sum_i p_i = \sum_i y_i\), so the average predicted probability equals the true share of class 1.
+**Why there is no closed-form solution.** Setting this to zero gives \(\sum_i (y_i - p_i) x_i = 0\), but \(\beta\) sits inside the S-curve of every \(p_i\) and can't be moved to one side. So we walk downhill. The loss is a bowl without side valleys, so the walk ends at the best place. One thing can be read off, though: at the end \(\sum_i p_i = \sum_i y_i\), so the average predicted probability equals the true share of class 1.
 
-**One step by hand:** one example with \(x = 2\), \(y = 1\), starting at \(w = b = 0\). Then \(p = 0.5\), and the loss is 0.69. The slopes are \(-0.5 \cdot 2 = -1\) for \(w\) and \(-0.5\) for \(b\). With learning rate 0.1, we get \(w = 0.1\) and \(b = 0.05\). Now \(p = 0.56\), and the loss is 0.58.
+**One step by hand:** one example with \(x = 2\), \(y = 1\), starting at \(\beta_0 = \beta_1 = 0\). Then \(p = 0.5\), and the loss is 0.69. The slopes are \(-0.5 \cdot 2 = -1\) for \(\beta_1\) and \(-0.5\) for \(\beta_0\). With learning rate 0.1, we get \(\beta_1 = 0.1\) and \(\beta_0 = 0.05\). Now \(p = 0.56\), and the loss is 0.58.
 
 ##### Logistic regression, number by number
 Five students: hours of study \(x\), and passed (1) or not (0). The student with 3 hours passed, the one with 4 didn't, so no curve can be perfect.
 """ + plot("logistic-by-hand") + r"""
-- **Read a row from left to right:** the score is \(w x + b\), the S-curve makes it a probability \(p\), and the log loss is \(-\log\) of the probability that was given to the true answer.
+- **Read a row from left to right:** the score is \(\beta_0 + \beta_1 x\), the S-curve makes it a probability \(p\), and the log loss is \(-\log\) of the probability that was given to the true answer.
 - **At the start** every \(p\) is 0.5 and every loss is 0.69. That is what "no idea" costs.
 - **At the end** the means of \(y - p\) and \((y - p) \cdot x\) are 0. The single misses are not: the student with 4 hours still gets 0.61, although the truth is 0.
 - **The two odd students keep the curve soft.** Without them the weights would grow for ever.
@@ -1597,7 +1614,7 @@ It does **not** assume that the features follow a bell curve. That is a common m
 #### Regularization & Complexity Control
 If the classes can be separated perfectly, the weights grow for ever: a steeper curve always lowers the loss a little more. The penalty stops that. It is the same as in ridge, and scikit-learn has it on by default.
 
-| Breast cancer data, `C` | Length of \(w\) | Training accuracy | New data accuracy | New data log loss |
+| Breast cancer data, `C` | Length of the weights | Training accuracy | New data accuracy | New data log loss |
 |---|---|---|---|---|
 | 0.001 | 0.3 | 89.8% | 89.4% | 0.366 |
 | 0.1 | 1.9 | 98.3% | 97.5% | 0.096 |
@@ -1620,13 +1637,13 @@ If the classes can be separated perfectly, the weights grow for ever: a steeper 
 | Good AUC, bad probabilities | the share of the classes in training was changed |
 
 #### Interpretability & Production Trade-offs
-**Explaining it:** \(e^{w_j}\) is the factor by which the odds change when feature \(j\) grows by 1. A weight of 0.7 doubles them, because \(e^{0.7} \approx 2\). It doesn't double the *probability*: from 50% it goes to 67%, and from 1% to 2%. For one single decision, list the products \(w_j x_j\) for scaled features. Banks have built score cards this way for decades.
+**Explaining it:** \(e^{\beta_j}\) is the factor by which the odds change when feature \(j\) grows by 1. A weight of 0.7 doubles them, because \(e^{0.7} \approx 2\). It doesn't double the *probability*: from 50% it goes to 67%, and from 1% to 2%. For one single decision, list the products \(\beta_j x_j\) for scaled features. Banks have built score cards this way for decades.
 
 | In production | |
 |---|---|
 | Training | seconds to minutes, also for millions of rows |
 | Latency | microseconds, and the whole model is one short list of numbers |
-| Drift | watch the average predicted probability. If it drifts away from the real share of yes, first correct \(b\), then retrain |
+| Drift | watch the average predicted probability. If it drifts away from the real share of yes, first correct \(\beta_0\), then retrain |
 | Go simpler | with a few hundred rows, use fewer features rather than another model |
 | Go more complex | if hand-made ranges and products keep improving it, let a model find them |
 
@@ -1659,7 +1676,7 @@ The border between two classes is where their scores are equal. A region never h
 $$
 p_k = \frac{e^{s_k}}{\sum_{j=1}^{K} e^{s_j}}
 \qquad
-s_k = w_k^\top x + b_k
+s_k = x^\top \beta_k
 \qquad
 L = -\frac{1}{n} \sum_{i=1}^{n} \log p_{i, y_i}
 $$
@@ -1670,8 +1687,8 @@ $$
 | \(K\) | number of classes |
 | \(j\) | index that runs over the classes |
 | \(s_k\) | score (logit) of class \(k\) |
-| \(w_k, b_k\) | weights and intercept of class \(k\) |
-| \(x\) | features |
+| \(\beta_k\) | intercept and weights of class \(k\), in one column. Here the small letter is the *class*, not a feature |
+| \(x\) | features, with a 1 in front |
 | \(L\) | cross-entropy loss |
 | \(n\) | number of examples |
 | \(p_{i, y_i}\) | probability that example \(i\) received for its true class \(y_i\) |
@@ -1693,7 +1710,7 @@ $$
 \boxed{\frac{\partial (-\log p_c)}{\partial s_k} = p_k - [k = c]}
 $$
 
-\([k = c]\) is 1 for the true class and 0 for all others. So it is again **prediction − truth**. The slope for the weights \(w_k\) is this number times \(x\). As before there is no direct solution, only steps downhill.
+\([k = c]\) is 1 for the true class and 0 for all others. So it is again **prediction − truth**. The slope for \(\beta_k\) is this number times \(x\). As before there is no closed-form solution, only steps downhill.
 
 **Example:** scores 2, 1, 0, and the second class is true.
 
@@ -1756,7 +1773,7 @@ Accuracy and log loss choose different settings. If you only need the class, tak
 | Probabilities too extreme | penalty too weak, or examples counted twice |
 
 #### Interpretability & Production Trade-offs
-**Explaining it:** compare classes. The weight \(w_k\) alone means little, but the *difference* between the weights of two classes says what speaks for one and against the other.
+**Explaining it:** compare classes. The column \(\beta_k\) alone means little, but the *difference* between the weights of two classes says what speaks for one and against the other.
 
 | In production | |
 |---|---|
@@ -1958,7 +1975,7 @@ The best wall is not simply the line from mean to mean. LDA leans away from dire
 Make the distance between the class means large, *compared with* the width of the classes:
 
 $$
-J(w) = \frac{\left(w^\top (m_1 - m_0)\right)^2}{w^\top S_W w}
+J(\beta) = \frac{\left(\beta^\top (m_1 - m_0)\right)^2}{\beta^\top S_W \beta}
 $$
 
 $$
@@ -1967,8 +1984,8 @@ $$
 
 | Symbol | Meaning |
 |---|---|
-| \(J(w)\) | Fisher's criterion: distance between the classes relative to their width |
-| \(w\) | direction of the line |
+| \(J(\beta)\) | Fisher's criterion: distance between the classes relative to their width |
+| \(\beta\) | direction of the line: one weight per feature, no intercept |
 | \(m_0, m_1\) | mean of class 0 and of class 1 |
 | \(m_c\) | mean of class \(c\) |
 | \(S_W\) | scatter within the classes |
@@ -1980,37 +1997,37 @@ $$
 There is a second way to the same model: describe each class by a bell curve, all with the *same* shape, and choose the class that fits better. That is naive Bayes without the naive part, since LDA knows how the features move together.
 
 #### Training / Optimization Algorithm
-There is a direct solution, up to the length of the arrow:
+There is a closed-form solution, up to the length of the arrow:
 
 $$
-\hat{w} \propto S_W^{-1} (m_1 - m_0)
+\hat{\beta} \propto S_W^{-1} (m_1 - m_0)
 $$
 
 | Symbol | Meaning |
 |---|---|
-| \(\hat{w}\) | best direction |
+| \(\hat{\beta}\) | best direction |
 | \(\propto\) | "points the same way as"; the length does not matter |
 | \(S_W^{-1}\) | inverse of the scatter: divides by the noise |
 
 **How we get there.** Write \(d = m_1 - m_0\) for the distance between the means. \(J\) is a fraction, and at its largest value its slope is zero. The rule for fractions says: (slope of the top) · bottom = top · (slope of the bottom).
 
 $$
-2 (w^\top d) \, d \cdot (w^\top S_W w) = (w^\top d)^2 \cdot 2 S_W w
+2 (\beta^\top d) \, d \cdot (\beta^\top S_W \beta) = (\beta^\top d)^2 \cdot 2 S_W \beta
 $$
 
 Everything in round brackets is a plain number. Divide by the numbers and only directions are left:
 
 $$
-S_W w = \frac{w^\top S_W w}{w^\top d} \, d
+S_W \beta = \frac{\beta^\top S_W \beta}{\beta^\top d} \, d
 \;\;\Rightarrow\;\;
-\boxed{\hat{w} \propto S_W^{-1} (m_1 - m_0)}
+\boxed{\hat{\beta} \propto S_W^{-1} (m_1 - m_0)}
 $$
 
-The factor doesn't matter, because \(J\) is the same for \(w\) and \(2w\).
+The factor doesn't matter, because \(J\) is the same for \(\beta\) and \(2\beta\).
 
 **Example:** \(d = (2, 2)\), and the classes are wide in the first feature: variances 4 and 1, so \(S_W^{-1}\) divides by 4 and by 1.
 
-| Direction \(w\) | \((w^\top d)^2\) | \(w^\top S_W w\) | \(J\) |
+| Direction \(\beta\) | \((\beta^\top d)^2\) | \(\beta^\top S_W \beta\) | \(J\) |
 |---|---|---|---|
 | straight from mean to mean, (2, 2) | 64 | 20 | 3.2 |
 | the formula, (2/4, 2/1) = (0.5, 2) | 25 | 5 | **5.0** |
@@ -2020,7 +2037,7 @@ The best line turns away from the noisy feature.
 ##### The best direction, number by number
 Two classes whose means are (2, 2) apart. The first feature is noisy, the second one is not. Four directions, four rows.
 """ + plot("direction-by-hand") + r"""
-- **gap** is \((w^\top (m_1 - m_0))^2\), and **width** is \(w^\top S_W w\). Their fraction is \(J\).
+- **gap** is \((\beta^\top (m_1 - m_0))^2\), and **width** is \(\beta^\top S_W \beta\). Their fraction is \(J\).
 - **The largest gap doesn't win.** From mean to mean, the row (1, 1), looks natural. But it collects the noise of the first feature: \(J = 3.2\).
 - **The most quiet direction doesn't win, either.** (0, 1) ignores the first feature completely and also throws away its gap: \(J = 4\).
 - **The formula balances both:** divide each gap by the noise in that feature. (2/4, 2/1) = (0.5, 2) gives \(J = 5\), and no other direction gives more.
@@ -2115,7 +2132,7 @@ No line separates a disc from the ring around it. Lift each point by its distanc
 $$
 K(x, z) = \phi(x)^\top \phi(z)
 \qquad
-f(x) = \sum_{i=1}^{n} a_i y_i K(x_i, x) + b
+f(x) = \beta_0 + \sum_{i=1}^{n} a_i y_i K(x_i, x)
 $$
 
 $$
@@ -2133,7 +2150,7 @@ $$
 | \(n\) | number of training points |
 | \(x_i, y_i\) | training point \(i\) and its class (\(-1\) or \(+1\)) |
 | \(a_i\) | learned weight of training point \(i\); 0 unless it is a support vector |
-| \(b\) | intercept |
+| \(\beta_0\) | intercept |
 | \(r, d\) | offset and degree of the polynomial kernel |
 | \(\gamma\) | how quickly similarity fades with distance in the RBF kernel |
 | \(\lVert x - z \rVert\) | distance between the two points |
@@ -2144,41 +2161,41 @@ $$
 First for classes that a line can separate:
 
 $$
-\min_{w, b} \frac{1}{2} \lVert w \rVert^2
+\min_{\beta_0, \beta} \frac{1}{2} \lVert \beta \rVert^2
 \quad \text{subject to} \quad
-y_i (w^\top x_i + b) \ge 1 \text{ for all } i
+y_i (\beta_0 + x_i^\top \beta) \ge 1 \text{ for all } i
 \qquad
-\text{width} = \frac{2}{\lVert w \rVert}
+\text{width} = \frac{2}{\lVert \beta \rVert}
 $$
 
 | Symbol | Meaning |
 |---|---|
-| \(w\) | vector at a right angle to the street |
-| \(\lVert w \rVert\) | its length; a shorter \(w\) means a wider street |
-| \(b\) | shifts the street |
+| \(\beta\) | the weights only: an arrow at a right angle to the street. In this chapter the intercept stays apart and \(x_i\) has no 1 in front, because only the weights decide about the width |
+| \(\lVert \beta \rVert\) | its length; a shorter \(\beta\) means a wider street |
+| \(\beta_0\) | shifts the street |
 | \(x_i, y_i\) | features and class (\(-1\) or \(+1\)) of point \(i\) |
-| \(w^\top x_i + b\) | 0 on the middle line, \(\pm 1\) on the two sides |
+| \(\beta_0 + x_i^\top \beta\) | 0 on the middle line, \(\pm 1\) on the two sides |
 | \(\ge 1\) | every point is on its own side and off the street |
 
-**How we get the width.** Take a point \(x_+\) on one side of the street and \(x_-\) on the other. They obey \(w^\top x_+ + b = 1\) and \(w^\top x_- + b = -1\). Subtract the two: \(w^\top (x_+ - x_-) = 2\). The width is the part of \(x_+ - x_-\) that points straight across, so divide by the length of \(w\):
+**How we get the width.** Take a point \(x_+\) on one side of the street and \(x_-\) on the other. They obey \(\beta_0 + x_+^\top \beta = 1\) and \(\beta_0 + x_-^\top \beta = -1\). Subtract the two: \((x_+ - x_-)^\top \beta = 2\). The width is the part of \(x_+ - x_-\) that points straight across, so divide by the length of \(\beta\):
 
 $$
-\text{width} = \frac{w^\top (x_+ - x_-)}{\lVert w \rVert} = \frac{2}{\lVert w \rVert}
+\text{width} = \frac{(x_+ - x_-)^\top \beta}{\lVert \beta \rVert} = \frac{2}{\lVert \beta \rVert}
 $$
 
-Widest street = shortest \(w\). The square and the \(\frac{1}{2}\) only make the slope simple: it is \(w\) itself.
+Widest street = shortest \(\beta\). The square and the \(\frac{1}{2}\) only make the slope simple: it is \(\beta\) itself.
 
 ##### Soft margin
 Real groups overlap. Allow points on the street or across it, but charge for them. \(C\) is the price.
 """ + plot("svm-soft-margin") + r"""
 $$
-\min_{w, b} \frac{1}{2} \lVert w \rVert^2 + C \sum_{i=1}^{n} \max\left(0, 1 - y_i (w^\top x_i + b)\right)
+\min_{\beta_0, \beta} \frac{1}{2} \lVert \beta \rVert^2 + C \sum_{i=1}^{n} \max\left(0, 1 - y_i (\beta_0 + x_i^\top \beta)\right)
 $$
 
 | Symbol | Meaning |
 |---|---|
-| \(w, b\) | direction and shift of the street |
-| \(\lVert w \rVert\) | length of \(w\); the width of the street is \(2 / \lVert w \rVert\) |
+| \(\beta, \beta_0\) | direction and shift of the street |
+| \(\lVert \beta \rVert\) | length of \(\beta\); the width of the street is \(2 / \lVert \beta \rVert\) |
 | \(C\) | price of a violation |
 | \(n\) | number of points |
 | \(x_i, y_i\) | features and class (\(-1\) or \(+1\)) of point \(i\) |
@@ -2187,23 +2204,23 @@ $$
 **What if you swap the loss?** The hinge loss is exactly 0 for points that are clearly right, so they don't matter at all. The log loss is never quite 0, so in logistic regression every point keeps pulling a little. That is why an SVM needs only a few points, and why logistic regression gives probabilities.
 
 #### Training / Optimization Algorithm
-**How we get \(w\).** There is one rule per point, so there is one Lagrange multiplier \(a_i \ge 0\) per point: how hard it pushes against the street. At the best place, the slopes for \(w\) and \(b\) are zero:
+**How we get \(\beta\).** There is one rule per point, so there is one Lagrange multiplier \(a_i \ge 0\) per point: how hard it pushes against the street. At the best place, the slopes for \(\beta\) and \(\beta_0\) are zero:
 
 $$
-\mathcal{L} = \frac{1}{2} \lVert w \rVert^2 - \sum_{i=1}^{n} a_i \left[ y_i (w^\top x_i + b) - 1 \right]
+\mathcal{L} = \frac{1}{2} \lVert \beta \rVert^2 - \sum_{i=1}^{n} a_i \left[ y_i (\beta_0 + x_i^\top \beta) - 1 \right]
 $$
 
 $$
-\frac{\partial \mathcal{L}}{\partial w} = 0
+\frac{\partial \mathcal{L}}{\partial \beta} = 0
 \;\Rightarrow\;
-\boxed{w = \sum_{i=1}^{n} a_i y_i x_i}
+\boxed{\beta = \sum_{i=1}^{n} a_i y_i x_i}
 \qquad
-\frac{\partial \mathcal{L}}{\partial b} = 0
+\frac{\partial \mathcal{L}}{\partial \beta_0} = 0
 \;\Rightarrow\;
 \sum_{i=1}^{n} a_i y_i = 0
 $$
 
-A point that doesn't touch the street doesn't push: \(a_i = 0\). So \(w\) is built from the points at the side only. Finding the \(a_i\) needs a program (a quadratic solver); there is no formula to write down.
+A point that doesn't touch the street doesn't push: \(a_i = 0\). So \(\beta\) is built from the points at the side only. Finding the \(a_i\) needs a program (a quadratic solver); there is no formula to write down.
 
 | New symbol | Meaning |
 |---|---|
@@ -2212,19 +2229,19 @@ A point that doesn't touch the street doesn't push: \(a_i = 0\). So \(w\) is bui
 | \(\mathcal{L}\) | the goal with all the rules built in |
 | \(n\) | number of points |
 
-**Example:** two points, (2, 2) of class \(+1\) and (0, 0) of class \(-1\). Both push with \(a = 0.25\), so \(w = 0.25 \cdot (2, 2) - 0.25 \cdot (0, 0) = (0.5, 0.5)\) and \(b = -1\). The width is \(2 / 0.707 = 2.83\), exactly the distance between the two points.
+**Example:** two points, (2, 2) of class \(+1\) and (0, 0) of class \(-1\). Both push with \(a = 0.25\), so \(\beta = 0.25 \cdot (2, 2) - 0.25 \cdot (0, 0) = (0.5, 0.5)\) and \(\beta_0 = -1\). The width is \(2 / 0.707 = 2.83\), exactly the distance between the two points.
 
-The points with exactly \(y_i (w^\top x_i + b) = 1\) are the **support vectors**. Remove any other point and nothing changes.
+The points with exactly \(y_i (\beta_0 + x_i^\top \beta) = 1\) are the **support vectors**. Remove any other point and nothing changes.
 
 ##### The street, number by number
 Six points and four streets that all separate the classes. Every street touches the points marked with an arrow.
 """ + plot("street-by-hand") + r"""
-- **The column \(y (w^\top x + b)\)** says how far a point is from the middle line, counted in half street widths. Exactly 1 means that it touches the street.
-- **Short \(w\), wide street:** from the first to the last street, the length of \(w\) falls and the width \(2 / \lVert w \rVert\) grows to 2.83.
+- **The column \(y (\beta_0 + x^\top \beta)\)** says how far a point is from the middle line, counted in half street widths. Exactly 1 means that it touches the street.
+- **Short \(\beta\), wide street:** from the first to the last street, the length of \(\beta\) falls and the width \(2 / \lVert \beta \rVert\) grows to 2.83.
 - **The push \(a\)** is 0 for four of the six points. You could delete them and get the same street. Only (2, 2) and (0, 0) hold it.
 
 ##### With a soft margin
-**What changes in the derivation.** Almost nothing: \(w\) is still a sum over the points, each with its push. But a point may now give up and pay \(C\) instead, so no push can be larger than \(C\). That is why a small \(C\) spreads the work over many points, and why a single strange point can't turn the street on its own.
+**What changes in the derivation.** Almost nothing: \(\beta\) is still a sum over the points, each with its push. But a point may now give up and pay \(C\) instead, so no push can be larger than \(C\). That is why a small \(C\) spreads the work over many points, and why a single strange point can't turn the street on its own.
 
 ##### Knobs, convergence and cost
 | Knob | Small | Large |
@@ -3690,7 +3707,7 @@ $$
 - **\(\Sigma_k\):** the same steps as for \(\hat{\sigma}^2\) of a single bell ([[Linear regression]]), with the shares as weights.
 - **\(\pi_k\):** the shares must add up to 1, so use a Lagrange multiplier as in [[Naive Bayes]]. The slopes \(n_k / \pi_k\) must all be equal, which gives \(\pi_k = n_k / n\).
 
-**Why it needs rounds.** This looks like a direct solution, but \(r_{ik}\) itself depends on \(\mu_k\), \(\Sigma_k\) and \(\pi_k\). So hold the shares still, solve, compute new shares, and repeat. That is EM.
+**Why it needs rounds.** This looks like a closed-form solution, but \(r_{ik}\) itself depends on \(\mu_k\), \(\Sigma_k\) and \(\pi_k\). So hold the shares still, solve, compute new shares, and repeat. That is EM.
 
 **Example:** the points 1, 2, 6 belong to a bell with shares 0.9, 0.8 and 0.1. Then \(n_k = 1.8\) and \(\mu_k = (0.9 + 1.6 + 0.6) / 1.8 = 1.72\). The far point hardly counts.
 
@@ -3940,7 +3957,6 @@ Too many columns to look at, or to compute with? These methods describe each row
 model(4, 'Principal component analysis (PCA)', ['7'], {
     'principal component analysis': 'Finds the directions in which the data spreads most (PCA).',
     'principal component': 'One of these directions.',
-    'singular value decomposition': 'Splits a table of numbers into patterns and their strengths (SVD).',
 }, r"""
 #### Problem Framing & Hypothesis Space
 - **Task:** fewer features with as little loss as possible: to compress, to remove noise, to draw data in 2D.
@@ -4337,7 +4353,7 @@ Nearly every method in this notebook follows one recipe: **write down what "good
 | Logistic, softmax | log loss, small | no formula: gradient descent | slope = (prediction − truth) · feature |
 | Naive Bayes | likelihood, large; shares add up to 1 | Lagrange multiplier | counting |
 | Linear discriminant analysis | distance / width, large | slope = 0 | \(S_W^{-1} (m_1 - m_0)\) |
-| Support vector machine | length of \(w\), small; nobody on the street | one multiplier per point, solver | \(\sum_i a_i y_i x_i\) |
+| Support vector machine | length of \(\beta\), small; nobody on the street | one multiplier per point, solver | \(\sum_i a_i y_i x_i\) |
 | Tree leaf | squared error or log loss, small | slope = 0 | mean, or class shares |
 | AdaBoost | exponential loss, small | slope = 0 | \(\frac{1}{2} \ln \frac{1 - \varepsilon}{\varepsilon}\) |
 | Gradient boosting | any smooth loss | gradient descent on predictions | trees fitted to the residuals |

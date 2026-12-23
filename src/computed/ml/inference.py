@@ -173,7 +173,7 @@ def multicollinearity():
         result.plot([-2, 4], [4, -2], color=AXIS, lw=1.2)
         dots(result, *weights.T, ORANGE, 32)
         result.plot(1, 1, "+", color=INK, ms=12, mew=2.5, zorder=6)
-        label(result, f"Weights of 80 refits, VIF = {1 / (1 - r**2):.1f}", "weight w₁", "weight w₂",
+        label(result, f"Weights of 80 refits, VIF = {1 / (1 - r**2):.1f}", "weight β₁", "weight β₂",
               (-1.6, 3.6), (-1.6, 3.6))  # fmt: skip
 
     return draw

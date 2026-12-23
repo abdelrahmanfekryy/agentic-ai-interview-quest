@@ -63,7 +63,7 @@ def penalty_by_hand():
             curves.plot(w, cost, color=color, label=name)
             dots(curves, best, np.interp(best, w, cost), color, 90, zorder=5)
         curves.legend(loc="upper left")
-        label(curves, f"Error + penalty, λ = {number(rates[k])}", "weight w", "loss", (-0.6, 2.6), (0, 48))
+        label(curves, f"Error + penalty, λ = {number(rates[k])}", "weight β", "SSE + penalty", (-0.6, 2.6), (0, 48))
         upto = k + 1
         lines = [("ridge: the denominator grows", BLUE, 20), ("lasso: subtract λ/2, stop at 0", ORANGE, 25)]
         sheet(table, i, "S = 5, P = 9",
@@ -72,7 +72,7 @@ def penalty_by_hand():
         fine = np.linspace(0, 20, 81)
         for path, color in [(P / (S + fine), BLUE), (np.maximum(0, P - fine / 2) / S, ORANGE)]:
             curve(result, fine, path, int(round(rate * 4)), color)
-        label(result, "Best weight", "penalty λ", "w", (-1, 21), (-0.1, 2))
+        label(result, "Best weight", "penalty λ", "β", (-1, 21), (-0.1, 2))
 
     return draw
 
@@ -111,9 +111,9 @@ def perceptron_by_hand():
         if not last:
             j = wrong[k]
             new = path[k + 1]
-            lines = [(f"first mistake: point {j + 1}, so add y · (x₁, x₂, 1)", ORANGE, 34),
-                     (f"new w = ({number(int(new[0]))}, {number(int(new[1]))}), new b = {number(int(new[2]))}", BLUE, 44)]  # fmt: skip
-        sheet(table, i, f"w = ({number(int(w1))}, {number(int(w2))}), b = {number(int(b))}",
+            lines = [(f"first mistake: point {j + 1}, so add y · (1, x₁, x₂)", ORANGE, 34),
+                     (f"new β = ({number(int(new[2]))}, {number(int(new[0]))}, {number(int(new[1]))})", BLUE, 44)]  # fmt: skip
+        sheet(table, i, f"β = ({number(int(b))}, {number(int(w1))}, {number(int(w2))})",
               [(0, "", [1, 2, 3, 4], SOFT, 0), (1.6, "x₁", X[:, 0].astype(int), INK, 0), (3, "x₂", X[:, 1].astype(int), INK, 0),
                (4.6, "y", y, INK, 0), (7, "score", score.astype(int), BLUE, 8),
                (10, "y · score", (y * score).astype(int), ORANGE, 20)], (), lines)  # fmt: skip
@@ -150,14 +150,14 @@ def logistic_by_hand():
         p, cost = table_of(w, b)
         rest = y - p
         gw, gb = -(rest * x).mean(), -rest.mean()
-        sheet(table, i, f"score = {number(w)}·x {'+' if b >= 0 else '−'} {number(abs(b))}",
+        sheet(table, i, f"score = {number(b)} {'+' if w >= 0 else '−'} {number(abs(w))}·x",
               [(-0.1, "x", x.astype(int), INK, 0), (0.8, "y", y, INK, 0), (2.6, "score", w * x + b, BLUE, 5),
                (4.2, "p", p, BLUE, 14), (6, "log loss", cost, INK, 24), (7.8, "y − p", rest, ORANGE, 36),
                (10, "(y − p)·x", rest * x, AQUA, 46)],
               [(-0.6, "mean", SOFT, 32), (6, cost.mean(), INK, 32), (7.8, rest.mean(), ORANGE, 44), (10, -gw, AQUA, 54)],
-              [(f"slopes: {number(gw)} for w, {number(gb)} for b", AQUA, 58),
-               (f"new w = {number(w)} − 0.3 · ({number(gw)}) = {number(w - rate * gw)}", BLUE, 66),
-               (f"new b = {number(b)} − 0.3 · ({number(gb)}) = {number(b - rate * gb)}", BLUE, 69)])  # fmt: skip
+              [(f"slopes: {number(gw)} for β₁, {number(gb)} for β₀", AQUA, 58),
+               (f"new β₁ = {number(w)} − 0.3 · ({number(gw)}) = {number(w - rate * gw)}", BLUE, 66),
+               (f"new β₀ = {number(b)} − 0.3 · ({number(gb)}) = {number(b - rate * gb)}", BLUE, 69)])  # fmt: skip
         if i >= 32:
             curve(result, np.arange(len(shown)), losses, k, ORANGE)
         label(result, f"Loss: {number(losses[k])}" if i >= 32 else "Loss", "step", "mean log loss",
@@ -292,13 +292,13 @@ def direction_by_hand():
             dots(data, *X[part].T, color, 60)
             dots(data, *shadow[part].T, color, 26, zorder=4)
         data.set_aspect("equal", adjustable="box")
-        label(data, f"Shadows along w = {names[k]}", "x₁ (noisy)", "x₂", (-2.4, 4.4), (-2.4, 4.4))
+        label(data, f"Shadows along β = {names[k]}", "x₁ (noisy)", "x₂", (-2.4, 4.4), (-2.4, 4.4))
         upto = k + 1
-        lines = [("gap = (2w₁ + 2w₂)², the means are (2, 2) apart", BLUE, 10),
-                 ("width = 4w₁² + 1w₂², from the scatter S", ORANGE, 20),
+        lines = [("gap = (2β₁ + 2β₂)², the means are (2, 2) apart", BLUE, 10),
+                 ("width = 4β₁² + 1β₂², from the scatter S", ORANGE, 20),
                  ("the formula: divide 2 by 4, and 2 by 1", AQUA, 104)]  # fmt: skip
         sheet(table, i, "Which direction separates best?",
-              [(2.4, "w", names[:upto], INK, 0), (4.8, "gap", gap[:upto], BLUE, 0 if k else 8),
+              [(2.4, "β", names[:upto], INK, 0), (4.8, "gap", gap[:upto], BLUE, 0 if k else 8),
                (7.4, "width", width[:upto], ORANGE, 0 if k else 18), (10, "J = gap / width", (gap / width)[:upto], AQUA, 0 if k else 30)],
               (), lines, rows=4)  # fmt: skip
 
@@ -334,13 +334,13 @@ def street_by_hand():
         final = k == 3 and i >= 104
         touch = [number(p) + (" ←" if abs(p - 1) < 1e-6 else "") for p in product]
         lines = [("exactly 1: the point touches the street", ORANGE, 28),
-                 (f"length of w = {number(np.hypot(*w))}, width = 2 / {number(np.hypot(*w))} = {number(width)}", AQUA, 38),
-                 ("w = 0.25·(2, 2) − 0.25·(0, 0) = (0.5, 0.5)", BLUE, 106)]  # fmt: skip
+                 (f"length of β = {number(np.hypot(*w))}, width = 2 / {number(np.hypot(*w))} = {number(width)}", AQUA, 38),
+                 ("β = 0.25·(2, 2) − 0.25·(0, 0) = (0.5, 0.5)", BLUE, 106)]  # fmt: skip
         columns = [(1, "x₁", X[:, 0], INK, 0), (2.8, "x₂", X[:, 1], INK, 0), (4, "y", y, INK, 0),
-                   (7.6, "y · (w·x + b)", touch, ORANGE, 10)]  # fmt: skip
+                   (7.6, "y · (β₀ + x·β)", touch, ORANGE, 10)]  # fmt: skip
         if final:
             columns.append((10, "push a", push, BLUE, 0))
-        sheet(table, i, f"w = ({number(w[0])}, {number(w[1])}), b = {number(b)}", columns, (), lines)
+        sheet(table, i, f"β = ({number(w[0])}, {number(w[1])}), β₀ = {number(b)}", columns, (), lines)
 
     return draw
 

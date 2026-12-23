@@ -2,7 +2,8 @@
 
 A step is (title, explanation) and lasts an equal share of the run, or (title, explanation, end) with
 the share of the run at which it ends. A number after the steps is the length of the run in seconds, if
-it isn't the usual 10.
+it isn't the usual 10. A second number is the height of a tall picture: it shows its steps itself, so it may have
+more than four.
 """
 
 STORIES = {
@@ -44,13 +45,13 @@ STORIES = {
         ("93% on pure noise", "Picking again inside every fold stays honest at 50%.")]),
     "linear-regression": ("Each square is one squared error. The best line has the smallest total area", [
         ("Start anywhere", "A bad line builds huge squares.", .12),
-        ("Shrink the squares", "Each step turns the line so that the average area gets smaller.", .6),
+        ("Shrink the squares", "Each step turns the line so that the total area gets smaller.", .6),
         ("Nothing left to gain", "Any other line would have a larger total area.")]),
     "linear-regression-by-hand": ("Four points and every number of the fit, rounded. After step 5 the picture jumps to steps 10, 100 and 1,000", [
-        ("Predict", "Put every x into the line. At w = 0, b = 0 it says 0 for all.", .18),
-        ("Measure", "Residuals, then squares. Their mean is the loss: 34.50.", .38),
-        ("Find downhill", "Two means give two slopes, one for w and one for b.", .56),
-        ("Move, repeat", "Step against the slopes. The loss falls to 0.20 and stays.")], 24),
+        ("Predict", "Put every x into the line. At β₀ = 0, β₁ = 0 it says 0 for all.", .18),
+        ("Measure", "Errors, then squares. Their sum is the SSE: 138.", .38),
+        ("Find downhill", "Two sums give two slopes, one for β₁ and one for β₀.", .56),
+        ("Move, repeat", "Step against the slopes. The SSE falls to 0.80 and stays.")], 24),
     "correlation": ("50 points on a common scale. The line in the last picture would be flat, but the relation is strong", [
         ("Let points vote", "Upper right and lower left vote for plus, the other corners for minus.", .23),
         ("Slide r", "From +0.9 to −0.9. R² is r squared, so the sign gets lost.", .69),
@@ -72,17 +73,59 @@ STORIES = {
         ("Separate features", "Both weights are found well.", .12),
         ("They become twins", "The dots stretch along a line: only the sum of the weights is certain.", .8),
         ("Unstable weights", "One goes up, the other down. The predictions hardly change.")], 14),
-    "least-squares-derivation": ("The derivation as a picture, with the same four points. Flat orange means: slope zero", [
-        ("Flatten b", "Hold w still. The loss is flat where b = mean of y − w · mean of x.", .42),
-        ("Flatten w", "Use that b everywhere. Now only w is left: one curve, one bottom.", .84),
-        ("Both are flat", "w = 9/5 = 1.80 and b = 1.00. No small change can help any more.")], 14),
+    "least-squares-derivation": ("Line 8 as a picture, with one feature and the same four points. Flat orange means: slope zero", [
+        ("Flatten β₀", "Hold β₁ still. Flat is where β₀ = mean of y − β₁ · mean of x.", .42),
+        ("Flatten β₁", "Use that β₀ everywhere. Now only β₁ is left: one curve, one bottom.", .84),
+        ("Both are flat", "β₁ = 9/5 = 1.80 and β₀ = 1.00. No small change can help any more.")], 14),
+    # the closed-form solution (closed_form.py)
+    "closed-form": ("Every new line is built from parts of the line above it. Small gray: the sizes of the tables, rows × columns", [
+        ("The model", "", 0.1104),
+        ("The errors", "", 0.2104),
+        ("Add up the squares", "", 0.3104),
+        ("All rows at once", "", 0.4104),
+        ("As a product", "", 0.5104),
+        ("Multiply out", "", 0.6104),
+        ("Join the twins", "", 0.7104),
+        ("Slopes, set to zero", "", 0.8104),
+        ("Normal equations", "", 0.9104),
+        ("Solve", ""),
+    ], 60, 726),
+    "closed-form-pseudoinverse": ("Lines 11 to 18 lead from the inverse to the pseudoinverse. Lines 19 to 22 prove its four rules", [
+        ("Give it a name", "", 0.0920),
+        ("Split X", "", 0.1753),
+        ("XᵀX", "", 0.2587),
+        ("Its inverse", "", 0.3420),
+        ("Put together", "", 0.4253),
+        ("Σ⁺", "", 0.5087),
+        ("X⁺ for every X", "", 0.5920),
+        ("The best weights", "", 0.6753),
+        ("Two products", "", 0.7587),
+        ("Rules 3 and 4", "", 0.8420),
+        ("Rule 1", "", 0.9253),
+        ("Rule 2", ""),
+    ], 72, 860),
+    "pseudoinverse-by-hand": ("All numbers for the points (1, 3), (2, 4), (3, 7) and (4, 8). The first column of X is for β₀", [
+        ("Xᵀ times X", "A small 2 × 2 table.", .24),
+        ("Invert it", "Swap, flip, divide.", .49),
+        ("Build X⁺", "Two rows, four columns.", .74),
+        ("Times y", "Out come β₀ and β₁.")], 34),
+    "pseudoinverse-projection": ("The picture behind the formula, with three points (1, 1), (2, 3), (3, 2)", [
+        ("A sheet of lines", "Every β is one place on it.", .24),
+        ("Come closer", "Three tries, then the best one.", .49),
+        ("Right angle", "No move on the sheet helps now.", .74),
+        ("A shadow", "X X⁺ y is the prediction.")], 28),
+    "pseudoinverse-twins": ("The general pseudoinverse also works where the formula with the inverse breaks down", [
+        ("Twins", "Two equal columns, no inverse.", .24),
+        ("Too many answers", "The whole orange line is best.", .49),
+        ("Undo the stretch", "Divide where you can, keep 0.", .74),
+        ("Take the shortest", "One clear answer again.")], 32),
     "maximum-likelihood": ("Orange shows how likely each point is under the bell curve", [
         ("Slide the bell", "Points far from the center are very unlikely.", .3),
         ("Add up the logs", "One badly explained point ruins the total.", .7),
         ("Best explanation", "The peak is exactly the mean of the data.")]),
     "ridge-lasso": ("The budget for the weights shrinks from left to right in time. The dot is the best fit inside it", [
         ("Large budget", "The answer is close to the best fit without a limit."),
-        ("Shrink it", "Orange is the loss curve that just touches the shape."),
+        ("Shrink it", "Orange is the SSE curve that just touches the shape."),
         ("Circle or corner", "The diamond is touched at a corner, where one weight is exactly 0.")]),
     "perceptron": ("Only mistakes teach. Points on the right side change nothing", [
         ("Find a mistake", "The circled point is on the wrong side."),
@@ -231,7 +274,7 @@ STORIES = {
         ("Exactly zero", "From λ = 18 on nothing is left for lasso. Ridge never gets there.")], 24),
     "perceptron-by-hand": ("Four points and every update until no mistake is left. The learning rate is 1", [
         ("Score all points", "y · score is positive if the answer is right.", .27),
-        ("Fix one mistake", "Add y times the point to w, and y to b.", .46),
+        ("Fix one mistake", "Add y times (1, x₁, x₂) to β.", .46),
         ("Repeat", "Other points may flip. Go on until all four are positive.")], 24),
     "logistic-by-hand": ("Five students and every number of the fit, rounded. The steps shown jump ahead at the end", [
         ("Predict and score", "The S-curve turns a score into p. Confident mistakes cost most.", .3),
@@ -254,9 +297,9 @@ STORIES = {
         ("Try directions", "From mean to mean gives only 3.20: too much noise.", .87),
         ("Use the formula", "(0.5, 2) leans away from the noisy feature: 5.00.")], 24),
     "street-by-hand": ("Six points and four streets. An arrow marks the points that touch the street", [
-        ("Measure a street", "w is scaled so that the nearest points give exactly 1.", .41),
-        ("Turn it", "The shorter w is, the wider the street.", .81),
-        ("The widest", "Only two points push. They alone build w.")], 24),
+        ("Measure a street", "β is scaled so that the nearest points give exactly 1.", .41),
+        ("Turn it", "The shorter β is, the wider the street.", .81),
+        ("The widest", "Only two points push. They alone build β.")], 24),
     "split-by-hand": ("Eight examples, four of each class. Every split gets one row", [
         ("Measure one split", "Count both sides, take their entropies, and average them.", .41),
         ("Try the others", "The green curve collects the gains.", .92),

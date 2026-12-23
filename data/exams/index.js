@@ -78,7 +78,7 @@ window.SERVICE_EXAMS = [
   "blurb": "The methods behind most predictions in business, and the questions interviewers still ask about them: overfitting and honest validation, linear and logistic regression, metrics and thresholds, SVMs and nearest neighbors, trees and boosting, clustering, and dimensionality reduction.",
   "count": 28,
   "sections": 7,
-  "file": "data/exams/ml.js?v=b7ab923053"
+  "file": "data/exams/ml.js?v=5dca863b7a"
  },
  {
   "id": "dl",

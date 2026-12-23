@@ -36,7 +36,7 @@ def linear_regression():
         error = slope * z + level - y
         slope, level = slope - 0.08 * (error * z).mean(), level - 0.08 * error.mean()
     path = np.array(path)
-    loss = ((path @ A.T - y) ** 2).mean(1)
+    sse = ((path @ A.T - y) ** 2).sum(1)
 
     def draw(i, data, result):
         w, b = path[i]
@@ -47,26 +47,26 @@ def linear_regression():
                                      fc=ORANGE, alpha=0.25, ec=ORANGE))  # fmt: skip
         data.plot([-1, 13], [b - w, b + 13 * w], color=BLUE, lw=2.5)
         dots(data, x, y, INK, 55)
-        label(data, f"ŷ = {w:.2f}x + {b:.2f}", "x", "y")
+        label(data, f"ŷ = {b:.2f} + {w:.2f}·x", "x", "y")
         data.set_aspect("equal", adjustable="box")
         data.set(xlim=(-1, 12), ylim=(-0.5, 9.5))
-        curve(result, np.arange(60), loss, i, ORANGE)
-        label(result, f"Average area of the squares: {loss[i]:.2f}", "gradient step",
-              "mean squared error", (0, 60), (0, loss[0] * 1.05))  # fmt: skip
+        curve(result, np.arange(60), sse, i, ORANGE)
+        label(result, f"Total area of the squares: {sse[i]:.1f}", "gradient step",
+              "SSE", (0, 60), (0, sse[0] * 1.05))  # fmt: skip
 
     return draw
 
 
 @scene("linear-regression-by-hand", frames=120, panels=("2d",) * 3, widths=(1, 1.5, 0.72))
 def linear_regression_by_hand():
-    x, y, rate = np.array([1.0, 2, 3, 4]), np.array([3.0, 4, 7, 8]), 0.02
+    x, y, rate = np.array([1.0, 2, 3, 4]), np.array([3.0, 4, 7, 8]), 0.005
     path = [np.zeros(2)]
     for _ in range(1000):
         rest = y - path[-1][0] * x - path[-1][1]
-        path.append(path[-1] + rate * 2 * np.array([(rest * x).mean(), rest.mean()]))
+        path.append(path[-1] + rate * 2 * np.array([(rest * x).sum(), rest.sum()]))
     shown = [0, 1, 2, 3, 4, 5, 10, 100, 1000]
     path = np.array(path)[shown]
-    loss = ((y - path[:, :1] * x - path[:, 1:]) ** 2).mean(1)
+    sse = ((y - path[:, :1] * x - path[:, 1:]) ** 2).sum(1)
     first, each = 74, 5  # the frame of the first move, and the frames per shown step after it
 
     def number(v):
@@ -84,7 +84,7 @@ def linear_regression_by_hand():
         w, b = path[k]  # the table always shows whole steps
         guess = w * x + b
         rest = y - guess
-        slope_w, slope_b = -2 * (rest * x).mean(), -2 * rest.mean()
+        slope_w, slope_b = -2 * (rest * x).sum(), -2 * rest.sum()
 
         def say(at, row, text, color=INK, since=0, ha="right", **more):
             if i >= since:
@@ -92,8 +92,8 @@ def linear_regression_by_hand():
 
         columns = [
             (0.2, "x", x, SOFT, 0), (1.3, "y", y, INK, 0), (3.1, "ŷ", guess, BLUE, 5),
-            (5.2, "y − ŷ", rest, ORANGE, 25), (7.5, "squared", rest**2, ORANGE, 32),
-            (10, "(y − ŷ)·x", rest * x, AQUA, 49),
+            (5.2, "e = y − ŷ", rest, ORANGE, 25), (7.5, "e²", rest**2, ORANGE, 32),
+            (10, "e · x", rest * x, AQUA, 49),
         ]  # fmt: skip
         for at, name, values, color, since in columns:
             say(at, 0, name, SOFT, since)
@@ -101,27 +101,27 @@ def linear_regression_by_hand():
                 whole = name in "xy"
                 say(at, row + 1, f"{v:.0f}" if whole else number(v), color, since + (not whole) * row)
         table.plot([-0.6, 10.1], [6.3, 6.3], color=AXIS, lw=1, clip_on=False)
-        say(-0.6, 5, "mean", SOFT, 38, "left")
-        say(5.2, 5, number(rest.mean()), ORANGE, 49)
-        say(7.5, 5, number(loss[k]), INK, 38, weight="bold")
-        say(10, 5, number((rest * x).mean()), AQUA, 52)
-        say(7.5, 5.85, "↑ loss", SOFT, 38)
+        say(-0.6, 5, "sum", SOFT, 38, "left")
+        say(5.2, 5, number(rest.sum()), ORANGE, 49)
+        say(7.5, 5, number(sse[k]), INK, 38, weight="bold")
+        say(10, 5, number((rest * x).sum()), AQUA, 52)
+        say(7.5, 5.85, "↑ SSE", SOFT, 38)
         lines = [
-            (f"slope for w = −2 · {number((rest * x).mean())} = {number(slope_w)}", AQUA, 55),
-            (f"slope for b = −2 · {number(rest.mean())} = {number(slope_b)}", ORANGE, 59),
-            (f"new w = {number(w)} − 0.02 · ({number(slope_w)}) = {number(w - rate * slope_w)}", BLUE, 67),
-            (f"new b = {number(b)} − 0.02 · ({number(slope_b)}) = {number(b - rate * slope_b)}", BLUE, 70),
+            (f"slope for β₁ = −2 · {number((rest * x).sum())} = {number(slope_w)}", AQUA, 55),
+            (f"slope for β₀ = −2 · {number(rest.sum())} = {number(slope_b)}", ORANGE, 59),
+            (f"new β₁ = {number(w)} − 0.005 · ({number(slope_w)}) = {number(w - rate * slope_w)}", BLUE, 67),
+            (f"new β₀ = {number(b)} − 0.005 · ({number(slope_b)}) = {number(b - rate * slope_b)}", BLUE, 70),
         ]  # fmt: skip
         for row, (text, color, since) in enumerate(lines):
             say(-0.6, 7.1 + row * 1.05, text, color, since, "left")
-        label(table, f"ŷ = {number(w)}·x + {number(b)}", xlim=(0, 10), ylim=(0, 11), ticks=False)
+        label(table, f"ŷ = {number(b)} + {number(w)}·x", xlim=(0, 10), ylim=(0, 11), ticks=False)
         for side in ("left", "bottom"):
             table.spines[side].set_visible(False)
 
         if i >= 38:
-            curve(result, np.arange(len(shown)), loss, k, ORANGE)
-        label(result, f"Loss: {number(loss[k])}" if i >= 38 else "Loss", "step", "mean squared error",
-              (-0.5, 8.5), (0, 37))  # fmt: skip
+            curve(result, np.arange(len(shown)), sse, k, ORANGE)
+        label(result, f"SSE: {number(sse[k])}" if i >= 38 else "SSE", "step", "sum of squared errors",
+              (-0.5, 8.5), (0, 148))  # fmt: skip
         result.set_xticks([0, 2, 4, 6, 8], ["0", "2", "4", "10", "1000"])
 
     return draw
@@ -131,8 +131,8 @@ def linear_regression_by_hand():
 def least_squares_derivation():
     x, y = np.array([1.0, 2, 3, 4]), np.array([3.0, 4, 7, 8])
 
-    def loss(w, b):
-        return ((y - np.multiply.outer(w, x) - np.multiply.outer(b, np.ones(4))) ** 2).mean(-1)
+    def sse(w, b):
+        return ((y - np.multiply.outer(w, x) - np.multiply.outer(b, np.ones(4))) ** 2).sum(-1)
 
     def best_b(w):
         return y.mean() - w * x.mean()
@@ -149,23 +149,23 @@ def least_squares_derivation():
         data.vlines(x, y, w * x + b, color=ORANGE, lw=2.5)
         data.plot([0, 5], [b, 5 * w + b], color=BLUE, lw=2.5)
         dots(data, x, y, INK, 55)
-        label(data, f"ŷ = {number(w)}·x + {number(b)}", "x", "y", (0, 5), (-0.7, 10))
+        label(data, f"ŷ = {number(b)} + {number(w)}·x", "x", "y", (0, 5), (-0.7, 10))
 
-        over_b.plot(bs, loss(np.full(60, w), bs), color=AXIS)
-        slope = -2 * rest.mean()
+        over_b.plot(bs, sse(np.full(60, w), bs), color=AXIS)
+        slope = -2 * rest.sum()
         reach = np.array([-1.0, 1.0])
-        over_b.plot(b + reach, loss(w, b) + slope * reach, color=ORANGE, lw=2.5)
-        dots(over_b, b, loss(w, b), BLUE, 90, zorder=5)
-        label(over_b, f"Slope for b: {number(slope)}", "b, with w held still", "loss", (-1, 7), (-1, 20))
+        over_b.plot(b + reach, sse(w, b) + slope * reach, color=ORANGE, lw=2.5)
+        dots(over_b, b, sse(w, b), BLUE, 90, zorder=5)
+        label(over_b, f"Slope for β₀: {number(slope)}", "β₀, with β₁ held still", "SSE", (-1, 7), (-4, 80))
 
-        if i >= 40:  # b is always the best one for its w here
-            over_w.plot(ws, loss(ws, best_b(ws)), color=AXIS)
-            slope = -2 * (rest * x).mean()
+        if i >= 40:  # β₀ is always the best one for its β₁ here
+            over_w.plot(ws, sse(ws, best_b(ws)), color=AXIS)
+            slope = -2 * (rest * x).sum()
             reach = np.array([-0.45, 0.45])
-            over_w.plot(w + reach, loss(w, b) + slope * reach, color=ORANGE, lw=2.5)
-            dots(over_w, w, loss(w, b), BLUE, 90, zorder=5)
-        label(over_w, f"Slope for w: {number(slope)}" if i >= 40 else "Slope for w", "w, with the best b for it",
-              "loss", (-0.2, 3.8), (-0.3, 5))  # fmt: skip
+            over_w.plot(w + reach, sse(w, b) + slope * reach, color=ORANGE, lw=2.5)
+            dots(over_w, w, sse(w, b), BLUE, 90, zorder=5)
+        label(over_w, f"Slope for β₁: {number(slope)}" if i >= 40 else "Slope for β₁", "β₁, with the best β₀ for it",
+              "SSE", (-0.2, 3.8), (-1.2, 20))  # fmt: skip
 
     return draw
 
@@ -238,7 +238,7 @@ def ridge_lasso():
             dots(ax, *at[i], ORANGE, 100, zorder=5)
             w1, w2 = np.where(np.abs(at[i]) < 0.005, 0, at[i])
             zero = " exactly" if w2 == 0 else ""
-            label(ax, f"{name}: w₁ = {w1:.2f}, w₂ = {w2:.2f}{zero}", "w₁", "w₂",
+            label(ax, f"{name}: β₁ = {w1:.2f}, β₂ = {w2:.2f}{zero}", "β₁", "β₂",
                   (-1.6, 3.4), (-1.6, 2.4))  # fmt: skip
             ax.set_aspect("equal")
             ax.grid(False)

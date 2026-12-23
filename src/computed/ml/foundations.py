@@ -39,10 +39,10 @@ def loss_minimization():
         data.vlines(x, y, w[i] * x, color=ORANGE, lw=2)
         data.plot([-2.3, 2.3], [-2.3 * w[i], 2.3 * w[i]], color=BLUE, lw=2.5)
         dots(data, x, y, INK)
-        label(data, f"The model: slope w = {w[i]:.2f}", "x", "y", (-2.3, 2.3), (-4, 4))
+        label(data, f"The model: slope β = {w[i]:.2f}", "x", "y", (-2.3, 2.3), (-4, 4))
         bowl.plot(grid, loss(grid), color=AXIS)
         dots(bowl, w[i], loss(w[i]), ORANGE, 130)
-        label(bowl, f"Its loss: {loss(w[i])[0]:.2f}", "slope w", "mean squared error", None, (0, 9))
+        label(bowl, f"Its loss: {loss(w[i])[0]:.2f}", "slope β", "mean squared error", None, (0, 9))
 
     return draw
 

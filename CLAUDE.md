@@ -54,6 +54,8 @@ A topic is an exam **and** a notebook with the same id. Topic `dl` is the most r
   (metrics, validation, regularization) stay in ordinary chapters before the models.
 - Each concept has a short intuition, **one animated picture**, its formulas, a table that explains **every symbol**
   in them (also \(n\) and \(x_i\)), and what matters in practice. A letter has one meaning within a concept.
+  In the `ml` notebook, linear models are written with \(\beta\): \(x_i^\top \beta\) with a 1 in front of \(x_i\) for the intercept
+  \(\beta_0\), errors \(e_i\), and SSE. SVM and LDA keep \(\beta_0\) apart. The `dl` notebook uses \(w\) and \(b\).
 - Use tables for comparisons and real numbers for examples. Every exam section needs a chapter in `practice`.
 
 ### 3. Animated pictures
@@ -70,6 +72,10 @@ The base state is the finished picture, so that it also makes sense without move
   - Two linked panels work best: the data on one side, the number being computed on the other.
   - Caption and steps (three, short) go into `stories.py`, with the share of the run at which each step ends.
   - "Number by number" scenes use the table in `src/computed/sheet.py`.
+  - Derivations use the blackboard `Proof` in `src/computed/ml/closed_form.py`: one line per step, the reason beside it, and
+    parts that travel from line to line. A text between dollar signs (`"$x_i$"`) is drawn as a formula in any scene.
+    A long derivation is one tall picture: give its story a run time and a height, `(caption, steps, 60, 726)`. Then the
+    scene shows its steps itself, and may have more than four.
   - Place it with `plot("name")`, made by `placer("<id>")` from `src/plots.py`. The app loads the file only when the reader gets near it. Keep it below 500 KB.
 - Colors have fixed meanings: `BLUE`, `ORANGE`, `AQUA` for groups, in this order (they can be told apart with color
   blindness); in hand-built scenes the kinds `k1`–`k7` of `styles.css`. With more groups, add labels or shapes.

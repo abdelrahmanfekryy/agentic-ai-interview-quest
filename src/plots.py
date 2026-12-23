@@ -23,9 +23,10 @@ def placer(topic):
         ver = hashlib.sha1((ROOT / file).read_bytes()).hexdigest()[:10]
         caption, steps, *own = stories[name]
         run = own[0] if own else RUN
+        height = own[1] if len(own) > 1 else 392   # a tall picture tells its steps itself
         ends = [(s[2] if len(s) > 2 else (i + 1) / len(steps)) * run for i, s in enumerate(steps)]
         return (f'\n\n<figure class="nb-fig nb-anim nb-plot" data-scene="{topic}/{name}" data-src="{file}?v={ver}" data-ends="{",".join(f"{e:g}" for e in ends)}">'
-                f'<svg viewBox="0 0 720 392" role="img" aria-label="{escape(caption)}"></svg>'
+                f'<svg viewBox="0 0 720 {height}" role="img" aria-label="{escape(caption)}"></svg>'
                 f'<div class="nb-ctl"><button type="button" class="btn ghost small" data-act="fig-prev">◀ Step</button>'
                 f'<button type="button" class="btn ghost small" data-act="fig-pause">⏸ Pause</button>'
                 f'<button type="button" class="btn ghost small" data-act="fig-next">Step ▶</button>'

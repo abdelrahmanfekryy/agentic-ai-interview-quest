@@ -83,9 +83,9 @@ where \(y\) is the true value, \(\hat f\) the prediction and \(\sigma^2\) noise 
          "No penalty: the unneeded weights become zero on their own.",
          "Ridge with a tiny penalty: it keeps only the strongest features."],
         r"""
-Lasso adds \(\lambda\sum_j|w_j|\) to the loss, where \(w_j\) is the weight of feature \(j\) and \(\lambda\) the strength. The allowed region is a **diamond**, and the best point is usually on a corner, where some weights are exactly 0.
+Lasso adds \(\lambda\sum_j|\beta_j|\) to the loss, where \(\beta_j\) is the weight of feature \(j\) and \(\lambda\) the strength. The allowed region is a **diamond**, and the best point is usually on a corner, where some weights are exactly 0.
 
-Ridge adds \(\lambda\sum_j w_j^2\). That region is a **circle** without corners: all weights shrink, none becomes exactly zero.
+Ridge adds \(\lambda\sum_j \beta_j^2\). That region is a **circle** without corners: all weights shrink, none becomes exactly zero.
 
 **Watch out:** when two features are nearly the same, lasso keeps one of them rather arbitrarily. Elastic net mixes both penalties. Scale the features first in all cases.
 """, links=[("explained.ai: regularization", "https://explained.ai/regularization/")]),
@@ -96,7 +96,7 @@ Ridge adds \(\lambda\sum_j w_j^2\). That region is a **circle** without corners:
          "70% of the customers with a missed payment will default on their loan.",
          "The feature explains about 70% of the differences between customers."],
         r"""
-Logistic regression is linear in the **log-odds**: \(\log\frac{p}{1-p}=w^\top x+b\), where \(p\) is the probability of default, \(x\) the features, \(w\) the weights and \(b\) the intercept. One more unit adds 0.7 to the log-odds, so the odds are multiplied by \(e^{0.7}\approx2.01\).
+Logistic regression is linear in the **log-odds**: \(\log\frac{p}{1-p}=x^\top\beta\), where \(p\) is the probability of default, \(x\) the features with a 1 in front, and \(\beta\) the intercept and the weights. One more unit adds 0.7 to the log-odds, so the odds are multiplied by \(e^{0.7}\approx2.01\).
 
 **The probability** changes by a different amount depending on where you start: from 50% it goes to 67%, from 1% only to about 2%.
 
@@ -195,7 +195,7 @@ k-NN measures \(d=\sqrt{(\Delta\text{age})^2+(\Delta\text{income})^2}\), where Î
          "The kernel trick computes the coordinates of every point in the larger space first.",
          "A wider margin means a longer weight vector, because the width grows with its length."],
         r"""
-The width of the street is \(2/\lVert w\rVert\), where \(w\) is the weight vector. So a **shorter** \(w\) means a wider street. Only points at its sides or on the wrong side (support vectors) hold it in place.
+The width of the street is \(2/\lVert \beta\rVert\), where \(\beta\) is the weight vector. So a **shorter** \(\beta\) means a wider street. Only points at its sides or on the wrong side (support vectors) hold it in place.
 
 C is the price of a violation: large C = narrow street that follows single points, small C = wide and relaxed.
 
@@ -377,7 +377,7 @@ By Pythagoras, for every centered point: (distance from the center)Â² = (length 
          ("One point far away from all others", "Check that row, and compare the fit with and without it"),
          ("A band without any shape", "Nothing: go on to the intervals")],
         r"""
-The model says \(y=wx+b+\varepsilon\), where \(\varepsilon\) is noise with the same spread everywhere and no memory. Every **shape** in the residuals is something that this sentence missed.
+The model says \(y=\beta_0+\beta_1x+\varepsilon\), where \(\beta_0\) and \(\beta_1\) are intercept and slope, and \(\varepsilon\) is noise with the same spread everywhere and no memory. Every **shape** in the residuals is something that this sentence missed.
 
 - **Bow:** the relation is curved, so the *predictions* are wrong in a systematic way.
 - **Funnel:** errors in percent rather than in units. The logarithm turns them into errors of equal size.

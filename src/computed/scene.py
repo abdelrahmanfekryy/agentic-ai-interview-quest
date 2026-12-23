@@ -69,18 +69,20 @@ def render(name: str) -> int:
     """Save one scene for the app and return its size in bytes."""
     s = SCENES[name]
     topic, short = name.split("/")
-    _, steps, *run = import_module(f"computed.{topic}.stories").STORIES[short]
+    _, steps, *more = import_module(f"computed.{topic}.stories").STORIES[short]
+    run, height = more[:1], (more[1] if len(more) > 1 else HEIGHT)
+    bottom = PANEL_BOTTOM if height == HEIGHT else height - 8
     draw = s.build()
-    fig = plt.figure(figsize=(WIDTH / 100, HEIGHT / 100), dpi=100)
+    fig = plt.figure(figsize=(WIDTH / 100, height / 100), dpi=100)
     widths = np.array(s.widths or [1] * len(s.panels), float)
     widths *= (WIDTH - 16 - 10 * (len(widths) - 1)) / widths.sum()
     boxes, axes, left = [], [], 8.0
     for kind, width in zip(s.panels, widths, strict=True):
-        boxes.append((left, PANEL_TOP, left + width, PANEL_BOTTOM))
-        sides = (6, 6, 6, 26) if kind == "3d" else (46, 12, 38, 32)
+        boxes.append((left, PANEL_TOP, left + width, bottom))
+        sides = (6, 6, 6, 26) if kind == "3d" else (46, 12, 38, 32) if height == HEIGHT else (12, 12, 8, 32)
         x0, x1 = left + sides[0], left + width - sides[1]
-        y0, y1 = HEIGHT - PANEL_BOTTOM + sides[2], HEIGHT - PANEL_TOP - sides[3]
-        place = (x0 / WIDTH, y0 / HEIGHT, (x1 - x0) / WIDTH, (y1 - y0) / HEIGHT)
+        y0, y1 = height - bottom + sides[2], height - PANEL_TOP - sides[3]
+        place = (x0 / WIDTH, y0 / height, (x1 - x0) / WIDTH, (y1 - y0) / height)
         axes.append(fig.add_axes(place, projection="3d" if kind == "3d" else None))
         left += width + 10
     recorder = Recorder(fig, axes, boxes)

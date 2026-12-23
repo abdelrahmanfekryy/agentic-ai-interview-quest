@@ -9,6 +9,7 @@ base attributes are the finished picture; app.js plays, pauses and steps through
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+from functools import cache
 from html import escape
 from textwrap import wrap
 
@@ -19,8 +20,10 @@ from matplotlib.colors import to_hex, to_rgba
 from matplotlib.contour import ContourSet
 from matplotlib.image import AxesImage
 from matplotlib.lines import Line2D
+from matplotlib.font_manager import FontProperties
 from matplotlib.markers import MarkerStyle
 from matplotlib.patches import Circle
+from matplotlib.textpath import TextPath, TextToPath
 from mpl_toolkits.mplot3d import proj3d
 
 WIDTH, HEIGHT = 720, 392  # as wide as the scenes of src/anim.py
@@ -34,7 +37,7 @@ RAISED = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
 
 @dataclass
 class Element:
-    kind: str  # "dot", "shape" or "text"
+    kind: str  # "dot", "shape", "text" or "math"
     order: tuple  # painted from low to high
     clip: int | None
     fixed: dict  # attributes that never change
@@ -46,6 +49,36 @@ class Element:
 
 def num(value) -> str:
     return f"{value:.1f}".removesuffix(".0").replace("-0.0", "0")
+
+
+MATH = FontProperties(math_fontfamily="cm")  # looks like the KaTeX formulas around the picture
+
+
+@cache
+def math_width(formula, size):
+    """How wide a formula such as "$x_i$" is, in pixels."""
+    return TextToPath().get_text_width_height_descent(formula, MATH.copy(), True)[0] * size / MATH.get_size_in_points()
+
+
+@cache
+def math_path(formula, size):
+    """A formula as one path, in twentieths of a pixel and with relative steps, which keeps it short."""
+    drawn = TextPath((0, 0), formula, size=size, prop=MATH)
+    out, here, start, k = [], np.zeros(2, int), np.zeros(2, int), 0
+    points = np.round(drawn.vertices * [20, -20]).astype(int)
+    while k < len(points):
+        code = drawn.codes[k]
+        if code == 79:  # close the outline
+            out.append("z")
+            here, k = start, k + 1
+            continue
+        count = {1: 1, 2: 1, 3: 2, 4: 3}[code]
+        steps = " ".join(f"{x},{y}" for x, y in points[k : k + count] - here)
+        out.append({1: "m", 2: "l", 3: "q", 4: "c"}[code] + steps)
+        here, k = points[k + count - 1], k + count
+        if code == 1:
+            start = here
+    return "".join(out)
 
 
 def corners(points, tolerance):
@@ -118,6 +151,7 @@ class Clock:
 class Recorder:
     def __init__(self, fig, axes, boxes):
         self.fig, self.axes, self.boxes = fig, axes, boxes
+        self.height = round(fig.get_figheight() * 100)
         self.elements: dict[tuple, Element] = {}
         self.before = [defaultdict(list) for _ in axes]  # where the dots were in the last frame
         self.rects = {}
@@ -153,7 +187,7 @@ class Recorder:
 
     def pixels(self, points, transform):
         points = np.asarray(transform.transform(np.asarray(points, float)))
-        return np.c_[points[:, 0], HEIGHT - points[:, 1]]
+        return np.c_[points[:, 0], self.height - points[:, 1]]
 
     def read(self, artist):
         z, alpha = artist.get_zorder(), artist.get_alpha()
@@ -282,7 +316,7 @@ class Recorder:
         now, waiting, used = defaultdict(list), [], set()
         if self.k in self.rects:  # hide dots outside the plot rather than cutting them in half
             x0, y0, x1, y1 = self.rects[self.k] + np.array([-1, -1, 1, 1])
-            self.dots = [d for d in self.dots if x0 <= d[2] <= x1 and y0 <= HEIGHT - d[3] <= y1]
+            self.dots = [d for d in self.dots if x0 <= d[2] <= x1 and y0 <= self.height - d[3] <= y1]
 
         def record(key, dot):
             _, z, x, y, r, fill, edge, width, opacity, glyph = dot
@@ -346,7 +380,7 @@ class Recorder:
     def contours(self, artist, z):
         for i, path in enumerate(artist.get_paths()):
             path = artist.get_transform().transform_path(path)
-            shape = [np.c_[p[:, 0], HEIGHT - p[:, 1]] for p in path.to_polygons(closed_only=False)]
+            shape = [np.c_[p[:, 0], self.height - p[:, 1]] for p in path.to_polygons(closed_only=False)]
             shape = [p for p in shape if len(p) > 1]
             if not shape:
                 continue
@@ -391,8 +425,8 @@ class Recorder:
 
     # --- text ---
 
-    def text(self, name, content, x, y, color=INK, size=11, anchor="middle", z=9, **fixed):
-        state = {"at": (x, y), "fill": color, "opacity": 1}
+    def text(self, name, content, x, y, color=INK, size=11, anchor="middle", z=9, alpha=None, **fixed):
+        state = {"at": (x, y), "fill": color, "opacity": 1 if alpha is None else alpha}
         self.add(("text", *name), "text", z, state, clip=False, text=content, size=size,
                  anchor=anchor, **fixed)  # fmt: skip
 
@@ -409,14 +443,19 @@ class Recorder:
         )  # noqa: E501
         anchor = {"left": "start", "center": "middle", "right": "end"}[artist.get_ha()]
         text, color = artist.get_text(), to_hex(artist.get_color())
+        alpha = artist.get_alpha()
+        if text.startswith("$") and text.endswith("$"):  # a formula: drawn as a path
+            x -= math_width(text, size) * {"start": 0, "middle": 0.5, "end": 1}[anchor]
+            state = {"at": (x, y), "fill": color, "opacity": 1 if alpha is None else alpha}
+            return self.add(("math", text), "math", max(z, 8), state, clip=False, path=math_path(text, size))
         bold = artist.get_fontweight() == "bold"
         halo = artist.get_bbox_patch() is not None
-        self.text((text, color), text, x, y, color, size, anchor, max(z, 8), bold=bold, halo=halo)
+        self.text((text, color), text, x, y, color, size, anchor, max(z, 8), alpha, bold=bold, halo=halo)
 
     def scales(self):
         """Grid lines, tick labels and the two axis lines."""
         x0, y0, x1, y1 = self.rects[self.k]
-        top, bottom = HEIGHT - y1, HEIGHT - y0
+        top, bottom = self.height - y1, self.height - y0
         ax = self.ax
         for axis, spine in [(ax.xaxis, "bottom"), (ax.yaxis, "left")]:
             upright = axis is ax.xaxis
@@ -456,9 +495,9 @@ class Recorder:
             return
         x0, y0, x1, y1 = self.rects[self.k]
         if name := ax.get_xlabel():
-            self.text(("xlabel", name), name, (x0 + x1) / 2, HEIGHT - y0 + 30, SOFT)
+            self.text(("xlabel", name), name, (x0 + x1) / 2, self.height - y0 + 30, SOFT)
         if name := ax.get_ylabel():
-            at = HEIGHT - (y0 + y1) / 2
+            at = self.height - (y0 + y1) / 2
             self.text(("ylabel", name), name, min(left + 11, x0 - 20), at, SOFT, turn=True)
 
     def legend(self):
@@ -475,9 +514,9 @@ class Recorder:
         right, low = legend._loc in (1, 4), legend._loc in (3, 4)
         whole = sum(widths) if across else max(widths)
         x = x1 - whole - 4 if right else x0 + 10
-        y = HEIGHT - y1 + 14
+        y = self.height - y1 + 14
         if low:
-            y = HEIGHT - self.rects[self.k][1] - 12 - 17 * (len(entries) - 1)
+            y = self.height - self.rects[self.k][1] - 12 - 17 * (len(entries) - 1)
         for i, (name, handle) in enumerate(entries):
             color = handle.get_color() if isinstance(handle, Line2D) else handle.get_facecolor()
             state = {"d": [np.array([(x, y - 4), (x + 16, y - 4)])], "stroke": to_hex(color)}
@@ -597,6 +636,9 @@ def write_element(e: Element, clock: Clock) -> str:
         return f'<circle r="{num(size[-1, 0])}" {head}{still}' + (
             f">{tail}</circle>" if tail else "/>"
         )
+    if e.kind == "math":
+        still, blink = shown(set(frames))
+        return f'<g {head}{still}>{tail}{blink}<path transform="scale(.05)" d="{e.fixed["path"]}"/></g>'
     if e.kind == "text":
         still, blink = shown(set(frames))
         head += f' font-size="{num(e.fixed["size"])}"{still}'
@@ -669,7 +711,7 @@ def write(recorder: Recorder, name: str, frames: int, steps: list, run: float = 
     for k, (x0, y0, x1, y1) in recorder.rects.items():
         size = f'width="{num(x1 - x0)}" height="{num(y1 - y0)}"'
         out.append(
-            f'<clipPath id="{name}-{k}"><rect x="{num(x0)}" y="{num(HEIGHT - y1)}" {size}/></clipPath>'
+            f'<clipPath id="{name}-{k}"><rect x="{num(x0)}" y="{num(recorder.height - y1)}" {size}/></clipPath>'
         )
     out.append("</defs>")
     for left, top, right, bottom in recorder.boxes:
@@ -682,5 +724,6 @@ def write(recorder: Recorder, name: str, frames: int, steps: list, run: float = 
             out.append(f'<g clip-path="url(#{name}-{e.clip})">' if e.clip is not None else "")
             open_clip = e.clip
         out.append(write_element(e, clock))
-    out += ["</g>" if open_clip is not None else "", story(steps, clock), "</g>"]
+    told = story(steps, clock) if recorder.height == HEIGHT else ""  # a tall picture tells its steps itself
+    out += ["</g>" if open_clip is not None else "", told, "</g>"]
     return "\n".join(line for line in out if line)

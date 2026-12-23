@@ -370,7 +370,7 @@ Here \(\bar x=0\) and \(\bar y=2\) are the means. The left half says "down", the
 "the weight of \"rooms\" is negative": r"""
 **Twins spoil the weights, not the predictions.** The truth is \(y=x_1+x_2+\text{noise}\). Two hundred fits on 100 fresh rows each:
 
-| Correlation of \(x_1\) and \(x_2\) | VIF | Weight \(w_1\) (mean ± spread) | Error on new data (RMSE) |
+| Correlation of \(x_1\) and \(x_2\) | VIF | Weight \(\beta_1\) (mean ± spread) | Error on new data (RMSE) |
 |---|---|---|---|
 | 0 | 1 | 1.0 ± 0.11 | 1.01 |
 | 0.98 | 25 | 1.0 ± 0.54 | 1.01 |
