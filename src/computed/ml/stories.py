@@ -208,4 +208,69 @@ STORIES = {
         ("Start in a heap", "Every digit has 64 pixel values, squeezed into 2D at random.", .06),
         ("Pull and push", "Similar ones attract each other, all others push away.", .35),
         ("Islands", "Equal digits ended up together, without any labels.")]),
+    # number by number (byhand.py)
+    "likelihood-by-hand": ("Four values: 2, 3, 5, 6. The bell moves to the mean, then takes the right width", [
+        ("Score a guess", "Height of the bell at each value, then its logarithm. Add them up.", .51),
+        ("Move the center", "The mean of x − μ says which way. At μ = 4 it is 0.", .86),
+        ("Set the width", "The mean of the squares is 2.50. The sum of the logs is now highest.")], 24),
+    "penalty-by-hand": ("The four points of chapter 5, and a penalty that grows from 0 to 20", [
+        ("No penalty", "Both give 9 / 5 = 1.80, like plain linear regression.", .24),
+        ("Raise the price", "Ridge divides by more. Lasso subtracts more.", .85),
+        ("Exactly zero", "From λ = 18 on nothing is left for lasso. Ridge never gets there.")], 24),
+    "perceptron-by-hand": ("Four points and every update until no mistake is left. The learning rate is 1", [
+        ("Score all points", "y · score is positive if the answer is right.", .27),
+        ("Fix one mistake", "Add y times the point to w, and y to b.", .46),
+        ("Repeat", "Other points may flip. Go on until all four are positive.")], 24),
+    "logistic-by-hand": ("Five students and every number of the fit, rounded. The steps shown jump ahead at the end", [
+        ("Predict and score", "The S-curve turns a score into p. Confident mistakes cost most.", .3),
+        ("Find the slopes", "Average y − p, once plain and once times x.", .56),
+        ("Move, repeat", "The curve gets steeper. It stops where the mean of y − p is 0.")], 24),
+    "softmax-by-hand": ("One example of class 2. To keep it short, the steps move the scores themselves, not the weights", [
+        ("Scores to shares", "Raise e to each score, then divide by the sum.", .27),
+        ("Compare", "Slope = share − truth. The three slopes add up to 0.", .56),
+        ("Step, repeat", "Class 2 rises, the others fall. The steps get smaller.")], 24),
+    "constant-by-hand": ("Five values, one of them far away: 1, 2, 3, 4, 10. Which single guess is best?", [
+        ("Measure one guess", "Squares and sizes of the misses, and who lies above.", .5),
+        ("Slide the guess", "At 3 the votes cancel: smallest absolute error.", .73),
+        ("Go on", "At 4 the misses cancel: smallest squared error. Then both rise.")], 24),
+    "counting-by-hand": ("Training is counting: 8 words from spam, 8 from normal mail. The counts are examples", [
+        ("Count", "\"meeting\" never occurred in spam. A plain 0 would decide alone.", .24),
+        ("Add 1", "Every count gets one extra, so the total is 8 + 3 = 11.", .42),
+        ("Judge an email", "Start with 40% spam and multiply word by word.")], 24),
+    "direction-by-hand": ("Two classes, four points each. The first feature is noisy, the second is not", [
+        ("Cast shadows", "J compares the gap of the means with the width of the classes.", .36),
+        ("Try directions", "From mean to mean gives only 3.20: too much noise.", .87),
+        ("Use the formula", "(0.5, 2) leans away from the noisy feature: 5.00.")], 24),
+    "street-by-hand": ("Six points and four streets. An arrow marks the points that touch the street", [
+        ("Measure a street", "w is scaled so that the nearest points give exactly 1.", .41),
+        ("Turn it", "The shorter w is, the wider the street.", .81),
+        ("The widest", "Only two points push. They alone build w.")], 24),
+    "split-by-hand": ("Eight examples, four of each class. Every split gets one row", [
+        ("Measure one split", "Count both sides, take their entropies, and average them.", .41),
+        ("Try the others", "The green curve collects the gains.", .92),
+        ("Take the best", "The first of the best rows wins.")], 24),
+    "adaboost-by-hand": ("Six examples, three rounds. No single stump can get all of them right", [
+        ("Weigh the mistakes", "Add up the weights of the wrong ones. That gives the voice.", .35),
+        ("Change the weights", "Wrong ones grow, right ones shrink. The sum is 1 again.", .55),
+        ("Next rounds", "The next stump looks at the heavy points first.")], 24),
+    "boosting-by-hand": ("Five points. Each tree has one question, and half of its answer is added", [
+        ("What is left?", "Start with the mean, 5. The residuals show what is missing.", .28),
+        ("Fit a small tree", "Each leaf answers with the mean of its residuals.", .58),
+        ("Add half, repeat", "The staircase climbs to the points and the loss falls.")], 24),
+    "xgboost-by-hand": ("Six examples with log loss, first tree. The leaf values are changes of the score", [
+        ("Add up g and q", "Slopes and bends on each side give gain and leaf values.", .41),
+        ("Try the others", "Same arithmetic, one row for each split.", .92),
+        ("Take the best", "Its left leaf lowers the score, its right leaf raises it.")], 24),
+    "k-means-by-hand": ("Six points and two centers that start badly: both in the same group", [
+        ("Measure, pick", "Squared distance to A and B. The smaller one wins.", .36),
+        ("Move", "Each center goes to the mean of its own points.", .5),
+        ("Repeat", "Points change sides, inertia falls, until nothing moves.")], 24),
+    "em-by-hand": ("Six values and two bells that start in the wrong places. Shares instead of hard choices", [
+        ("Share the points", "A's height divided by both heights: that is A's share.", .31),
+        ("Refit the bells", "New center = sum of share · x, divided by the sum of shares.", .55),
+        ("Repeat", "The shares move toward 0 and 1, and the bells get narrow.")], 24),
+    "pca-by-hand": ("Four points. Multiplying by Σ again and again turns any start toward the widest direction", [
+        ("Measure a direction", "Shadows, then the mean of their squares: the variance.", .3),
+        ("Let Σ turn it", "Multiply v by Σ and shrink it back to length 1.", .59),
+        ("Until it rests", "The variance climbs from 3 to 4, the largest there is.")], 24),
 }  # fmt: skip

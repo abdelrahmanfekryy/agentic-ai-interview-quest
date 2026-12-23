@@ -519,6 +519,20 @@ Here \(\ell\) is the log-likelihood, and the hats mark the best values. So the p
 
 **Why it matters:** it explains where losses come from. Bell-shaped noise gives the **squared error**; a coin flip gives the **log loss**; heavy-tailed (Laplace) noise gives the **absolute error**.
 
+#### The bell, number by number
+Four values, 2, 3, 5 and 6, and a bell that starts in the wrong place. Watch the last number of the table: the sum of the logarithms.
+""" + plot("likelihood-by-hand") + r"""
+| Guess | Mean of \(x - \mu\) | Sum of the logs |
+|---|---|---|
+| \(\mu = 2, \sigma^2 = 1\) | 2.00 | −16.68 |
+| \(\mu = 3, \sigma^2 = 1\) | 1.00 | −10.68 |
+| \(\mu = 4, \sigma^2 = 1\) | **0** | −8.68 |
+| \(\mu = 4, \sigma^2 = 2.5\) | 0 | **−7.51** |
+
+- **The mean of \(x - \mu\) is the compass.** Positive means "move right". At 0 you have arrived.
+- **Badly explained values dominate.** At \(\mu = 2\), the value 6 alone costs −8.92, more than the three others together.
+- **Too narrow is as wrong as too wide.** The right width \(\sigma^2\) is the mean of the squares: (4 + 1 + 1 + 4) / 4 = 2.5.
+
 #### 🧠 Remember
 - Linear regression makes the total area of the squared errors as small as possible.
 - Maximum likelihood picks the parameters under which the data is least surprising.
@@ -815,6 +829,13 @@ $$
 
 Scale the features first, or the penalty hits them unequally. Choose \(\lambda\) by cross-validation.
 
+#### The penalty, number by number
+The four points of chapter 5 once more. Without a penalty the best weight is 9 / 5. Now the penalty \(\lambda\) goes up. The dots mark the lowest point of each curve.
+""" + plot("penalty-by-hand") + r"""
+- **Left:** gray is the squared error alone. The ridge curve stays round. The lasso curve gets a sharp corner at \(w = 0\), and at \(\lambda = 18\) its lowest point falls into that corner.
+- **Middle:** \(S\) and \(P\) are the two sums from above. From \(\lambda = 4\) to 8, ridge loses 0.31, and from 16 to 20 only 0.07. Lasso loses 0.40 each time until it hits 0.
+- **Right:** a curve that flattens out against a straight line that ends. That is the whole difference between "all small" and "some exactly zero".
+
 #### 🧠 Remember
 - The penalty is a budget for the weights: a little more bias, much less variance.
 - Lasso chooses features, ridge shares the weight between similar ones.
@@ -869,6 +890,13 @@ $$
 
 **In practice:** it stops only if a line can separate the classes, and it takes *any* such line. Logistic regression fixes the first problem, the widest street of chapter 13 the second.
 
+#### The perceptron, number by number
+Four points, and a line that starts out vertical. In each round the first wrong point, the circled one, turns the line.
+""" + plot("perceptron-by-hand") + r"""
+- **One column decides everything.** \(y\) · score is positive for a right answer. A point with 0 or less is a mistake.
+- **Fixing one point can break another.** The sum \(w\) forgets nothing, so an update for one class pulls against the last update for the other.
+- **It stops at the first line that works.** Nothing in the rule asks for a line with much room on both sides.
+
 #### Logistic regression
 A line gives any number; a probability must stay between 0 and 1. Squeeze the line through an S-curve. The loss punishes confident mistakes hardest: saying 1 % when the answer was yes costs far more than saying 40 %.
 """ + plot("logistic-regression") + r"""
@@ -922,6 +950,14 @@ Apart from a factor 2, this is the slope of linear regression: **(truth − pred
 
 **In practice:** \(e^{w_j}\) is the factor by which the odds change when feature \(j\) grows by 1. If the classes can be separated perfectly, the weights grow for ever; regularization (on by default in scikit-learn) stops that.
 
+#### Logistic regression, number by number
+Five students: hours of study \(x\), and passed (1) or not (0). The student with 3 hours passed, the one with 4 didn't, so no curve can be perfect.
+""" + plot("logistic-by-hand") + r"""
+- **Read a row from left to right:** the score is \(w x + b\), the S-curve makes it a probability \(p\), and the log loss is \(-\log\) of the probability that was given to the true answer.
+- **At the start** every \(p\) is 0.5 and every loss is 0.69. That is what "no idea" costs.
+- **At the end** the means of \(y - p\) and \((y - p) \cdot x\) are 0. The single misses are not: the student with 4 hours still gets 0.61, although the truth is 0.
+- **The two odd students keep the curve soft.** Without them the weights would grow for ever.
+
 #### Softmax regression
 For more than two classes, give each class its own linear score, then turn the scores into shares of one cake.
 """ + plot("softmax-regression") + r"""
@@ -970,6 +1006,13 @@ $$
 The slopes add up to 0: what the true class wins, the others lose.
 
 **In practice:** many neural networks end with exactly this formula, also the ones that write text word by word. Use separate sigmoids instead when several labels may be true at once.
+
+#### Softmax, number by number
+One example with three classes. Class 2 is right, but its score is only the second largest. Each step moves every score against its slope.
+""" + plot("softmax-by-hand") + r"""
+- **e to the score** makes every number positive and stretches the differences: a score that is 1 higher gives a share 2.7 times as large.
+- **The slopes always add up to 0.** The true class gets exactly what the others lose, and the largest wrong class loses most.
+- **The steps get smaller on their own.** When the share of class 2 comes close to 1, share − truth comes close to 0. The loss falls from 1.41 to 0.03.
 
 #### In code
 ```python
@@ -1174,6 +1217,19 @@ It is zero when as many values lie below as above. For the values 1, 2, 3, 4, 10
 | MSE, RMSE | Strongly | The mean |
 | MAE | Little | The median |
 
+#### Mean or median, number by number
+You may give only one guess \(a\) for the five values 1, 2, 3, 4 and 10. Slide it from 1 to 5 and look at the last row of the table.
+""" + plot("constant-by-hand") + r"""
+| Guess \(a\) | Mean of \(y - a\) | Mean squared error | Mean absolute error | Mean of the votes |
+|---|---|---|---|---|
+| 2 | 2 | 14 | 2.4 | 0.4 |
+| **3** (median) | 1 | 11 | **2.2** | **0** |
+| **4** (mean) | **0** | **10** | 2.4 | −0.4 |
+| 5 | −1 | 11 | 3.0 | −0.6 |
+
+- **For squares the distance counts.** The value 10 pulls with force 6 at \(a = 4\), as much as the 1, 2 and 3 together (3 + 2 + 1).
+- **For sizes only the side counts.** The 10 has one vote, like everybody else. Make it 1,000, and the median is still 3.
+
 #### 🧠 Remember
 - Good ranking and honest probabilities are two different things. Check both.
 - Temperature scaling repairs the probabilities without changing the ranking.
@@ -1299,6 +1355,13 @@ Counting *is* the maximum likelihood answer. The same steps give the prior: \(P(
 
 **In practice:** a fast, strong first choice for text. Its probabilities are too extreme, because correlated words are counted as separate evidence.
 
+#### Naive Bayes, number by number
+Training takes one look at the data: count, add 1, divide. Then an email arrives with the words *free*, *offer* and *meeting*.
+""" + plot("counting-by-hand") + r"""
+- **Each word multiplies.** *free* is 0.55 / 0.18 = 3 times as common in spam, so the odds for spam become 3 times as large: from 40 : 60 to 67 : 33.
+- **One word can turn the result.** After *offer* it is 80% spam. *meeting* is 7 times as common in normal mail and brings it down to 36%.
+- **Why add 1?** Without it, *meeting* would have probability 0 in spam. The result would be 0% spam, whatever the other words say.
+
 #### Linear discriminant analysis
 Shine a light so that the shadows of two groups fall apart: the class means far from each other, each class tight.
 """ + plot("linear-discriminant-analysis") + r"""
@@ -1351,6 +1414,14 @@ The best line turns away from the noisy feature.
 
 **In practice:** as a classifier it assumes bell-shaped classes of the same shape. As a reduction it gives at most
 \(K - 1\) dimensions, where \(K\) is the number of classes.
+
+#### The best direction, number by number
+Two classes whose means are (2, 2) apart. The first feature is noisy, the second one is not. Four directions, four rows.
+""" + plot("direction-by-hand") + r"""
+- **gap** is \((w^\top (m_1 - m_0))^2\), and **width** is \(w^\top S_W w\). Their fraction is \(J\).
+- **The largest gap doesn't win.** From mean to mean, the row (1, 1), looks natural. But it collects the noise of the first feature: \(J = 3.2\).
+- **The most quiet direction doesn't win, either.** (0, 1) ignores the first feature completely and also throws away its gap: \(J = 4\).
+- **The formula balances both:** divide each gap by the noise in that feature. (2/4, 2/1) = (0.5, 2) gives \(J = 5\), and no other direction gives more.
 
 #### 🧠 Remember
 - Naive Bayes = prior × one likelihood per feature. Add the logs instead of multiplying.
@@ -1424,6 +1495,13 @@ A point that doesn't touch the street doesn't push: \(a_i = 0\). So \(w\) is bui
 **Example:** two points, (2, 2) of class \(+1\) and (0, 0) of class \(-1\). Both push with \(a = 0.25\), so \(w = 0.25 \cdot (2, 2) - 0.25 \cdot (0, 0) = (0.5, 0.5)\) and \(b = -1\). The width is \(2 / 0.707 = 2.83\), exactly the distance between the two points.
 
 The points with exactly \(y_i (w^\top x_i + b) = 1\) are the **support vectors**. Remove any other point and nothing changes.
+
+#### The street, number by number
+Six points and four streets that all separate the classes. Every street touches the points marked with an arrow.
+""" + plot("street-by-hand") + r"""
+- **The column \(y (w^\top x + b)\)** says how far a point is from the middle line, counted in half street widths. Exactly 1 means that it touches the street.
+- **Short \(w\), wide street:** from the first to the last street, the length of \(w\) falls and the width \(2 / \lVert w \rVert\) grows to 2.83.
+- **The push \(a\)** is 0 for four of the six points. You could delete them and get the same street. Only (2, 2) and (0, 0) hold it.
 
 #### Soft margin
 Real groups overlap. Allow points on the street or across it, but charge for them. \(C\) is the price.
@@ -1531,6 +1609,14 @@ $$
 | \(n, n_L, n_R\) | number of examples in \(S\), \(S_L\) and \(S_R\) |
 
 **In practice:** the two measures nearly always choose the same split. Gini is the default because it needs no logarithm.
+
+#### The best question, number by number
+Eight examples in a row, four of each class. A tree tries every split and writes down one number for each: the gain.
+""" + plot("split-by-hand") + r"""
+- **A pure side has entropy 0.** The split at 3.5 has three blue points and nothing else on its left.
+- **Large sides count more.** *mixed* weighs each entropy with the number of points on that side: (3 · 0 + 5 · 0.72) / 8 = 0.45.
+- **Even splits aren't always good.** The split at 4.5 cuts the data in half, but both sides stay mixed: it has the smallest gain, 0.19.
+- **Ties happen.** 3.5 and 5.5 are equally good. Small changes of the data can tip the balance, which is why single trees are unstable.
 
 #### Growing a tree
 Split, then split each part again. Every question cuts a box in two, so the model is a set of boxes that you can read as rules.
@@ -1696,6 +1782,14 @@ After every round the right and the wrong ones weigh the same. The last stump wo
 
 **In practice:** sensitive to wrong labels, because it keeps raising the weight of points that cannot be learned.
 
+#### AdaBoost, number by number
+Six examples and three stumps. The point at \(x = 5\) sits on the wrong side of the others, so no single stump gets everything right.
+""" + plot("adaboost-by-hand") + r"""
+- **Round 1:** one mistake with weight 0.17. The stump gets the voice 0.80, and the weight of the missed point jumps to 0.50, as much as all others together.
+- **Round 2:** the next stump must get that point right. It pays with two other mistakes, but light ones: the error is only 0.20.
+- **After every round** the wrong points hold exactly half of the weight.
+- **Together** the three voices get 6 of 6 right, although each stump alone fails somewhere.
+
 #### Gradient boosting
 Predict the average. Look at what is left over, let a small tree predict *that*, add a part of it, and repeat. As in golf, each stroke starts where the last one stopped.
 """ + plot("gradient-boosting") + r"""
@@ -1732,6 +1826,13 @@ We can't store one step per example, because new examples need an answer too. So
 | Lowers mainly | Variance | Bias |
 | Too many trees | Harmless | Overfit: use early stopping |
 | Tuning | Little | Learning rate, depth, number of trees |
+
+#### Gradient boosting, number by number
+Five points, and trees with a single question. The model starts with the mean, 5, for everybody.
+""" + plot("boosting-by-hand") + r"""
+- **One round is one table:** residual \(y - F\), then a tree \(h\) that predicts it, then half of the tree is added to \(F\). Half, because the learning rate is 0.5 here.
+- **A leaf can only say one number**, the mean of its residuals. So the point at \(x = 5\) gets +1.67 in the first round, although its residual is 0. Later trees repair that.
+- **The loss** falls from 5.20 to 0.01 after 20 trees. That is the danger, too: with noisy data the last trees would learn the noise.
 
 #### XGBoost
 Plain boosting knows only which way is downhill. XGBoost also measures how the slope *bends*, lays a parabola on the loss and jumps to its lowest point. The same formula scores splits and charges for complexity.
@@ -1778,6 +1879,13 @@ $$
 **Example:** squared error \(\frac{1}{2}(y - F)^2\), and three examples in a leaf that are 2, 4 and 3 too low. The slopes are −2, −4, −3, and each bend is 1. So \(G = -9\), \(Q = 3\), and with \(\lambda = 1\) the leaf says \(9 / 4 = 2.25\). Without the penalty it would be 3, the mean of the residuals. Compare ridge: \(\lambda\) sits in the denominator there, too.
 
 **In practice:** the usual first choice for tables, with LightGBM and CatBoost. Set a learning rate of 0.05–0.1, let early stopping choose the number of trees, then tune depth and `min_child_weight`. Missing values need no filling.
+
+#### XGBoost, number by number
+Six examples with classes 0 and 1. At the start the score is 0 for everybody, so every probability is 0.5. Which split should the first tree use?
+""" + plot("xgboost-by-hand") + r"""
+- **Only four sums per split:** the slopes \(G\) and the bends \(Q\) on both sides. That is why XGBoost is fast: it moves one example at a time from the right side to the left and updates the sums.
+- **The gain by hand,** for the split at 2.5: \(\frac{1}{2} \left( \frac{1^2}{0.5 + 1} + \frac{(-1)^2}{1 + 1} - \frac{0^2}{1.5 + 1} \right) = 0.58\).
+- **\(\lambda\) tames small leaves.** The left leaf holds two examples, both of class 0. Without \(\lambda\) it would say −1 / 0.5 = −2. With \(\lambda = 1\) it says −0.67.
 
 #### 🧠 Remember
 - Forest: many deep trees side by side, less variance. Boosting: many small trees in a row, less bias.
@@ -1872,6 +1980,19 @@ Neither step can make \(J\) larger, and there are only so many ways to group the
 **Example:** a group with the points 1, 2 and 6. The mean is 3, and \(J = 4 + 1 + 9 = 14\). A center at 2 would give \(1 + 0 + 16 = 17\).
 
 **In practice:** the result depends on the start, so use `k-means++` and several restarts (`n_init=10`). Scale the features. It expects round clusters of similar size.
+
+#### k-means, number by number
+Six points in two clear groups. But both centers start in the *same* group. How do they find their way?
+""" + plot("k-means-by-hand") + r"""
+| Round | A | B | Inertia |
+|---|---|---|---|
+| 1 | (1, 1) | (2, 1) | 88.00 |
+| 2 | (1, 2) | (4.5, 4) | 11.75 |
+| 3 | (1.33, 1.67) | (5.33, 5) | 6.00 |
+
+- **Far points pull hard.** In round 1, B wins the whole other group, because it is a little closer. Their mean drags B over there.
+- **Then a point changes sides.** (2, 1) belonged to B in round 1. In round 2 it is closer to A.
+- **It stops when nobody changes sides.** Here the result is good. With another start or other data it may stop too early.
 
 #### Choosing k
 Inertia always falls with more clusters, so look for the **elbow** where it stops falling fast. The **silhouette** asks each point: are you closer to your own group than to the next one?
@@ -2029,6 +2150,13 @@ $$
 
 **In practice:** the likelihood never falls, but it may stop at a poor solution, so restart several times. Choose \(K\) with the lowest BIC. k-means is the special case of equal round bells with hard assignments.
 
+#### EM, number by number
+Six values in two groups, and two bells that start too wide and in the wrong places. The same two steps as in k-means, but with shares.
+""" + plot("em-by-hand") + r"""
+- **E step:** at \(x = 3\), bell A is 0.09 high and bell B 0.06. So A gets 0.09 / (0.09 + 0.06), about 59% of this point (from the unrounded heights).
+- **M step:** the new center of A is a mean in which each point counts with its share: 5.69 / 2.45 = 2.32.
+- **A detour is normal.** A moves from 2.00 to 2.32 first, because it still owns a bit of the far points. As the shares become clear, it returns to 2.00, the mean of 1, 2 and 3.
+
 #### Isolation forest
 Cut the map at random. Someone standing apart is alone after a few cuts; someone in a crowd needs many. The number of cuts *is* the anomaly score.
 """ + plot("isolation-forest") + r"""
@@ -2120,6 +2248,13 @@ So the best \(v\) is a direction that \(\Sigma\) only stretches and doesn't turn
 
 
 **In practice:** center the data always, and scale it when the units differ. The components mix all features, which makes them hard to name. PCA ignores the labels and may discard the direction that separates them.
+
+#### PCA, number by number
+Four points and a line that starts along the first feature. How does a computer find the widest direction? One way is surprisingly simple: multiply by \(\Sigma\) again and again.
+""" + plot("pca-by-hand") + r"""
+- **Shadow** is \(v^\top x\), and the mean of the squared shadows is the variance along \(v\). It starts at 3 and ends at 4.
+- **Why multiplying helps:** \(\Sigma\) stretches the wide direction by 4 and the narrow one by 2. So with every round, the wide part grows twice as much as the narrow one, until nothing else is left. This is called **power iteration**.
+- **At the end \(\Sigma v = 4 v\).** The direction no longer turns, so \(v\) is an eigenvector, and 4 is its eigenvalue: the variance.
 
 #### SVD and reconstruction
 PCA is also compression: describe each picture as the average plus a little of pattern 1, a little of pattern 2 and so on. A few patterns give a readable picture; the rest is detail and noise.
