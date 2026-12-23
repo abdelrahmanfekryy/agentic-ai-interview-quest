@@ -971,19 +971,55 @@
   let figObs = null;
   function watchFigures() {
     figObs?.disconnect();
-    figObs = new IntersectionObserver((es) => es.forEach((e) => {
-      e.target.classList.toggle("playing", e.isIntersecting && !e.target.dataset.paused);
-    }), { threshold: 0.25 });
+    figObs = new IntersectionObserver((es) => es.forEach((e) => playFigure(e.target, e.isIntersecting && !e.target.dataset.paused)), { threshold: 0.25 });
     app.querySelectorAll(".nb-anim").forEach((f) => figObs.observe(f));
+    plotObs?.disconnect();
+    plotObs = new IntersectionObserver((es) => es.forEach((e) => {
+      if (e.isIntersecting) { plotObs.unobserve(e.target); loadPlot(e.target); }
+    }), { rootMargin: "1200px" });
+    app.querySelectorAll(".nb-plot").forEach((f) => plotObs.observe(f));
+  }
+
+  // Computed scenes (.nb-plot) are SMIL animations in files of their own. They are loaded shortly before the
+  // reader gets there, and driven by the clock of their <svg>. The other scenes are CSS animations.
+  let plotObs = null;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  function loadPlot(fig) {
+    const svg = fig.querySelector("svg"), name = fig.dataset.scene;
+    const show = () => {
+      svg.innerHTML = window.SCENES[name];
+      svg.setCurrentTime(calm.matches ? +fig.dataset.ends.split(",").pop() + 1 : 0);   // calm: the finished picture
+      playFigure(fig, fig.classList.contains("playing"));
+    };
+    if (window.SCENES?.[name]) return show();
+    const s = document.createElement("script");
+    s.src = fig.dataset.src;
+    s.onload = show;
+    s.onerror = () => { s.remove(); fig.querySelector("figcaption").textContent += " (this picture couldn't be loaded)"; };
+    document.head.appendChild(s);
+  }
+  function playFigure(fig, on) {
+    fig.classList.toggle("playing", on);
+    if (!fig.classList.contains("nb-plot")) return;
+    const svg = fig.querySelector("svg");
+    if (on && !calm.matches) svg.unpauseAnimations(); else svg.pauseAnimations();
   }
   function setFigPaused(fig, paused) {
     if (paused) fig.dataset.paused = "1"; else delete fig.dataset.paused;
-    fig.classList.toggle("playing", !paused);
+    playFigure(fig, !paused);
     fig.querySelector('[data-act="fig-pause"]').textContent = paused ? "▶ Play" : "⏸ Pause";
   }
 
   // Pause on the finished picture of the next or previous step
   function stepFigure(fig, dir) {
+    if (fig.classList.contains("nb-plot")) {
+      const svg = fig.querySelector("svg"), ends = fig.dataset.ends.split(",").map(Number);
+      const now = svg.getCurrentTime() % (ends[ends.length - 1] + 4);   // 4 seconds of rest before it starts again
+      const cur = ends.findIndex((e) => now < e), n = ends.length;
+      const at = ((cur < 0 ? n - 1 : cur) + dir + n) % n;
+      svg.setCurrentTime(ends[at] + (at === n - 1 ? 0.02 : -0.02));   // the last step ends on the finished picture
+      return setFigPaused(fig, true);
+    }
     const n = +fig.dataset.steps, step = +fig.dataset.step * 1000;
     const anims = fig.querySelector("svg").getAnimations({ subtree: true }).filter((a) => a.animationName !== "nb-flow");
     const now = anims[0].currentTime % anims[0].effect.getTiming().duration;
@@ -1099,6 +1135,7 @@
       case "fig-replay": {
         const f = t.closest(".nb-anim");
         f.querySelector("svg").getAnimations({ subtree: true }).forEach((a) => { a.currentTime = 0; });
+        if (f.classList.contains("nb-plot")) f.querySelector("svg").setCurrentTime(0);
         return setFigPaused(f, false);
       }
       case "nb-back": resume(); return renderQuiz(true);

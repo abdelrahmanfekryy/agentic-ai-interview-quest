@@ -1,0 +1,180 @@
+"""What the reader is told below each computed scene: a caption, then the steps of the story.
+
+A step is (title, explanation) and lasts an equal share of the run, or (title, explanation, end) with
+the share of the run at which it ends.
+"""
+
+STORIES = {
+    "loss-minimization": ("Learning means finding the bottom of the loss curve. The line and the dot are the same model", [
+        ("Try a slope", "The orange lines are the mistakes of this slope."),
+        ("Read its loss", "Every slope has one loss. A bad slope sits high on the curve."),
+        ("Stop at the bottom", "The lowest point of the curve is the best line.")]),
+    "gradient-descent": ("The same curve with three learning rates. Orange is the slope under your feet", [
+        ("Feel the slope", "It tells you which way is down, and how steep it is.", .1),
+        ("Step downhill", "The step is slope × learning rate, so steps shrink near the bottom.", .5),
+        ("Too long a step", "On the right every step lands higher on the other side.")]),
+    "sgd": ("All three made 80 updates, but the first one read 200 rows for each of them and the last one read 1", [
+        ("Same start", "Each path wants to reach the cross in the middle.", .12),
+        ("Fewer rows, rougher path", "A few random rows give a rough direction that is right on average.", .5),
+        ("Noise at the end", "One row at a time never settles. It circles the best point.")]),
+    "feature-scaling": ("Left: one feature is 5 times larger than the other. Right: both have the same scale", [
+        ("Raw: a canyon", "The steep side sends each step to the opposite wall.", .3),
+        ("Scaled: a bowl", "Downhill points straight at the middle, so few steps are enough.", .6),
+        ("Same work, other result", "After 24 steps the raw version still isn't there.")]),
+    "overfitting": ("Training error always likes more flexibility. Error on new data does not", [
+        ("Too simple", "A straight line misses the wave. Both errors are high.", .15),
+        ("Just right", "Degree 5 follows the wave and ignores the noise.", .38),
+        ("Memorizing", "The curve now chases single points, and the validation error explodes.")]),
+    "bias-variance": ("60 fresh samples of the same data, one fit for each. White is the truth", [
+        ("One sample, one fit", "Each thin blue line was fitted to another random sample.", .2),
+        ("Watch the bundle", "Tight means low variance. Wide means every sample tells another story.", .65),
+        ("Compare the average", "Orange far from white means high bias.")]),
+    "cross-validation": ("One fold alone would have reported anything from 0.65 to 0.90", [
+        ("Hide one fold", "Train on four parts, score on the hidden one.", .17),
+        ("Take turns", "Every part is hidden once, so every row is used for both.", .82),
+        ("Average", "Report the mean and the spread, not one lucky number.")]),
+    "data-leakage": ("There is nothing to learn here: labels and features are random", [
+        ("Few features", "Both ways report about 50%, which is the truth.", .15),
+        ("More to pick from", "Picking the best 10 on all rows finds lucky ones, and the score climbs.", .7),
+        ("93% on pure noise", "Picking again inside every fold stays honest at 50%.")]),
+    "linear-regression": ("Each square is one squared error. The best line has the smallest total area", [
+        ("Start anywhere", "A bad line builds huge squares.", .12),
+        ("Shrink the squares", "Each step turns the line so that the average area gets smaller.", .6),
+        ("Nothing left to gain", "Any other line would have a larger total area.")]),
+    "maximum-likelihood": ("Orange shows how likely each point is under the bell curve", [
+        ("Slide the bell", "Points far from the center are very unlikely.", .3),
+        ("Add up the logs", "One badly explained point ruins the total.", .7),
+        ("Best explanation", "The peak is exactly the mean of the data.")]),
+    "ridge-lasso": ("The budget for the weights shrinks from left to right in time. The dot is the best fit inside it", [
+        ("Large budget", "The answer is close to the best fit without a limit."),
+        ("Shrink it", "Orange is the loss curve that just touches the shape."),
+        ("Circle or corner", "The diamond is touched at a corner, where one weight is exactly 0.")]),
+    "perceptron": ("Only mistakes teach. Points on the right side change nothing", [
+        ("Find a mistake", "The circled point is on the wrong side."),
+        ("Turn the line", "Move the boundary a little toward getting it right."),
+        ("Done", "It stops when no point is wrong.", 1)]),
+    "logistic-regression": ("28 students. The curve is the predicted chance of passing", [
+        ("A lazy start", "The curve is flat, so the model is unsure about everybody.", .15),
+        ("Make it steeper", "Orange lines are mistakes. Confident ones cost most.", .5),
+        ("Soft where it's mixed", "Around 4 hours some pass and some fail, so the curve stays soft.")]),
+    "softmax-regression": ("Three classes, three scores, one probability for each", [
+        ("Score every class", "Each class has its own linear score.", .15),
+        ("Turn scores into shares", "At the star the three shares always add up to 1.", .5),
+        ("Regions appear", "Each region belongs to the class with the largest share.")]),
+    "confusion-matrix": ("100 cases, 40 of them really positive. Only the threshold moves", [
+        ("Strict threshold", "Few alarms, nearly all right, but many cases are missed.", .4),
+        ("Loose threshold", "Nothing is missed, but there are many false alarms.", .85),
+        ("You decide", "The model gives scores. The threshold is a business decision.")]),
+    "roc-auc": ("The curve collects every threshold in one picture", [
+        ("Start strict", "At 1.0 nothing is called positive.", .3),
+        ("Move left", "Going up is a real case found. Going right is a false alarm.", .75),
+        ("Measure the area", "0.94: a random positive beats a random negative 94% of the time.")]),
+    "precision-recall": ("Same model, same scores. Only the share of positives changes", [
+        ("Half are positive", "Both curves look great.", .08),
+        ("Positives get rare", "The false alarms now come from a huge pile of negatives.", .7),
+        ("1 in 200", "The left curve never moved. The right one shows the problem.")]),
+    "calibration": ("Dots on the diagonal mean that 80% really means 80%", [
+        ("Too sure of itself", "When it says 95%, only about 80% are positive.", .25),
+        ("Divide the scores", "A temperature above 1 pulls extreme scores to the middle.", .8),
+        ("Honest numbers", "The ranking of the cases is still exactly the same.")]),
+    "regression-metrics": ("One bad row, two ways to measure the damage", [
+        ("All is well", "Both lines agree while the data is clean.", .15),
+        ("One point runs away", "Its squared error grows much faster than its distance.", .65),
+        ("Two answers", "The squared line is dragged along. The absolute one stays.")]),
+    "k-nearest-neighbors": ("The lines from the star show whom it asks", [
+        ("Ask one", "Every odd point gets its own island: overfitting.", .15),
+        ("Ask a few more", "Single odd points are outvoted, and the border calms down.", .6),
+        ("Ask nearly everybody", "Now places no longer matter, and the error rises again.")]),
+    "curse-of-dimensionality": ("Distances from one random point to 1,000 others, divided by their average", [
+        ("1 dimension", "Some points are very near, some very far.", .15),
+        ("More dimensions", "The distances bunch together around the average.", .7),
+        ("1,000 dimensions", "Nearest and farthest are almost the same.")]),
+    "naive-bayes": ("An email is read word by word. The word frequencies are examples", [
+        ("Start with the prior", "Before reading, 40% of all mail is spam.", .16),
+        ("Each word pushes", "\"meeting\" is four times as common in normal mail, so belief drops.", .5),
+        ("Add up the evidence", "After five words the model is 99% sure.")]),
+    "linear-discriminant-analysis": ("The shadows of two classes on a turning line", [
+        ("Cast shadows", "Every point drops straight onto the line."),
+        ("Turn the line", "Along the long side of the cloud the classes mix completely.", .7),
+        ("Best angle", "Means far apart and each class tight: the peak of the curve.")]),
+    "svm-margin": ("All of these streets separate the classes. One is the widest", [
+        ("A narrow street", "It separates the classes, but new points will fall on the wrong side.", .2),
+        ("Turn it", "Two circled points always hold it up.", .65),
+        ("The widest one", "The other points could move or vanish. Nothing would change.")]),
+    "svm-soft-margin": ("Overlapping classes. Circled points are inside the street or across it", [
+        ("Cheap violations", "A small C allows a wide street with many points on it.", .25),
+        ("Raise the price", "The street narrows and fewer points stand on it.", .75),
+        ("Expensive violations", "Now a handful of points decide everything.")]),
+    "kernel-trick": ("The height of a point is its squared distance from the center", [
+        ("Stuck in 2D", "No straight line separates the disc from the ring.", .12),
+        ("Lift the points", "The ring rises higher than the disc.", .52),
+        ("Cut with a plane", "Seen from above, the flat cut is a circle.")]),
+    "information-gain": ("One question, tried at every possible position", [
+        ("Slide the split", "Each side gets an entropy: 0 is pure, 1 is a perfect mix."),
+        ("Draw the gain", "How much clearer did the question make things?", .75),
+        ("Take the peak", "Both measures agree on the best question.")]),
+    "decision-tree": ("Every new leaf cuts one box in two", [
+        ("No question yet", "One box, one answer: half are wrong.", .1),
+        ("Ask the best questions", "A few cuts already find the shape.", .55),
+        ("Ask too many", "Tiny boxes around single points. Error on new data goes up again.")]),
+    "bagging": ("60 trees, each trained on its own random draw of the same data", [
+        ("Jumpy trees", "Each single tree also learns the noise of its own draw.", .15),
+        ("Average them", "Their mistakes point in different directions and cancel out.", .5),
+        ("A limit", "The trees still resemble each other, so the curve goes flat.")]),
+    "random-forest": ("Strong color means the trees agree. Pale means they don't", [
+        ("One tree", "Hard boxes and no doubt anywhere.", .1),
+        ("Let more trees vote", "The votes soften the borders.", .6),
+        ("200 trees", "More trees never hurt. They only stop helping.")]),
+    "adaboost": ("The size of a point is its weight. Each round adds one straight cut", [
+        ("First cut", "One simple rule gets 87% right.", .06),
+        ("Mistakes grow", "Points it got wrong become heavier and attract the next cut.", .55),
+        ("Weighted vote", "Together, 18 simple cuts make a staircase with no mistakes.")]),
+    "gradient-boosting": ("Left is the model so far. Right is what it still gets wrong", [
+        ("Start with the average", "Everything is left over.", .04),
+        ("Fit the leftovers", "A small tree predicts the residuals. 30% of it is added to the model.", .4),
+        ("Repeat", "Each round has less to fix, until only noise is left.")]),
+    "xgboost": ("Three steps on one leaf, to show the idea. The real algorithm takes one step per tree", [
+        ("Lay a parabola", "It matches the loss in height, slope and bend.", .13),
+        ("Jump to its bottom", "One jump covers most of the way.", .45),
+        ("Again", "Using only the slope is far slower: see the orange line.")]),
+    "permutation-importance": ("One column at a time is shuffled, and the model has to predict with it", [
+        ("Shuffle income", "The model loses a third of its accuracy: it needs this.", .25),
+        ("Shuffle the others", "Age matters a little, debt clearly.", .75),
+        ("Shuffle shoe size", "Almost nothing happens, so it wasn't used.")]),
+    "k-means": ("Three badly placed centers find three groups", [
+        ("Assign", "Every point joins its nearest center.", .08),
+        ("Move, then repeat", "Each center walks to the middle of its points.", .7),
+        ("Nothing changes", "When no point switches sides, it's finished.")]),
+    "choosing-k": ("The lines are the distances to the nearest center", [
+        ("Too few", "Long lines: one center serves several groups.", .37),
+        ("Four", "The bend on the left and the peak on the right agree.", .5),
+        ("Too many", "Lines still get shorter, but real groups are cut apart.")]),
+    "hierarchical-clustering": ("Every merge on the left draws one bracket on the right", [
+        ("All alone", "15 points are 15 groups.", .06),
+        ("Join the closest two", "The height of the bracket is their distance.", .8),
+        ("Cut where it's long", "The two tall brackets say: there are three real groups.")]),
+    "dbscan": ("No number of groups was given, only a radius and a minimum crowd", [
+        ("Start in a crowd", "A point with at least 5 points in reach starts a group.", .1),
+        ("Spread", "Everyone in reach joins and passes it on.", .92),
+        ("Leftovers are noise", "Nobody reached the gray points.")]),
+    "gaussian-mixture": ("Colors are mixed by how much a point belongs to each bell", [
+        ("A bad guess", "Both bells cover everything.", .08),
+        ("Share, then refit", "Points are shared out, and each bell moves to its shares.", .45),
+        ("Settled", "Points in between keep belonging to both.")]),
+    "isolation-forest": ("Random cuts until the white point is alone in its box", [
+        ("Cut at random", "A random feature, a random position.", .2),
+        ("The outlier is alone", "It takes 3 cuts on the left.", .35),
+        ("The ordinary point isn't", "In the crowd it takes 13.")]),
+    "pca": ("Both curves always add up to the same total: what the line doesn't keep, it loses", [
+        ("Cast shadows", "Orange points are the shadows of the blue ones."),
+        ("Turn the line", "Wide shadows come with short green lines.", .7),
+        ("The best angle", "Most spread and least distance: the same line.")]),
+    "svd-digits": ("Each picture is the average plus a few patterns, each with its own amount", [
+        ("Only the average", "With 0 patterns all digits look the same.", .08),
+        ("Add patterns", "With 12 numbers instead of 64 you can read them.", .5),
+        ("The rest is detail", "The last 40 patterns add almost nothing.")]),
+    "t-sne": ("420 handwritten digits. The algorithm never sees which digit is which", [
+        ("Start in a heap", "Every digit has 64 pixel values, squeezed into 2D at random.", .06),
+        ("Pull and push", "Similar ones attract each other, all others push away.", .35),
+        ("Islands", "Equal digits ended up together, without any labels.")]),
+}  # fmt: skip

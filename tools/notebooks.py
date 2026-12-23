@@ -9,13 +9,19 @@ Each notebook file (src/notebooks/<exam id>.py) defines
 level: 0 Zero · 1 Basics · 2 Builder · 3 Pro · 4 Hero.
 practice: exam section ids this chapter prepares you for (every section needs at least one chapter).
 terms: the new words this chapter introduces, shown in a "New words" box at the top of the chapter.
+A notebook may also list "everyday": ["feature", …]: terms of its own that are ordinary words in the other
+notebooks. Those may use them freely; the notebook itself still has to explain them before using them.
 
 The no-forward-reference check: every term that any notebook defines is jargon. If a notebook uses a
 jargon word (or its plural or hyphenated form) in a chapter, that same notebook must define it in that
 chapter or an earlier one. So each notebook is self-contained and never uses a word before explaining it.
 """
 import html
+import json
+import pathlib
 import re
+
+SCENES = pathlib.Path(__file__).resolve().parent.parent / "data" / "scenes"
 
 LEVELS = [("🥚", "Zero"), ("🐣", "Basics"), ("🛠️", "Builder"), ("🚀", "Pro"), ("🦸", "Hero")]
 
@@ -34,6 +40,13 @@ ALIASES = {
     "API": [r"APIs"],
     "JSON": [r"JSON"],
     "ACL": [r"ACLs"],
+    "k-nearest neighbors": [r"k-NN"],
+    "support vector machine": [r"SVMs?"],
+    "linear discriminant analysis": [r"LDA"],
+    "principal component analysis": [r"PCA"],
+    "singular value decomposition": [r"SVD"],
+    "ROC curve": [r"ROC"],
+    "Gaussian mixture": [r"Gaussian mixture model"],
 }
 
 
@@ -48,6 +61,10 @@ def _pattern(term):
 
 def visible_text(md):
     """What the reader sees: markdown and SVG text, without tags or attributes."""
+    # computed scenes are loaded later, but their words count too
+    for name in re.findall(r'data-scene="([^"]+)"', md):
+        text = (SCENES / f"{name}.js").read_text(encoding="utf-8")
+        md += json.loads(text.partition('"] = ')[2].rstrip(";\n"))
     md = re.sub(r"<style>.*?</style>|<button.*?</button>", " ", md, flags=re.S)
     s = re.sub(r"<(svg|figure)[^>]*>", " ", md)
     s = re.sub(r"<[^>]+>", " ", s)
@@ -61,8 +78,9 @@ def terms_box(terms):
 
 def check_all(notebooks):
     """notebooks: {exam_id: NOTEBOOK}. Raises SystemExit listing every forward reference."""
-    jargon = {}
+    jargon, everyday = {}, set()
     for nb in notebooks.values():
+        everyday |= set(nb.get("everyday", ()))
         for ch in nb["chapters"]:
             for t in ch.get("terms", {}):
                 jargon.setdefault(t, _pattern(t))
@@ -86,6 +104,8 @@ def check_all(notebooks):
                     continue
                 chap = i - 1  # -1 = intro
                 where = "the intro" if chap < 0 else f"chapter {chap + 1}"
+                if t not in defined_at and t in everyday:
+                    break
                 if t not in defined_at:
                     problems.append(f"{exam_id}: {where} uses '{m.group(0)}' ({t}) but this notebook never defines it")
                 elif defined_at[t] > chap:
