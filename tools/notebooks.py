@@ -47,6 +47,17 @@ ALIASES = {
     "singular value decomposition": [r"SVD"],
     "ROC curve": [r"ROC"],
     "Gaussian mixture": [r"Gaussian mixture model"],
+    "MLP": [r"multilayer perceptrons?"],
+    "CNN": [r"CNNs", r"convolutional neural networks?"],
+    "RNN": [r"RNNs", r"recurrent neural networks?"],
+    "LSTM": [r"LSTMs"],
+    "GAN": [r"GANs"],
+    "VAE": [r"VAEs", r"variational autoencoders?"],
+    "KL divergence": [r"KL"],
+    "batch normalization": [r"batch norm"],
+    "layer normalization": [r"layer norm"],
+    "one-hot vector": [r"one-hot"],
+    "bfloat16": [r"bf16"],
 }
 
 

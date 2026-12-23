@@ -9,6 +9,7 @@ GitHub Pages from `main`, so everything in `data/` is committed.
 ```bash
 python3 tools/build.py              # src/ → data/exams/*.js; also runs all content checks
 uv run tools/draw.py ml/k-means     # draw a computed scene again (or a topic: ml); then run build.py
+uv run tools/test_nets.py           # after changes to src/computed/dl/nets.py: gradients against numerical ones
 python3 -m http.server 8000         # look at the app
 ```
 
@@ -16,7 +17,7 @@ python3 -m http.server 8000         # look at the app
 
 ## Rules for a new topic
 
-A topic is an exam **and** a notebook with the same id. Topic `ml` is the most recent example.
+A topic is an exam **and** a notebook with the same id. Topic `dl` is the most recent example.
 
 | File | What |
 |---|---|
@@ -58,7 +59,8 @@ The base state is the finished picture, so that it also makes sense without move
     `draw(i, *axes)`, which uses ordinary matplotlib calls. Extend `tosvg.py` if a kind of shape is missing.
   - Two linked panels work best: the data on one side, the number being computed on the other.
   - Caption and steps (three, short) go into `stories.py`, with the share of the run at which each step ends.
-  - Place it with `plot("name")`. The app loads the file only when the reader gets near it. Keep it below 500 KB.
+  - "Number by number" scenes use the table in `src/computed/sheet.py`.
+  - Place it with `plot("name")`, made by `placer("<id>")` from `src/plots.py`. The app loads the file only when the reader gets near it. Keep it below 500 KB.
 - Colors have fixed meanings: `BLUE`, `ORANGE`, `AQUA` for groups, in this order (they can be told apart with color
   blindness); in hand-built scenes the kinds `k1`–`k7` of `styles.css`. With more groups, add labels or shapes.
 

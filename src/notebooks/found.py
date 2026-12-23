@@ -231,7 +231,7 @@ If the parts of \(q\) and \(k\) have variance 1, then \(\operatorname{Var}(q\cdo
 
 $$\operatorname{softmax}([24,\,8,\,0])\approx[1.00,\,0.00,\,0.00]\qquad\operatorname{softmax}\!\left(\frac{[24,\,8,\,0]}{\sqrt{64}}\right)=[0.84,\,0.11,\,0.04]$$
 
-The first is one-hot, and training barely learns from it; the second keeps the order but stays soft.
+The first gives everything to one word, and training barely learns from it; the second keeps the order but stays soft.
 
 #### Numbers: why long prompts are expensive
 Every token is scored against every token, so the work per attention head per layer is \(n^{2}\) for \(n\) tokens:
@@ -251,6 +251,8 @@ ch(2, "One full transformer layer", ["1"], {
     "LayerNorm": "Rescaling a vector to a standard size before a step, so numbers don't grow or shrink out of control.",
     "RMSNorm": "A simpler, faster LayerNorm: just divide the vector by its typical size. Used by Llama, Qwen and Mistral.",
     "activation function": "A simple rule applied to each number, such as \"negatives become 0\". Without it, stacking layers would add nothing.",
+    "ReLU": "The simplest activation function: negative numbers become 0, positive ones stay.",
+    "GELU": "A smooth version of ReLU.",
 }, r"""
 #### 🪨 Caveman version
 > A word walks down a **long road**. At each stop, helpers look at it and hand it a **note**: "you are about a cat", "you are in the past". The word never gets replaced; it just **collects notes**. After 32 stops it knows enough for the model to guess the next word.
@@ -311,6 +313,7 @@ The same MLP is used for every word, but words don't see each other here. Much o
 ch(2, "The transformer family", ["1"], {
     "encoder": "A transformer that reads a whole text at once, with every word seeing all the others, and returns one vector per word.",
     "decoder": "A transformer that writes: every word sees only earlier words, and the output is the next word.",
+    "LSTM": "An RNN with gates that decide what to keep in its memory and what to erase.",
     "cross-attention": "Attention between two texts: the queries come from the text being written, the keys and values from the text being read.",
     "RNN": "Recurrent neural network: the older design that reads one word at a time and carries a single memory along. The LSTM is an improved version.",
 }, r"""
@@ -361,6 +364,7 @@ The last row is the price transformers pay, and why long prompts are expensive. 
 ch(2, "From vector to word, and how it learns", ["1", "2"], {
     "unembedding matrix": "The last matrix of an LLM: one row per known token. Comparing the final vector with each row gives the logits.",
     "start token": "A special token (often written `<BOS>`, beginning of sequence) placed before a text, so the first real word also has something to follow.",
+    "backpropagation": "The method that finds, in one pass from the end back to the start, how each parameter should change to lower the loss.",
     "mixture of experts": "MoE for short: a layer with many MLPs (experts), where a router picks only a few of them for each token.",
 }, r"""
 #### 🪨 Caveman version
@@ -622,6 +626,8 @@ ch(4, "Training that generalizes", ["5"], {
     "epoch": "One full pass over the training set.",
     "overfitting": "When a model memorizes its training examples instead of learning the general pattern, so it does worse on new data.",
     "early stopping": "Stopping training (and keeping the best saved version) when the validation loss stops improving.",
+    "weight decay": "Shrinking every parameter by a tiny percentage at each training step.",
+    "dropout": "Setting random numbers inside the model to 0 at each training step, so it can't rely on any single one.",
     "regularization": "Techniques that discourage memorizing, such as weight decay or dropout, or using a smaller model.",
 }, r"""
 #### 🪨 Caveman version

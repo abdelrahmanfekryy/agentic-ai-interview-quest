@@ -849,6 +849,7 @@ ch(1, 'From lines to categories', ['2'], {
     'sigmoid': 'The S-shaped curve that squeezes any number into a probability between 0 and 1.',
     'logit': 'The raw score before it is turned into a probability.',
     'logistic regression': 'A linear score put through a sigmoid. Despite its name, it is a classifier.',
+    'cross-entropy': 'Another name for the log loss: minus the logarithm of the probability given to the true class.',
     'softmax': 'Turns several scores into probabilities that add up to 1.',
 }, r"""
 #### 🪨 Caveman version
@@ -2301,6 +2302,7 @@ Here \(v_j\) is column \(j\) of \(V\) and \(n\) the number of rows. So the patte
 # ─────────────────────────────────────────────── 21 · Hero
 ch(4, 'Maps of data', ['7'], {
     't-SNE': 'Draws points with many features on a flat map so that neighbors stay neighbors.',
+    'KL divergence': 'A number for how different two probability distributions are. 0 means equal.',
     'perplexity': 'About how many neighbors each point should care about in t-SNE.',
     'UMAP': 'A faster relative of t-SNE that can also place new points.',
 }, r"""

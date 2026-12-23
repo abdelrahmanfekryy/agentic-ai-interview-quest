@@ -68,7 +68,7 @@ def build():
     nbs = {path.stem: load(path).NOTEBOOK for path in sorted((SRC / "notebooks").glob("*.py"))}
     n_terms = nbtools.check_all(nbs)
     print(f"notebooks: {len(nbs)}, {sum(len(n['chapters']) for n in nbs.values())} chapters, {n_terms} terms, no forward references")
-    for path in sorted((SRC / "exams").glob("e*.py")):
+    for path in sorted((SRC / "exams").glob("e*.py"), key=lambda p: int(p.stem[1:].partition("_")[0])):
         mod = load(path)
         ex, qs = mod.EXAM, mod.QUESTIONS
         attach_examples(ex["id"], qs)

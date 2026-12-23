@@ -5,7 +5,7 @@ side of the job, with explanations under every answer.
 
 ▶ **Play: https://abdelrahmanfekryy.github.io/agentic-ai-interview-quest/**
 
-## Topic exams (160 questions)
+## Topic exams (188 questions)
 
 | Exam | Sections |
 |---|---|
@@ -18,6 +18,7 @@ side of the job, with explanations under every answer.
 | 🏗️ System design case studies | IT-support agent · Arabic bank policy assistant (on-prem) · Real-time voice agent · Document extraction · Reusable platform |
 | 🧭 Technical leadership & code review | Reviewing agent code · Vague request → measurable outcome · Decisions & delegation |
 | 📈 Classical machine learning | Learning & validation · Linear models · Metrics & calibration · Neighbors, Bayes & SVMs · Trees & ensembles · Clustering & anomalies · Dimensionality reduction |
+| 🧬 Deep learning | Networks & backpropagation · Gradients, activations & normalization · Optimizers & learning rates · Generalization · Images & transfer learning · Sequences & attention · Generative & self-supervised models · Training in practice |
 
 ## 📓 Study notebooks: from zero to hero
 
@@ -53,10 +54,11 @@ Questions live in `src/exams/*.py` (helpers in `src/qlib.py`), and their example
 keyed by a unique piece of the question's text. The build fails if a question has no example.
 Notebooks live in `src/notebooks/<exam id>.py` as ordered chapters with `terms` and `practice` lists (see `tools/notebooks.py`); diagrams come from `src/svg.py`. The animated diagrams come from `src/anim.py` (the scene builder and the foundations scenes), `src/anim_agents.py`, `src/anim_rag.py` and `src/anim_evals.py`: plain SVG + CSS, no libraries.
 
-The 66 scenes of the machine learning notebook are **computed**: `src/computed/ml/` runs each method on data, and
-`tools/draw.py` turns the result into animated SVG in `data/scenes/`, which the app loads when you scroll near it. Drawing
+The 66 scenes of the machine learning notebook and 65 of the 76 scenes of the deep learning notebook are **computed**:
+`src/computed/ml/` and `src/computed/dl/` run each method on data, and `tools/draw.py` turns the result into animated SVG in `data/scenes/`, which the app loads when you scroll near it. Drawing
 them again needs [uv](https://docs.astral.sh/uv/): `uv run tools/draw.py ml/k-means` (or `ml` for all). `src/anim_ml.py`
-places them in the notebook. The rules for adding a topic are in [CLAUDE.md](CLAUDE.md).
+and `src/anim_dl.py` place them in the notebooks. The networks are trained with a small NumPy library, `src/computed/dl/nets.py`;
+`uv run tools/test_nets.py` checks its gradients. The rules for adding a topic are in [CLAUDE.md](CLAUDE.md).
 
 Rebuild the site data with:
 

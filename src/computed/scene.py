@@ -132,6 +132,15 @@ def regions(ax, a, b, predicted):
     ax.pcolormesh(a, b, predicted.reshape(a.shape), cmap=REGIONS, vmin=0, vmax=2, zorder=0)
 
 
+def photo(ax, pixels, title, low=0, high=1):
+    """A small picture without axes, each pixel one square."""
+    ax.imshow(pixels, cmap=PIXELS, vmin=low, vmax=high)
+    label(ax, title, ticks=False)
+    ax.grid(False)
+    for side in ("left", "bottom"):
+        ax.spines[side].set_visible(False)
+
+
 def curve(ax, x, y, upto, color=BLUE, name=None):
     """A line up to and including point `upto`, with a dot at its end."""
     ax.plot(x[: upto + 1], y[: upto + 1], color=color, label=name)
