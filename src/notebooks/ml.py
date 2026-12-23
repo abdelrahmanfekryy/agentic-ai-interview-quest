@@ -491,6 +491,32 @@ $$
 | \(\mu, \sigma\) | center and width of the bell curve; here \(\theta\) is \(\mu\) |
 | \(\exp, \pi\) | exponential function, and 3.14159… |
 
+**How we get there.** The recipe is the one from the line: write the formula, take the slope, set it to zero. The logarithm of one bell value is short, because \(\log\) and \(\exp\) cancel:
+
+$$
+\ell(\mu, \sigma) = \sum_{i=1}^{n} \log p(x_i \mid \mu, \sigma) = -n \log \sigma - n \log \sqrt{2\pi} - \frac{1}{2\sigma^2} \sum_{i=1}^{n} (x_i - \mu)^2
+$$
+
+Slope for the center, set to zero:
+
+$$
+\frac{\partial \ell}{\partial \mu} = \frac{1}{\sigma^2} \sum_{i=1}^{n} (x_i - \mu) = 0
+\;\;\Rightarrow\;\;
+\boxed{\hat{\mu} = \frac{1}{n} \sum_{i=1}^{n} x_i}
+$$
+
+Slope for the width, set to zero (multiply by \(\sigma^3\) and solve):
+
+$$
+\frac{\partial \ell}{\partial \sigma} = -\frac{n}{\sigma} + \frac{1}{\sigma^3} \sum_{i=1}^{n} (x_i - \mu)^2 = 0
+\;\;\Rightarrow\;\;
+\boxed{\hat{\sigma}^2 = \frac{1}{n} \sum_{i=1}^{n} (x_i - \hat{\mu})^2}
+$$
+
+Here \(\ell\) is the log-likelihood, and the hats mark the best values. So the plain mean isn't just a habit: it is the most likely center. For the eight points in the picture, \(\hat{\mu} = 32.1 / 8 = 4.01\).
+
+**From the bell to the squared error.** Put a line in the center of the bell, \(\mu_i = w x_i + b\), where \(w\) and \(b\) are its slope and intercept and \(y_i\) the true value. The only part of \(\ell\) that depends on the line is \(-\frac{1}{2\sigma^2} \sum_i (y_i - w x_i - b)^2\). Making it as large as possible means making the squared error as small as possible.
+
 **Why it matters:** it explains where losses come from. Bell-shaped noise gives the **squared error**; a coin flip gives the **log loss**; heavy-tailed (Laplace) noise gives the **absolute error**.
 
 #### 🧠 Remember
@@ -605,6 +631,39 @@ $$
 | \(t\) | how many standard errors the slope is away from 0 | 3.32 / 0.59 = 5.6 |
 | \(t^{*}\) | how many are needed for 95%: about 2, a bit more with few rows | 2.23 |
 
+**How we get the standard error.** Start from the formula for the slope. It is a weighted sum of the \(y_i\):
+
+$$
+\hat{w} = \sum_{i=1}^{n} c_i y_i
+\qquad
+c_i = \frac{x_i - \bar{x}}{\sum_{k=1}^{n} (x_k - \bar{x})^2}
+$$
+
+Now put in where the data comes from, \(y_i = w x_i + b + \varepsilon_i\). Because \(\sum_i c_i = 0\) and \(\sum_i c_i x_i = 1\), the intercept disappears and the true slope is left, plus noise:
+
+$$
+\hat{w} = w + \sum_{i=1}^{n} c_i \varepsilon_i
+$$
+
+The noise is 0 on average, so \(\hat{w}\) is **right on average** ("unbiased"). For independent errors variances add up, and a factor \(c_i\) counts squared:
+
+$$
+\text{Var}(\hat{w}) = \sigma^2 \sum_{i=1}^{n} c_i^2 = \frac{\sigma^2}{\sum_{i=1}^{n} (x_i - \bar{x})^2}
+\;\;\Rightarrow\;\;
+\boxed{\text{SE} = \frac{s}{\sqrt{\sum_{i=1}^{n} (x_i - \bar{x})^2}}}
+$$
+
+The last step takes the square root and replaces the unknown \(\sigma\) by its estimate \(s\). Why \(n - 2\) in \(s\)? The line was chosen to lie close to exactly these points, so the residuals are a little too small. They must obey two equations (they add up to 0, also after multiplying by \(x_i\)), so only \(n - 2\) of them are free.
+
+| New symbol | Meaning |
+|---|---|
+| \(c_i\) | pull of row \(i\) on the slope: large at the ends, 0 in the middle |
+| \(w, b\) | the true slope and intercept |
+| \(\varepsilon_i\) | random error of row \(i\), with variance \(\sigma^2\) |
+| \(\text{Var}\) | variance over many repeated samples |
+
+**What it says about our deliveries:**
+
 - **Confidence interval:** 3.32 ± 2.23 · 0.59, so from **2.00 to 4.64** minutes per km. The truth (3) is inside.
 - **p-value:** assume that distance does not matter, so the true slope is 0. How often would chance alone put the slope 5.6 or more standard errors away from it? About 2 times in 10,000. So "no relation" is hard to believe.
 
@@ -708,6 +767,46 @@ $$
 | \(\lvert w_j \rvert\) | its size without the sign |
 | \(\lambda\) | strength of the penalty; a larger \(\lambda\) is a smaller budget |
 
+**How we get there.** Take one feature, with the means already subtracted, so that \(b\) disappears. Two sums are all we need: \(S = \sum_i x_i^2\) and \(P = \sum_i x_i y_i\). Without a penalty the best weight is \(P / S\).
+
+**Ridge:** take the slope and set it to zero.
+
+$$
+\frac{\partial L_{\text{ridge}}}{\partial w} = -2 (P - w S) + 2 \lambda w = 0
+\;\;\Rightarrow\;\;
+\boxed{w = \frac{P}{S + \lambda}}
+$$
+
+The penalty makes the *denominator* larger. The weight shrinks, but it reaches 0 only for an endless \(\lambda\).
+
+**Lasso:** the slope of \(\lvert w \rvert\) is \(+1\) for positive \(w\) and \(-1\) for negative \(w\). For \(P > 0\):
+
+$$
+-2 (P - w S) + \lambda = 0
+\;\;\Rightarrow\;\;
+\boxed{w = \frac{P - \lambda / 2}{S} \;\text{ if } P > \lambda / 2, \text{ otherwise } 0}
+$$
+
+The penalty *subtracts* a fixed amount. If \(P\) is smaller than that amount, moving away from 0 costs more than it gains, so the weight stays at **exactly 0**. (For negative \(P\) it is the mirror image.)
+
+**With the four points of chapter 5**, \(S = 5\) and \(P = 9\):
+
+| \(\lambda\) | Ridge: \(9 / (5 + \lambda)\) | Lasso: \((9 - \lambda/2) / 5\) |
+|---|---|---|
+| 0 | 1.80 | 1.80 |
+| 5 | 0.90 | 1.30 |
+| 20 | 0.36 | **0** |
+
+**With many features**, ridge still has a direct solution. The steps are the same as in chapter 5:
+
+$$
+-2 X^\top (y - Xw) + 2 \lambda w = 0
+\;\;\Rightarrow\;\;
+\boxed{\hat{w} = (X^\top X + \lambda I)^{-1} X^\top y}
+$$
+
+\(X\) is the table of centered features, \(y\) the vector of centered true values, and \(I\) the identity matrix: ones on the diagonal, zeros elsewhere. Adding \(\lambda\) to the diagonal makes the inverse exist, even if features are copies of each other. The lasso has no such formula for many features. Programs apply the one-feature rule to one weight after the other until nothing changes.
+
 | | Ridge (L2) | Lasso (L1) | Elastic net |
 |---|---|---|---|
 | Weights | All small, none zero | Many exactly zero | Some zero |
@@ -757,6 +856,17 @@ The two updates run only when example \(i\) is misclassified.
 | \(\eta\) | learning rate |
 | \(\leftarrow\) | "is replaced by" |
 
+**How we get there.** The rule is gradient descent on a very simple loss. For the true class \(y_i\), the product \(y_i (w^\top x_i + b)\) is positive if the answer is right. So charge only for negative values:
+
+$$
+\ell_i = \max\left(0, -y_i (w^\top x_i + b)\right)
+$$
+
+- **Right answer:** the loss is 0 and flat, so there is no step.
+- **Wrong answer:** the slopes are \(-y_i x_i\) for \(w\) and \(-y_i\) for \(b\). A step of length \(\eta\) downhill *adds* \(\eta y_i x_i\) and \(\eta y_i\).
+
+**Example:** \(w = (1, -1)\), \(b = 0\), \(\eta = 1\), and a point \(x_i = (1, 2)\) of class \(+1\). Its score is \(1 - 2 = -1\): wrong. After the step, \(w = (2, 1)\) and \(b = 1\), so the score is \(2 + 2 + 1 = 5\): right.
+
 **In practice:** it stops only if a line can separate the classes, and it takes *any* such line. Logistic regression fixes the first problem, the widest street of chapter 13 the second.
 
 #### Logistic regression
@@ -785,6 +895,31 @@ $$
 | \(p_i\) | predicted probability for example \(i\) |
 | \(\frac{p}{1-p}\) | the odds; their logarithm is linear in \(x\) |
 
+**How we get the loss.** The model gives class 1 the probability \(p_i\) and class 0 the rest, \(1 - p_i\). Both cases fit into one expression, \(p_i^{y_i} (1 - p_i)^{1 - y_i}\). Multiply over all examples, take the logarithm, flip the sign and divide by \(n\): that is \(L\). So log loss *is* maximum likelihood.
+
+**How we get its slope.** Call the score \(z_i = w^\top x_i + b\). The S-curve has a very handy slope, \(\frac{\partial p_i}{\partial z_i} = p_i (1 - p_i)\). Go from the loss to the score, one link at a time:
+
+$$
+\frac{\partial L}{\partial z_i}
+= -\frac{1}{n} \left[ \frac{y_i}{p_i} - \frac{1 - y_i}{1 - p_i} \right] p_i (1 - p_i)
+= -\frac{1}{n} \left[ y_i (1 - p_i) - (1 - y_i) p_i \right]
+= -\frac{1}{n} (y_i - p_i)
+$$
+
+Everything complicated cancels. The score changes by \(x_i\) when \(w\) changes, and by 1 when \(b\) does:
+
+$$
+\boxed{\nabla_w L = -\frac{1}{n} \sum_{i=1}^{n} (y_i - p_i) \, x_i
+\qquad
+\frac{\partial L}{\partial b} = -\frac{1}{n} \sum_{i=1}^{n} (y_i - p_i)}
+$$
+
+Apart from a factor 2, this is the slope of linear regression: **(truth − prediction) · feature**, averaged.
+
+**Why there is no direct solution.** Setting this to zero gives \(\sum_i (y_i - p_i) x_i = 0\), but \(w\) sits inside the S-curve of every \(p_i\) and can't be moved to one side. So we walk downhill. The loss is a bowl without side valleys, so the walk ends at the best place. One thing can be read off, though: at the end \(\sum_i p_i = \sum_i y_i\), so the average predicted probability equals the true share of class 1.
+
+**One step by hand:** one example with \(x = 2\), \(y = 1\), starting at \(w = b = 0\). Then \(p = 0.5\), and the loss is 0.69. The slopes are \(-0.5 \cdot 2 = -1\) for \(w\) and \(-0.5\) for \(b\). With learning rate 0.1, we get \(w = 0.1\) and \(b = 0.05\). Now \(p = 0.56\), and the loss is 0.58.
+
 **In practice:** \(e^{w_j}\) is the factor by which the odds change when feature \(j\) grows by 1. If the classes can be separated perfectly, the weights grow for ever; regularization (on by default in scikit-learn) stops that.
 
 #### Softmax regression
@@ -809,6 +944,30 @@ $$
 | \(L\) | cross-entropy loss |
 | \(n\) | number of examples |
 | \(p_{i, y_i}\) | probability that example \(i\) received for its true class \(y_i\) |
+
+**How we get the slope.** For one example with true class \(c\), the loss is \(-\log p_c\). The logarithm turns the fraction into a difference:
+
+$$
+-\log p_c = -s_c + \log \sum_{j=1}^{K} e^{s_j}
+$$
+
+Change the score \(s_k\) a little. The first part reacts only if \(k\) is the true class. The slope of the second part is \(e^{s_k} / \sum_j e^{s_j}\), and that is just \(p_k\):
+
+$$
+\boxed{\frac{\partial (-\log p_c)}{\partial s_k} = p_k - [k = c]}
+$$
+
+\([k = c]\) is 1 for the true class and 0 for all others. So it is again **prediction − truth**. The slope for the weights \(w_k\) is this number times \(x\). As before there is no direct solution, only steps downhill.
+
+**Example:** scores 2, 1, 0, and the second class is true.
+
+| Class | \(s_k\) | \(p_k\) | \(p_k - [k = c]\) | A step downhill makes the score |
+|---|---|---|---|---|
+| 1 | 2 | 0.67 | +0.67 | smaller |
+| 2 (true) | 1 | 0.24 | −0.76 | larger |
+| 3 | 0 | 0.09 | +0.09 | a little smaller |
+
+The slopes add up to 0: what the true class wins, the others lose.
 
 **In practice:** many neural networks end with exactly this formula, also the ones that write text word by word. Use separate sigmoids instead when several labels may be true at once.
 
@@ -990,6 +1149,26 @@ $$
 | \(\text{MAE}\) | mean absolute error, in the units of \(y\) |
 | \(R^2\) | share of the variance explained: 1 is perfect, 0 is no better than the mean, below 0 is worse |
 
+**How we get the best constant.** Suppose you must give the *same* prediction \(a\) for everybody. Which one is best?
+
+**Squared error:** set the slope to zero.
+
+$$
+\frac{\partial}{\partial a} \frac{1}{n} \sum_{i=1}^{n} (y_i - a)^2 = -\frac{2}{n} \sum_{i=1}^{n} (y_i - a) = 0
+\;\;\Rightarrow\;\;
+\boxed{a = \bar{y}, \text{ the mean}}
+$$
+
+**Absolute error:** the slope of \(\lvert y_i - a \rvert\) is \(-1\) if \(y_i\) lies above \(a\), and \(+1\) if it lies below. The *distance* no longer matters, only the side:
+
+$$
+\frac{\partial}{\partial a} \frac{1}{n} \sum_{i=1}^{n} \lvert y_i - a \rvert = \frac{(\text{number below } a) - (\text{number above } a)}{n}
+\;\;\Rightarrow\;\;
+\boxed{a = \text{the median}}
+$$
+
+It is zero when as many values lie below as above. For the values 1, 2, 3, 4, 100 the mean is 22 and the median is 3. That is the whole story of outliers in one line.
+
 | | Pulled by outliers | Best constant prediction |
 |---|---|---|
 | MSE, RMSE | Strongly | The mean |
@@ -1061,6 +1240,7 @@ $$
 ch(2, 'Counting evidence', ['4'], {
     'prior': 'What you believe before you see any evidence.',
     'posterior': 'What you believe after the evidence.',
+    'Lagrange multiplier': 'A trick for "make this as large as possible, but obey that rule". At the best allowed point, the slope of the goal is a multiple of the slope of the rule. That multiple is the multiplier.',
     'naive Bayes': 'A classifier that lets every feature push the belief up or down, as if they were independent.',
     'linear discriminant analysis': 'Finds the direction in which the classes separate best (LDA).',
 }, r"""
@@ -1095,6 +1275,28 @@ $$
 | \(\alpha\) | smoothing, usually 1 |
 | \(V\) | number of different words |
 
+**How we get the first formula.** Write the probability of "class \(c\) *and* features \(x\)" in two ways: \(P(c \mid x) P(x) = P(x \mid c) P(c)\). Divide by \(P(x)\). The naive part is to replace \(P(x \mid c)\) by a product over the single words.
+
+**How we get the word probabilities.** Use maximum likelihood. Call the unknown probabilities of class \(c\) \(q_1, \ldots, q_V\). Word \(j\) was seen \(N_{jc}\) times, so the log-likelihood is \(\sum_j N_{jc} \log q_j\). Without a rule every \(q_j\) would grow, but they must add up to 1. This is a job for a **Lagrange multiplier** \(m\): at the best point, moving a bit of probability from one word to another can't help, so all slopes must be equal.
+
+$$
+\frac{\partial}{\partial q_j} \sum_{k=1}^{V} N_{kc} \log q_k = \frac{N_{jc}}{q_j} = m \text{ for every } j
+\;\;\Rightarrow\;\;
+q_j = \frac{N_{jc}}{m}
+$$
+
+The probabilities add up to 1, so \(m\) must be the sum of all counts, \(N_c\):
+
+$$
+\boxed{q_j = \frac{N_{jc}}{N_c}}
+$$
+
+Counting *is* the maximum likelihood answer. The same steps give the prior: \(P(c)\) is the share of class \(c\) in the data.
+
+**Where \(\alpha\) comes from.** Pretend you had seen every word \(\alpha\) times more. Each count grows by \(\alpha\), and the total grows by \(\alpha V\). That is the formula above.
+
+**Example:** three words with counts 3, 1, 0. Counting gives 0.75, 0.25, 0, and that zero would wipe out any email with the third word. With \(\alpha = 1\) it becomes 4/7, 2/7, 1/7.
+
 **In practice:** a fast, strong first choice for text. Its probabilities are too extreme, because correlated words are counted as separate evidence.
 
 #### Linear discriminant analysis
@@ -1121,6 +1323,31 @@ $$
 | \(S_W\) | scatter within the classes |
 | \(n_c\) | number of points per class, equal here; it only scales \(J\) |
 | \(x_i\) | point \(i\), summed over the points of class \(c\) |
+
+**How we get there.** Write \(d = m_1 - m_0\) for the distance between the means. \(J\) is a fraction, and at its largest value its slope is zero. The rule for fractions says: (slope of the top) · bottom = top · (slope of the bottom).
+
+$$
+2 (w^\top d) \, d \cdot (w^\top S_W w) = (w^\top d)^2 \cdot 2 S_W w
+$$
+
+Everything in round brackets is a plain number. Divide by the numbers and only directions are left:
+
+$$
+S_W w = \frac{w^\top S_W w}{w^\top d} \, d
+\;\;\Rightarrow\;\;
+\boxed{\hat{w} \propto S_W^{-1} (m_1 - m_0)}
+$$
+
+The factor doesn't matter, because \(J\) is the same for \(w\) and \(2w\).
+
+**Example:** \(d = (2, 2)\), and the classes are wide in the first feature: variances 4 and 1, so \(S_W^{-1}\) divides by 4 and by 1.
+
+| Direction \(w\) | \((w^\top d)^2\) | \(w^\top S_W w\) | \(J\) |
+|---|---|---|---|
+| straight from mean to mean, (2, 2) | 64 | 20 | 3.2 |
+| the formula, (2/4, 2/1) = (0.5, 2) | 25 | 5 | **5.0** |
+
+The best line turns away from the noisy feature.
 
 **In practice:** as a classifier it assumes bell-shaped classes of the same shape. As a reduction it gives at most
 \(K - 1\) dimensions, where \(K\) is the number of classes.
@@ -1161,6 +1388,41 @@ $$
 | \(w^\top x_i + b\) | 0 on the middle line, \(\pm 1\) on the two sides |
 | \(\ge 1\) | every point is on its own side and off the street |
 
+**How we get the width.** Take a point \(x_+\) on one side of the street and \(x_-\) on the other. They obey \(w^\top x_+ + b = 1\) and \(w^\top x_- + b = -1\). Subtract the two: \(w^\top (x_+ - x_-) = 2\). The width is the part of \(x_+ - x_-\) that points straight across, so divide by the length of \(w\):
+
+$$
+\text{width} = \frac{w^\top (x_+ - x_-)}{\lVert w \rVert} = \frac{2}{\lVert w \rVert}
+$$
+
+Widest street = shortest \(w\). The square and the \(\frac{1}{2}\) only make the slope simple: it is \(w\) itself.
+
+**How we get \(w\).** There is one rule per point, so there is one Lagrange multiplier \(a_i \ge 0\) per point: how hard it pushes against the street. At the best place, the slopes for \(w\) and \(b\) are zero:
+
+$$
+\mathcal{L} = \frac{1}{2} \lVert w \rVert^2 - \sum_{i=1}^{n} a_i \left[ y_i (w^\top x_i + b) - 1 \right]
+$$
+
+$$
+\frac{\partial \mathcal{L}}{\partial w} = 0
+\;\Rightarrow\;
+\boxed{w = \sum_{i=1}^{n} a_i y_i x_i}
+\qquad
+\frac{\partial \mathcal{L}}{\partial b} = 0
+\;\Rightarrow\;
+\sum_{i=1}^{n} a_i y_i = 0
+$$
+
+A point that doesn't touch the street doesn't push: \(a_i = 0\). So \(w\) is built from the points at the side only. Finding the \(a_i\) needs a program (a quadratic solver); there is no formula to write down.
+
+| New symbol | Meaning |
+|---|---|
+| \(x_+, x_-\) | a point on each side of the street |
+| \(a_i\) | push of point \(i\); 0 for all points away from the street |
+| \(\mathcal{L}\) | the goal with all the rules built in |
+| \(n\) | number of points |
+
+**Example:** two points, (2, 2) of class \(+1\) and (0, 0) of class \(-1\). Both push with \(a = 0.25\), so \(w = 0.25 \cdot (2, 2) - 0.25 \cdot (0, 0) = (0.5, 0.5)\) and \(b = -1\). The width is \(2 / 0.707 = 2.83\), exactly the distance between the two points.
+
 The points with exactly \(y_i (w^\top x_i + b) = 1\) are the **support vectors**. Remove any other point and nothing changes.
 
 #### Soft margin
@@ -1178,6 +1440,8 @@ $$
 | \(n\) | number of points |
 | \(x_i, y_i\) | features and class (\(-1\) or \(+1\)) of point \(i\) |
 | \(\max(0, \ldots)\) | hinge loss: 0 for points clear of the street, then growing with the distance |
+
+**What changes in the derivation.** Almost nothing: \(w\) is still a sum over the points, each with its push. But a point may now give up and pay \(C\) instead, so no push can be larger than \(C\). That is why a small \(C\) spreads the work over many points, and why a single strange point can't turn the street on its own.
 
 **In practice:** small \(C\): wide street, more bias. Large \(C\): narrow street, more variance. Search it on a logarithmic scale.
 
@@ -1286,6 +1550,8 @@ $$
 | \(\lvert T \rvert\) | its number of leaves |
 | \(\alpha\) | price of a leaf; a larger \(\alpha\) prunes more |
 | \(R_\alpha(T)\) | what pruning minimizes |
+
+**How a leaf gets its answer.** A leaf gives everyone in its box the same answer, so it is the best constant of chapter 10 again. For numbers and squared error that is the **mean** of the box. For classes, maximum likelihood gives the **share** of each class in the box, by counting, as in chapter 12. The *questions* have no such formula: the tree tries every feature and threshold and keeps the best. It looks only one step ahead, so the whole tree needn't be the best one possible.
 
 | Strong | Weak |
 |---|---|
@@ -1397,6 +1663,37 @@ $$
 | \(Z_t\) | the number that makes the weights sum to 1 again |
 | \(F(x)\) | final answer: the weighted vote |
 
+**How we get the voice \(\alpha_t\).** AdaBoost makes the *exponential loss* small: \(e^{-y_i F}\) is tiny for a right and confident answer, and huge for a wrong and confident one. Here \(F\) is the weighted sum of votes before taking the sign. When we add \(\alpha_t h_t\), the loss of example \(i\) is multiplied by \(e^{-\alpha_t y_i h_t(x_i)}\). That is \(e^{-\alpha_t}\) if the stump is right and \(e^{\alpha_t}\) if it is wrong. The wrong ones have total weight \(\varepsilon_t\):
+
+$$
+E(\alpha_t) = (1 - \varepsilon_t) e^{-\alpha_t} + \varepsilon_t e^{\alpha_t}
+$$
+
+Take the slope, set it to zero, and multiply by \(e^{\alpha_t}\):
+
+$$
+-(1 - \varepsilon_t) e^{-\alpha_t} + \varepsilon_t e^{\alpha_t} = 0
+\;\;\Rightarrow\;\;
+e^{2 \alpha_t} = \frac{1 - \varepsilon_t}{\varepsilon_t}
+\;\;\Rightarrow\;\;
+\boxed{\alpha_t = \frac{1}{2} \ln \frac{1 - \varepsilon_t}{\varepsilon_t}}
+$$
+
+**How we get the new weights.** The weight of an example is its share of the loss so far. So it is multiplied by the same factor, and \(Z_t = E(\alpha_t)\) brings the sum back to 1.
+
+**Example:** a stump with error \(\varepsilon_t = 0.2\).
+
+| | Result |
+|---|---|
+| voice | \(\frac{1}{2} \ln 4 = 0.69\) |
+| factor for right answers | \(e^{-0.69} = 0.5\) |
+| factor for wrong answers | \(e^{0.69} = 2\) |
+| total weight of the right ones | \(0.8 \cdot 0.5 = 0.4\) |
+| total weight of the wrong ones | \(0.2 \cdot 2 = 0.4\) |
+| loss \(E\) | falls from 1 to 0.8 |
+
+After every round the right and the wrong ones weigh the same. The last stump would now be no better than a coin flip, so the next one must learn something new.
+
 **In practice:** sensitive to wrong labels, because it keeps raising the weight of points that cannot be learned.
 
 #### Gradient boosting
@@ -1418,6 +1715,16 @@ $$
 | \(r_i\) | pseudo-residual; for \(\ell = \frac{1}{2}(y_i - F)^2\) it is simply \(y_i - F_{m-1}(x_i)\) |
 | \(h_m\) | small tree fitted to all the \(r_i\) |
 | \(\nu\) | learning rate (shrinkage), 0.3 in the animation |
+
+**How we get there.** It is gradient descent, but the thing we move is not a weight. It is the **prediction** \(F(x_i)\) for each example. Downhill means: change each prediction by minus the slope of its loss. That is \(r_i\). For three common losses:
+
+| Loss \(\ell\) of one example | \(r_i\), minus its slope | In words |
+|---|---|---|
+| \(\frac{1}{2} (y_i - F)^2\) | \(y_i - F\) | the residual |
+| \(\lvert y_i - F \rvert\) | \(+1\) or \(-1\) | only the direction |
+| log loss, \(F\) is the score | \(y_i - p_i\) | truth − probability \(p_i\) |
+
+We can't store one step per example, because new examples need an answer too. So a small tree learns the steps: \(h_m\) is fitted to the \(r_i\) with squared error. The learning rate \(\nu\) does the job that \(\eta\) has in gradient descent. The start \(F_0\) is the best constant: the mean for squared error.
 
 | | Random forest | Gradient boosting |
 |---|---|---|
@@ -1453,6 +1760,22 @@ $$
 | \(G_j, Q_j\) | sums of \(g_i\) and \(q_i\) over the examples in leaf \(j\) |
 | \(G_L, G_R, Q_L, Q_R\) | the same sums for the left and right side of a split |
 | \(\text{Gain}\) | how much a split helps; negative means do not split |
+
+**How we get the parabola.** Any smooth curve looks like a parabola if you stand close enough. Height, slope and bend at the current prediction give the loss after a small change \(h\): \(\ell(F + h) \approx \ell(F) + g h + \frac{1}{2} q h^2\). The first part doesn't depend on the new tree, so it drops out. That is the sum in \(\text{Obj}\).
+
+**How we get the leaf value.** Everyone in leaf \(j\) gets the same value \(w_j\), so collect their slopes and bends into \(G_j\) and \(Q_j\). Each leaf can then be solved alone:
+
+$$
+G_j w_j + \frac{1}{2} (Q_j + \lambda) w_j^2
+\;\;\xrightarrow{\text{ slope } = 0\ }\;\;
+G_j + (Q_j + \lambda) w_j = 0
+\;\;\Rightarrow\;\;
+\boxed{w_j^\ast = -\frac{G_j}{Q_j + \lambda}}
+$$
+
+**How we get the gain.** Put \(w_j^\ast\) back in. The leaf then contributes \(-\frac{1}{2} \frac{G_j^2}{Q_j + \lambda}\), so a larger fraction is better. The gain of a split is the fraction on the left, plus the one on the right, minus the one before the split, minus the price \(\gamma\) of one more leaf.
+
+**Example:** squared error \(\frac{1}{2}(y - F)^2\), and three examples in a leaf that are 2, 4 and 3 too low. The slopes are −2, −4, −3, and each bend is 1. So \(G = -9\), \(Q = 3\), and with \(\lambda = 1\) the leaf says \(9 / 4 = 2.25\). Without the penalty it would be 3, the mean of the residuals. Compare ridge: \(\lambda\) sits in the denominator there, too.
 
 **In practice:** the usual first choice for tables, with LightGBM and CatBoost. Set a learning rate of 0.05–0.1, let early stopping choose the number of trees, then tune depth and `min_child_weight`. Missing values need no filling.
 
@@ -1532,6 +1855,21 @@ $$
 | \(x_i\) | point \(i\) |
 | \(\mu_j\) | center of cluster \(j\) |
 | \(\lVert x_i - \mu_j \rVert\) | distance between the point and the center |
+
+**How we get the two steps.** \(J\) has two kinds of unknowns: who belongs where, and where the centers are. Both at once is too hard, but each one alone is easy.
+
+- **Centers fixed:** each point adds its own distance to \(J\), so it simply picks the nearest center.
+- **Groups fixed:** set the slope for each center to zero.
+
+$$
+\frac{\partial J}{\partial \mu_j} = -2 \sum_{x_i \in C_j} (x_i - \mu_j) = 0
+\;\;\Rightarrow\;\;
+\boxed{\mu_j = \frac{1}{\lvert C_j \rvert} \sum_{x_i \in C_j} x_i}
+$$
+
+Neither step can make \(J\) larger, and there are only so many ways to group the points. So the process must stop, though not always at the best grouping.
+
+**Example:** a group with the points 1, 2 and 6. The mean is 3, and \(J = 4 + 1 + 9 = 14\). A center at 2 would give \(1 + 0 + 16 = 17\).
 
 **In practice:** the result depends on the start, so use `k-means++` and several restarts (`n_init=10`). Scale the features. It expects round clusters of similar size.
 
@@ -1667,6 +2005,28 @@ $$
 | \(r_{ik}\) | responsibility: share of point \(i\) that belongs to bell \(k\) |
 | \(n_k\) | number of points bell \(k\) owns, counted in shares |
 
+**How we get there.** Maximum likelihood again: make \(\sum_i \log p(x_i)\) as large as possible. Take the slope for one center \(\mu_k\). The logarithm puts \(p(x_i)\) below the line, and the bell reproduces itself:
+
+$$
+\frac{\partial}{\partial \mu_k} \sum_{i=1}^{n} \log p(x_i)
+= \sum_{i=1}^{n} \underbrace{\frac{\pi_k \mathcal{N}(x_i \mid \mu_k, \Sigma_k)}{p(x_i)}}_{r_{ik}} \Sigma_k^{-1} (x_i - \mu_k) = 0
+$$
+
+The responsibilities appear on their own; nobody had to invent them. Multiply by \(\Sigma_k\) and solve:
+
+$$
+\sum_{i=1}^{n} r_{ik} (x_i - \mu_k) = 0
+\;\;\Rightarrow\;\;
+\boxed{\mu_k = \frac{\sum_{i=1}^{n} r_{ik} x_i}{\sum_{i=1}^{n} r_{ik}}}
+$$
+
+- **\(\Sigma_k\):** the same steps as for \(\hat{\sigma}^2\) of a single bell (chapter 5), with the shares as weights.
+- **\(\pi_k\):** the shares must add up to 1, so use a Lagrange multiplier as in chapter 12. The slopes \(n_k / \pi_k\) must all be equal, which gives \(\pi_k = n_k / n\).
+
+**Why it needs rounds.** This looks like a direct solution, but \(r_{ik}\) itself depends on \(\mu_k\), \(\Sigma_k\) and \(\pi_k\). So hold the shares still, solve, compute new shares, and repeat. That is EM.
+
+**Example:** the points 1, 2, 6 belong to a bell with shares 0.9, 0.8 and 0.1. Then \(n_k = 1.8\) and \(\mu_k = (0.9 + 1.6 + 0.6) / 1.8 = 1.72\). The far point hardly counts.
+
 **In practice:** the likelihood never falls, but it may stop at a poor solution, so restart several times. Choose \(K\) with the lowest BIC. k-means is the special case of equal round bells with hard assignments.
 
 #### Isolation forest
@@ -1733,7 +2093,31 @@ $$
 | \(\lambda_k\) | variance of the shadows along \(v_k\) (its eigenvalue); \(\lambda_1\) is the largest |
 | \(z_{ik}\) | coordinate of point \(i\) on component \(k\) |
 
-**Why eigenvectors?** The variance along a direction \(v\) is \(v^\top \Sigma v\). Making it largest while \(v\) keeps length 1 leads exactly to \(\Sigma v = \lambda v\).
+**How we get there: why eigenvectors?** The shadow of point \(i\) on a direction \(v\) is \(v^\top (x_i - \bar{x})\). The shadows have mean 0, so their variance is the mean of their squares:
+
+$$
+\frac{1}{n} \sum_{i=1}^{n} \left( v^\top (x_i - \bar{x}) \right)^2
+= v^\top \left[ \frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})(x_i - \bar{x})^\top \right] v
+= v^\top \Sigma v
+$$
+
+We want it as large as possible. A longer \(v\) would always win, so the rule is: length 1, \(v^\top v = 1\). With a Lagrange multiplier \(\lambda\):
+
+$$
+\frac{\partial}{\partial v} \left[ v^\top \Sigma v - \lambda (v^\top v - 1) \right] = 2 \Sigma v - 2 \lambda v = 0
+\;\;\Rightarrow\;\;
+\boxed{\Sigma v = \lambda v}
+$$
+
+So the best \(v\) is a direction that \(\Sigma\) only stretches and doesn't turn. Which one? Multiply by \(v^\top\) from the left: \(v^\top \Sigma v = \lambda\). The multiplier **is** the variance, so take the largest \(\lambda\). The next component is the best direction at a right angle to the first.
+
+**Example:** two features, both with variance 3, and 1 beside the diagonal of \(\Sigma\) (their covariance).
+
+| Direction (before scaling to length 1) | \(\Sigma v\) | \(\lambda\) | Share of the variance |
+|---|---|---|---|
+| (1, 1) | (4, 4) | 4 | 67% |
+| (1, −1) | (2, −2) | 2 | 33% |
+
 
 **In practice:** center the data always, and scale it when the units differ. The components mix all features, which makes them hard to name. PCA ignores the labels and may discard the direction that separates them.
 
@@ -1760,6 +2144,16 @@ $$
 | \(k\) | number of patterns kept |
 | \(p\) | number of features |
 | \(\text{kept}(k)\) | share of the variance kept |
+
+**How it fits with PCA.** Put \(X = U S V^\top\) into the covariance matrix \(\Sigma\) of PCA. The columns of \(U\) have length 1 and stand at right angles, so \(U^\top U\) is the identity matrix and drops out:
+
+$$
+\Sigma = \frac{1}{n} X^\top X = \frac{1}{n} V S U^\top U S V^\top = V \, \frac{S^2}{n} \, V^\top
+\;\;\Rightarrow\;\;
+\boxed{\Sigma v_j = \frac{s_j^2}{n} v_j}
+$$
+
+Here \(v_j\) is column \(j\) of \(V\) and \(n\) the number of rows. So the patterns are the eigenvectors, and \(s_j^2 / n\) are the variances. Programs use the SVD, because it never has to build \(X^\top X\) and so loses fewer digits.
 
 **In practice:** `PCA(n_components=0.95)` keeps as many components as 95 % of the variance needs. For sparse text counts use `TruncatedSVD`, which does not center; on TF-IDF this is latent semantic analysis.
 
@@ -1863,6 +2257,29 @@ ch(4, 'Which model would you choose?', ['2', '5'], {
 | Decision tree | no | in steps | yes | yes |
 | Random forest | no | yes | partly | yes |
 | Gradient boosting | no | yes | partly | yes |
+
+#### Where all the formulas come from
+Nearly every method in this notebook follows one recipe: **write down what "good" means, take the slope, set it to zero, solve.** If you can't solve it, walk downhill or take turns.
+
+| Method | What is made small or large | How it is solved | Result |
+|---|---|---|---|
+| Linear regression | squared error, small | slope = 0 | \((X^\top X)^{-1} X^\top y\) |
+| Ridge | squared error + squared weights | slope = 0 | \((X^\top X + \lambda I)^{-1} X^\top y\) |
+| Lasso | squared error + sizes of the weights | slope = 0, one weight at a time | subtract \(\lambda / 2\), stop at 0 |
+| Bell curve | likelihood, large | slope = 0 | mean and variance of the data |
+| Logistic, softmax | log loss, small | no formula: gradient descent | slope = (prediction − truth) · feature |
+| Naive Bayes | likelihood, large; shares add up to 1 | Lagrange multiplier | counting |
+| Linear discriminant analysis | distance / width, large | slope = 0 | \(S_W^{-1} (m_1 - m_0)\) |
+| Support vector machine | length of \(w\), small; nobody on the street | one multiplier per point, solver | \(\sum_i a_i y_i x_i\) |
+| Tree leaf | squared error or log loss, small | slope = 0 | mean, or class shares |
+| AdaBoost | exponential loss, small | slope = 0 | \(\frac{1}{2} \ln \frac{1 - \varepsilon}{\varepsilon}\) |
+| Gradient boosting | any smooth loss | gradient descent on predictions | trees fitted to the residuals |
+| XGBoost leaf | parabola + penalty, small | slope = 0 | \(-G / (Q + \lambda)\) |
+| k-means | squared distances, small | take turns | nearest center, then the mean |
+| Gaussian mixture | likelihood, large | take turns (EM) | weighted means |
+| Principal component analysis | variance, large; length 1 | Lagrange multiplier | eigenvectors of \(\Sigma\) |
+
+The letters mean the same as in the chapter of each method. Some methods are missing on purpose. Nearest neighbors and DBSCAN optimize nothing: they only look things up. An isolation forest cuts at random. Bagging and random forests average many trees. t-SNE has no formula for its map: it walks downhill, like logistic regression.
 
 #### A good answer in an interview
 1. **Ask first:** what is predicted, who uses it, what does each kind of mistake cost?
