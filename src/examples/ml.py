@@ -316,4 +316,65 @@ Believe an island only if it shows up in most of the pictures. Then go back to t
 
 Add this up over all points: the line that keeps the most is the line that loses the least.
 """,
+
+"A regression on 12 deliveries gives": r"""
+**From the raw numbers to the interval**, in Python:
+
+```python
+import numpy as np
+from scipy import stats
+
+km  = np.array([1, 2, 2.5, 3, 4, 4.5, 5.5, 6, 7, 8, 9, 10])
+min_ = np.array([14, 13, 15, 7, 31, 29, 25, 32, 32, 31, 42, 38])
+
+fit = stats.linregress(km, min_)
+t = stats.t.ppf(0.975, len(km) - 2)
+print(f"{fit.slope:.2f} ± {t * fit.stderr:.2f}, p = {fit.pvalue:.4f}, R² = {fit.rvalue**2:.2f}")
+# 3.32 ± 1.32, p = 0.0002, R² = 0.76
+```
+
+| Question | Answer for 5 km |
+|---|---|
+| How long on average? | 25.1 ± 3.6 minutes |
+| How long will the next one take? | 25.1 ± 13.1 minutes |
+
+Promise the customer 40 minutes, not 29.
+""",
+
+"You plot the residuals of a linear regression": r"""
+**Why the logarithm closes a funnel.** Two houses, both predicted 10% too low:
+
+| True price | Prediction | Residual | log(true) − log(predicted) |
+|---|---|---|---|
+| 100,000 | 90,000 | 10,000 | 0.105 |
+| 1,000,000 | 900,000 | 100,000 | 0.105 |
+
+In dollars the second error is ten times as large. In logarithms both are the same, so the funnel becomes an even band.
+""",
+
+"for each statement about correlation": r"""
+**Zero, although y is known exactly:**
+
+| \(x\) | \(y=x^2\) | \(x-\bar x\) | \(y-\bar y\) | product |
+|---|---|---|---|---|
+| −2 | 4 | −2 | 2 | −4 |
+| −1 | 1 | −1 | −1 | 1 |
+| 0 | 0 | 0 | −2 | 0 |
+| 1 | 1 | 1 | −1 | −1 |
+| 2 | 4 | 2 | 2 | 4 |
+| | | | **sum** | **0** |
+
+Here \(\bar x=0\) and \(\bar y=2\) are the means. The left half says "down", the right half says "up", and the votes cancel. A plot shows the relation at once.
+""",
+
+"the weight of \"rooms\" is negative": r"""
+**Twins spoil the weights, not the predictions.** The truth is \(y=x_1+x_2+\text{noise}\). Two hundred fits on 100 fresh rows each:
+
+| Correlation of \(x_1\) and \(x_2\) | VIF | Weight \(w_1\) (mean ± spread) | Error on new data (RMSE) |
+|---|---|---|---|
+| 0 | 1 | 1.0 ± 0.11 | 1.01 |
+| 0.98 | 25 | 1.0 ± 0.54 | 1.01 |
+
+The weight became five times as uncertain. The error on new data didn't move.
+""",
 }

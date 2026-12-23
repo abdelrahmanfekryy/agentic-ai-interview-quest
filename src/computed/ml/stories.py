@@ -1,7 +1,8 @@
 """What the reader is told below each computed scene: a caption, then the steps of the story.
 
 A step is (title, explanation) and lasts an equal share of the run, or (title, explanation, end) with
-the share of the run at which it ends.
+the share of the run at which it ends. A number after the steps is the length of the run in seconds, if
+it isn't the usual 10.
 """
 
 STORIES = {
@@ -41,6 +42,32 @@ STORIES = {
         ("Start anywhere", "A bad line builds huge squares.", .12),
         ("Shrink the squares", "Each step turns the line so that the average area gets smaller.", .6),
         ("Nothing left to gain", "Any other line would have a larger total area.")]),
+    "linear-regression-by-hand": ("Four points and every number of the fit, rounded. After step 5 the picture jumps to steps 10, 100 and 1,000", [
+        ("Predict", "Put every x into the line. At w = 0, b = 0 it says 0 for all.", .18),
+        ("Measure", "Residuals, then squares. Their mean is the loss: 34.50.", .38),
+        ("Find downhill", "Two means give two slopes, one for w and one for b.", .56),
+        ("Move, repeat", "Step against the slopes. The loss falls to 0.20 and stays.")], 24),
+    "correlation": ("50 points on a common scale. The line in the last picture would be flat, but the relation is strong", [
+        ("Let points vote", "Upper right and lower left vote for plus, the other corners for minus.", .23),
+        ("Slide r", "From +0.9 to −0.9. R² is r squared, so the sign gets lost.", .69),
+        ("Zero isn't nothing", "A clear curve can have r = 0. Always look at the plot.")], 14),
+    "residual-plots": ("Four data sets with nearly the same line. Turned flat, three of them show a problem", [
+        ("Healthy", "Turn the line flat. A band without a shape is left."),
+        ("Curve", "A bow: the line misses a bend in the data."),
+        ("Funnel", "The errors grow with x. One ± can't fit all."),
+        ("Memory", "Neighbors share their errors. Rows repeat each other.")], 16),
+    "slope-uncertainty": ("500 simulated samples of 12 deliveries each. The true slope is 3 minutes per km", [
+        ("Collect again", "Each new sample of 12 deliveries gives a slightly different line.", .42),
+        ("Pile up the slopes", "They form a bell around the true slope.", .82),
+        ("Compare with 0", "Blue is within 2 standard errors. Zero is far outside.")], 16),
+    "two-intervals": ("Blue: where the true line could be. Orange: where one new delivery could be. Both at 95%", [
+        ("Few rows", "With 12 deliveries both bands are wide, most of all beyond the data.", .23),
+        ("Collect more", "The blue band shrinks: we get to know the line.", .75),
+        ("What remains", "The orange band stays. Single deliveries differ, whatever we know.")], 14),
+    "multicollinearity": ("The true weights are 1 and 1 (the cross). Every orange dot is a refit on fresh noise", [
+        ("Separate features", "Both weights are found well.", .12),
+        ("They become twins", "The dots stretch along a line: only the sum of the weights is certain.", .8),
+        ("Unstable weights", "One goes up, the other down. The predictions hardly change.")], 14),
     "maximum-likelihood": ("Orange shows how likely each point is under the bell curve", [
         ("Slide the bell", "Points far from the center are very unlikely.", .3),
         ("Add up the logs", "One badly explained point ruins the total.", .7),

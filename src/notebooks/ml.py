@@ -115,7 +115,7 @@ $$
 
 | Needs scaling | Does not |
 |---|---|
-| Everything that uses slopes or distances (most methods until chapter 12) | Methods that only ask "is it larger than …?" (the trees from chapter 13 on) |
+| Everything that uses slopes or distances (most methods until chapter 13) | Methods that only ask "is it larger than …?" (the trees from chapter 14 on) |
 
 #### 🧠 Remember
 - A step is slope × learning rate. Too small is slow, too large flies out of the valley.
@@ -278,7 +278,7 @@ $$
 L(w, b) = \frac{1}{n} \sum_{i=1}^{n} \left(y_i - w^\top x_i - b\right)^2
 $$
 
-There is also a direct solution, with no steps:
+There is also a direct solution, with no steps (the next picture shows the way with steps):
 
 $$
 \hat{\beta} = (X^\top X)^{-1} X^\top y
@@ -299,7 +299,75 @@ $$
 | \(\hat{\beta}\) | best weights and intercept in one vector |
 | \((\cdot)^{-1}\) | matrix inverse |
 
-**In practice:** correlated features make \(X^\top X\) nearly impossible to invert and the weights unstable. The next chapter fixes that. Look at a plot of the residuals: a visible pattern means the relation is not linear.
+With a **single feature** it becomes a formula you can work out on paper:
+
+$$
+w = \frac{\sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y})}{\sum_{i=1}^{n} (x_i - \bar{x})^2}
+\qquad
+b = \bar{y} - w \bar{x}
+$$
+
+Here \(\bar{x}\) and \(\bar{y}\) are the means of the feature and of the true values. The second part says that the best line always goes through the middle of the data.
+
+**In practice:** correlated features make \(X^\top X\) nearly impossible to invert and the weights unstable. Chapter 6 shows how to notice it, chapter 7 how to fix it. Look at a plot of the residuals: a visible pattern means the relation is not linear.
+
+#### The fit, number by number
+Here is the whole fit with four points that you can check by hand. Each step does the same four things: **predict, measure, find downhill, move**. Use **Pause** and **Step** to stop and check the numbers.
+""" + plot("linear-regression-by-hand") + r"""
+$$
+r_i = y_i - (w x_i + b)
+\qquad
+\frac{\partial L}{\partial w} = -\frac{2}{n} \sum_{i=1}^{n} r_i x_i
+\qquad
+\frac{\partial L}{\partial b} = -\frac{2}{n} \sum_{i=1}^{n} r_i
+$$
+
+$$
+w \leftarrow w - \eta \frac{\partial L}{\partial w}
+\qquad
+b \leftarrow b - \eta \frac{\partial L}{\partial b}
+$$
+
+| Symbol | Meaning |
+|---|---|
+| \(x_i, y_i\) | feature and true value of point \(i\) |
+| \(n\) | number of points, here 4 |
+| \(w, b\) | slope and intercept of the line; both start at 0 |
+| \(r_i\) | residual of point \(i\): positive when the line is too low |
+| \(L\) | loss: the mean of the squared residuals |
+| \(\frac{\partial L}{\partial w}, \frac{\partial L}{\partial b}\) | slope of the loss when only \(w\), or only \(b\), changes |
+| \(\eta\) | learning rate, here 0.02 |
+| \(\leftarrow\) | "becomes" |
+
+| After step | \(w\) | \(b\) | Loss |
+|---|---|---|---|
+| 0 | 0.00 | 0.00 | 34.50 |
+| 1 | 0.64 | 0.22 | 15.42 |
+| 2 | 1.07 | 0.37 | 6.96 |
+| 3 | 1.35 | 0.47 | 3.21 |
+| 5 | 1.66 | 0.58 | 0.81 |
+| 10 | 1.88 | 0.66 | 0.23 |
+| 100 | 1.86 | 0.81 | 0.21 |
+| 1,000 | 1.80 | 1.00 | 0.20 |
+
+**Check it with the direct solution.** The means are \(\bar{x} = 2.5\) and \(\bar{y} = 5.5\).
+
+| \(x_i\) | \(y_i\) | \(x_i - \bar{x}\) | \(y_i - \bar{y}\) | product | \((x_i - \bar{x})^2\) |
+|---|---|---|---|---|---|
+| 1 | 3 | −1.5 | −2.5 | 3.75 | 2.25 |
+| 2 | 4 | −0.5 | −1.5 | 0.75 | 0.25 |
+| 3 | 7 | 0.5 | 1.5 | 0.75 | 0.25 |
+| 4 | 8 | 1.5 | 2.5 | 3.75 | 2.25 |
+| | | | **sum** | **9** | **5** |
+
+So \(w = 9 / 5 = 1.8\) and \(b = 5.5 - 1.8 \cdot 2.5 = 1\): exactly where the 1,000 steps ended.
+
+**What the numbers show:**
+- **The minus sign does the steering.** The line starts too low, so the residuals are positive, the slopes are negative, and \(w\) and \(b\) go up.
+- **Big misses make big steps.** As the residuals shrink, so do the slopes, and the steps get shorter on their own.
+- **\(x\) sets the pull on \(w\).** A point far to the right turns the line more than a point near 0 with the same residual.
+- **The last bit is slow.** Ten steps remove nearly all of the loss. Then \(w\) is slightly too large and \(b\) too small, and they need hundreds of tiny steps to trade places. Scaling the features fixes this.
+- **It stops when the pulls cancel, not when the loss is 0.** At the end the residuals are 0.2, −0.6, 0.6 and −0.2. Their sum is 0, and so is their sum after multiplying by \(x\). A loss of 0.20 is the best any straight line can do here.
 
 #### Maximum likelihood
 Turn the question around: which settings would make the data we saw *least surprising*? Slide the bell curve until the points sit under its tall part.
@@ -330,6 +398,185 @@ $$
 """)
 
 # ─────────────────────────────────────────────── 6 · Basics
+ch(1, 'Can you trust the line?', ['2'], {
+    'correlation': 'A number from −1 to +1 that says how closely two values follow a straight line together.',
+    'standard error': 'How far an estimate, such as a slope, typically lands from the truth when you collect new data of the same size.',
+    'confidence interval': 'A range for an unknown number, such as the true slope. Built the 95% way, it contains the truth in 95 of 100 repeated studies.',
+    'p-value': 'How often pure chance would give a result at least this extreme if there were no relation at all.',
+    'prediction interval': 'A range for one single new value, such as the time of the next delivery.',
+    'multicollinearity': 'When features can be predicted from each other, so their weights cannot be told apart.',
+}, r"""
+#### 🪨 Caveman version
+> You saw twelve hunts and say: "a longer walk brings more meat." Would twelve **other** hunts say the same? If the answer changes with every twelve hunts, don't bet your dinner on it.
+
+A computer draws a line through *any* points, even through random ones. This chapter asks whether the line means something. One example comes back in several places: 12 deliveries with their distance and time, and the best line through them, time = 8.44 + 3.32 · distance.
+
+#### Correlation
+Put a cross through the middle of the points. Points in the upper right and lower left say "both go up together". Points in the other two corners say the opposite. Correlation is the balance of these votes, and far-out points count more.
+""" + plot("correlation") + r"""
+$$
+r = \frac{\sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y})}{\sqrt{\sum_{i=1}^{n} (x_i - \bar{x})^2} \, \sqrt{\sum_{i=1}^{n} (y_i - \bar{y})^2}}
+\qquad
+R^2 = r^2
+$$
+
+| Symbol | Meaning |
+|---|---|
+| \(r\) | correlation, from −1 to +1 |
+| \(n\) | number of points |
+| \(x_i, y_i\) | the two values of point \(i\) |
+| \(\bar{x}, \bar{y}\) | their means: the middle of the cross |
+| \(R^2\) | share of the variance of \(y\) that the best line explains. It equals \(r^2\) for a line with **one** feature, on the data it was fitted to |
+
+For the deliveries \(r = 0.87\), so \(R^2 = 0.87^2 = 0.76\): distance explains 76% of the variance of the time.
+
+| \(r\) | It says | It does **not** say |
+|---|---|---|
+| near +1 or −1 | the points lie close to a line | that the line is steep |
+| −0.8 compared with +0.8 | equally strong, other direction | that −0.8 is "worse" |
+| 0 | no *straight-line* relation | that there is no relation |
+
+**Correlation is not causation.** Ice cream sales and swimming accidents go up together, but banning ice cream saves nobody.
+
+| Why two things move together | Example |
+|---|---|
+| A causes B | more distance, more time |
+| B causes A | more firefighters are sent to larger fires; they don't cause the damage |
+| Something else causes both | summer heat: ice cream and swimming |
+| Chance | compare 1,000 pairs, and some will match |
+
+**In practice:** to learn what *happens if you change* something, run an experiment in which chance decides who gets the change.
+
+#### What the line takes for granted
+The line itself needs little. The *statements about how exact it is* in the next sections need more. The residuals show whether you may make them: turn the line flat and look at what is left.
+""" + plot("residual-plots") + r"""
+$$
+y_i = w x_i + b + \varepsilon_i
+\qquad
+\varepsilon_i \sim \mathcal{N}(0, \sigma^2) \text{, independent}
+$$
+
+| Symbol | Meaning |
+|---|---|
+| \(x_i, y_i\) | feature and true value of row \(i\) |
+| \(w, b\) | true slope and intercept, which nobody knows |
+| \(\varepsilon_i\) | random error of row \(i\). The residuals are our best guess of these errors |
+| \(\sim \mathcal{N}(0, \sigma^2)\) | "follows a bell curve with center 0 and variance \(\sigma^2\)" |
+| \(\sigma\) | typical size of the errors, the same for every row |
+
+| Assumption | Broken when the residuals show | What suffers | What helps |
+|---|---|---|---|
+| **Straight line** | a bow or a wave | the predictions | add \(x^2\), use \(\log x\), or another model |
+| **Same spread** everywhere | a funnel | intervals and p-values | predict \(\log y\), or use robust standard errors |
+| **Independent rows** | long runs above or below zero | intervals are far too narrow | use differences, or a time series model |
+| **Bell-shaped errors** | long tails, extreme points | intervals, mostly with few rows | more rows; check the outliers |
+| **Features differ** from each other | not visible here | the single weights | see the end of this chapter |
+
+**In practice:** a common mistake is to demand bell-shaped *features* or a bell-shaped \(y\). Only the **errors** matter.
+
+#### Is the slope real?
+Our slope is 3.32 minutes per km. Twelve other deliveries would have given another number. How different? Here we can cheat: we know how the data was made, so we collect again, 500 times.
+""" + plot("slope-uncertainty") + r"""
+In real life you have only one sample. Luckily, its residuals are enough to *estimate* the width of that bell:
+
+$$
+s = \sqrt{\frac{1}{n - 2} \sum_{i=1}^{n} \left(y_i - \hat{y}_i\right)^2}
+\qquad
+\text{SE} = \frac{s}{\sqrt{\sum_{i=1}^{n} (x_i - \bar{x})^2}}
+$$
+
+$$
+t = \frac{\hat{w}}{\text{SE}}
+\qquad
+\text{95\% interval} = \hat{w} \pm t^{*} \cdot \text{SE}
+$$
+
+| Symbol | Meaning | Deliveries |
+|---|---|---|
+| \(n\) | number of rows | 12 |
+| \(x_i, y_i, \hat{y}_i\) | feature, true value and prediction of row \(i\) | |
+| \(\bar{x}\) | mean of the feature | 5.21 km |
+| \(s\) | typical size of an error | 5.65 min |
+| \(n - 2\) | "degrees of freedom": two rows' worth of information went into slope and intercept | 10 |
+| \(\hat{w}\) | fitted slope | 3.32 |
+| \(\text{SE}\) | standard error of the slope | 5.65 / √91.2 = 0.59 |
+| \(t\) | how many standard errors the slope is away from 0 | 3.32 / 0.59 = 5.6 |
+| \(t^{*}\) | how many are needed for 95%: about 2, a bit more with few rows | 2.23 |
+
+- **Confidence interval:** 3.32 ± 2.23 · 0.59, so from **2.00 to 4.64** minutes per km. The truth (3) is inside.
+- **p-value:** assume that distance does not matter, so the true slope is 0. How often would chance alone put the slope 5.6 or more standard errors away from it? About 2 times in 10,000. So "no relation" is hard to believe.
+
+| What makes the standard error smaller | Why |
+|---|---|
+| More rows | 4 times the rows cut it in half |
+| Less noise | smaller \(s\) |
+| \(x\) values far apart | a long stick is easier to aim than a short one |
+
+**In practice:** a small p-value means "hard to explain by chance alone". It does not mean "large" or "important", and it is not the probability that there is no relation. With a million rows even a useless slope gets a tiny p-value. Report the interval: it shows the size *and* the doubt.
+
+#### Two different questions, two bands
+"How long do 5 km take **on average**?" and "How long will **this** delivery take?" have the same best answer, 25 minutes. But the second one is much less certain, because every delivery has its own bad luck.
+""" + plot("two-intervals") + r"""
+$$
+\text{line: } \hat{y}_0 \pm t^{*} s \sqrt{\frac{1}{n} + \frac{(x_0 - \bar{x})^2}{\sum_{i=1}^{n} (x_i - \bar{x})^2}}
+$$
+
+$$
+\text{one new value: } \hat{y}_0 \pm t^{*} s \sqrt{1 + \frac{1}{n} + \frac{(x_0 - \bar{x})^2}{\sum_{i=1}^{n} (x_i - \bar{x})^2}}
+$$
+
+| Symbol | Meaning |
+|---|---|
+| \(x_0\) | the new distance |
+| \(\hat{y}_0\) | the prediction for it |
+| \(t^{*}\) | about 2 (2.23 with 12 rows) |
+| \(s\) | typical size of an error |
+| \(n\) | number of rows: \(1/n\) shrinks when you collect more |
+| \(x_i, \bar{x}\) | the known distances and their mean. Farther from the middle means less certain |
+| \(1\) | the extra 1 is the bad luck of the single delivery. It never shrinks |
+
+| For 5 km, from 12 deliveries | Range | Use it to |
+|---|---|---|
+| Confidence interval | 25.1 ± 3.6 min | plan the average, compare two cities |
+| Prediction interval | 25.1 ± 13.1 min | make a promise to one customer |
+
+**In practice:** both bands trust that the line goes on straight. Beyond the data nobody has checked that. A formula fitted on 1 to 10 km has nothing reliable to say about 50 km.
+
+#### Features that tell the same story
+Predict the price of a house from its size in m² *and* its number of rooms. Large houses have more rooms, so who gets the credit? The data can't tell, and the weights become a coin flip.
+""" + plot("multicollinearity") + r"""
+$$
+\text{VIF}_j = \frac{1}{1 - R_j^2}
+\qquad
+\text{SE}_j = \sqrt{\text{VIF}_j} \cdot \text{SE}_j^{\text{alone}}
+$$
+
+| Symbol | Meaning |
+|---|---|
+| \(j\) | number of the feature |
+| \(R_j^2\) | \(R^2\) when feature \(j\) is predicted from all *other features* |
+| \(\text{VIF}_j\) | variance inflation factor. 1: nothing in common. Above 5 to 10: a warning sign |
+| \(\text{SE}_j\) | standard error of weight \(j\) |
+| \(\text{SE}_j^{\text{alone}}\) | what it would be if feature \(j\) had nothing in common with the others |
+
+At a correlation of 0.98, VIF = 1 / (1 − 0.98²) = 25, so the standard error is √25 = 5 times as large.
+
+| You want | Is multicollinearity a problem? | What to do |
+|---|---|---|
+| Good predictions on similar data | hardly | nothing, or the methods of the next chapter |
+| To explain single weights | yes | drop one of the twins, combine them, or collect rows in which they differ |
+
+**In practice:** typical signs are a weight with the "wrong" sign, weights that jump after each retraining, and a good \(R^2\) although no single weight is clearly different from 0. Looking at pairs isn't enough: a feature can be the sum of three others. VIF finds that too.
+
+#### 🧠 Remember
+- Correlation measures how well a *straight line* fits. It says nothing about causes, and 0 doesn't mean "no relation".
+- Plot the residuals first. A shape in them means that the line or its intervals are wrong.
+- Slope ± 2 standard errors tells you what other samples might have said. If 0 is inside, the relation may be chance.
+- More data makes the *line* certain, never the single case.
+- Features that tell the same story spoil the weights, not the predictions.
+""")
+
+# ─────────────────────────────────────────────── 7 · Basics
 ch(1, 'Keeping the weights small', ['2'], {
     'regularization': 'Anything that keeps a model from becoming too complex, such as a penalty for large weights.',
     'ridge': 'Linear regression with a penalty on the squared weights (L2). Shrinks all of them.',
@@ -373,7 +620,7 @@ Scale the features first, or the penalty hits them unequally. Choose \(\lambda\)
 - Scale first, then choose the strength by cross-validation.
 """)
 
-# ─────────────────────────────────────────────── 7 · Basics
+# ─────────────────────────────────────────────── 8 · Basics
 ch(1, 'From lines to categories', ['2'], {
     'decision boundary': 'The line (or surface) where a classifier switches from one answer to the other.',
     'perceptron': 'The oldest learning classifier: it moves its boundary after every mistake.',
@@ -408,7 +655,7 @@ The two updates run only when example \(i\) is misclassified.
 | \(\eta\) | learning rate |
 | \(\leftarrow\) | "is replaced by" |
 
-**In practice:** it stops only if a line can separate the classes, and it takes *any* such line. Logistic regression fixes the first problem, the widest street of chapter 12 the second.
+**In practice:** it stops only if a line can separate the classes, and it takes *any* such line. Logistic regression fixes the first problem, the widest street of chapter 13 the second.
 
 #### Logistic regression
 A line gives any number; a probability must stay between 0 and 1. Squeeze the line through an S-curve. The loss punishes confident mistakes hardest: saying 1 % when the answer was yes costs far more than saying 40 %.
@@ -481,7 +728,7 @@ clf.predict_proba(X_new)                              # softmax when there are m
 - Softmax is the same idea for more than two classes.
 """)
 
-# ─────────────────────────────────────────────── 8 · Builder
+# ─────────────────────────────────────────────── 9 · Builder
 ch(2, 'Grading a classifier', ['3'], {
     'threshold': 'The score from which on the answer counts as "yes".',
     'confusion matrix': 'A table that counts right and wrong answers separately for "yes" and "no".',
@@ -581,7 +828,7 @@ print(roc_auc_score(y_test, p), average_precision_score(y_test, p))
 - For rare cases look at precision and recall. ROC and accuracy hide the problem.
 """)
 
-# ─────────────────────────────────────────────── 9 · Builder
+# ─────────────────────────────────────────────── 10 · Builder
 ch(2, 'Numbers that mean what they say', ['3'], {
     'calibration': 'How well a stated probability matches reality: of all cases called "70%", about 70% should be yes.',
     'temperature': 'A number the raw scores are divided by. Above 1, extreme probabilities move toward the middle.',
@@ -652,7 +899,7 @@ $$
 - MSE follows outliers, MAE mostly ignores them.
 """)
 
-# ─────────────────────────────────────────────── 10 · Builder
+# ─────────────────────────────────────────────── 11 · Builder
 ch(2, 'Ask the neighbors', ['4'], {
     'k-nearest neighbors': 'Predicts by asking the k most similar known examples (k-NN).',
     'curse of dimensionality': 'With very many features all points are about equally far apart, so "nearest" means little.',
@@ -708,7 +955,7 @@ $$
 - Too many features make distances useless. Drop or combine some first.
 """)
 
-# ─────────────────────────────────────────────── 11 · Builder
+# ─────────────────────────────────────────────── 12 · Builder
 ch(2, 'Counting evidence', ['4'], {
     'prior': 'What you believe before you see any evidence.',
     'posterior': 'What you believe after the evidence.',
@@ -782,7 +1029,7 @@ $$
 - LDA uses the labels to choose its direction. That is what makes it different from just looking for the longest side of the cloud.
 """)
 
-# ─────────────────────────────────────────────── 12 · Builder
+# ─────────────────────────────────────────────── 13 · Builder
 ch(2, 'The widest street', ['4'], {
     'support vector machine': 'A classifier that puts the widest possible empty street between two classes (SVM).',
     'margin': 'The width of that street.',
@@ -861,7 +1108,7 @@ $$
 | \(\gamma\) | how quickly similarity fades with distance in the RBF kernel |
 | \(\lVert x - z \rVert\) | distance between the two points |
 
-**In practice:** start with RBF and tune \(C\) and \(\gamma\) together. A large \(\gamma\) gives each point its own island and overfits. Training time grows between \(n^2\) and \(n^3\), so beyond some 10,000 rows prefer a linear SVM or the methods of chapter 15.
+**In practice:** start with RBF and tune \(C\) and \(\gamma\) together. A large \(\gamma\) gives each point its own island and overfits. Training time grows between \(n^2\) and \(n^3\), so beyond some 10,000 rows prefer a linear SVM or the methods of chapter 16.
 
 #### In code
 ```python
@@ -881,7 +1128,7 @@ search.fit(X, y)
 - A kernel gives curved borders without ever computing the lifted points.
 """)
 
-# ─────────────────────────────────────────────── 13 · Builder
+# ─────────────────────────────────────────────── 14 · Builder
 ch(2, 'Twenty questions', ['5'], {
     'decision tree': 'A model that asks one yes/no question after another until it reaches an answer.',
     'node': 'A point in the tree where a question is asked.',
@@ -951,7 +1198,7 @@ Limit it with `max_depth`, `min_samples_leaf` or `ccp_alpha` (the \(\alpha\) abo
 - A tree without a limit memorizes everything. Limit its depth or prune it.
 """)
 
-# ─────────────────────────────────────────────── 14 · Pro
+# ─────────────────────────────────────────────── 15 · Pro
 ch(3, 'Many trees, one answer', ['5'], {
     'ensemble': 'Several models that decide together.',
     'bootstrap sample': 'A random draw of n rows from n rows with putting back, so some appear twice and some not at all.',
@@ -1009,7 +1256,7 @@ $$
 - More trees cost time but never overfit.
 """)
 
-# ─────────────────────────────────────────────── 15 · Pro
+# ─────────────────────────────────────────────── 16 · Pro
 ch(3, 'Learning from mistakes', ['5'], {
     'boosting': 'Building models one after the other, where each one works on what the previous ones got wrong.',
     'stump': 'A tree with a single question.',
@@ -1113,7 +1360,7 @@ $$
 - For tables, gradient boosting is usually the one to beat.
 """)
 
-# ─────────────────────────────────────────────── 16 · Pro
+# ─────────────────────────────────────────────── 17 · Pro
 ch(3, 'Which features matter?', ['5'], {
     'permutation importance': 'How much the score drops when the values of one feature are shuffled.',
 }, r"""
@@ -1153,7 +1400,7 @@ print(result.importances_mean, result.importances_std)
 - Two similar features hide each other's importance.
 """)
 
-# ─────────────────────────────────────────────── 17 · Pro
+# ─────────────────────────────────────────────── 18 · Pro
 ch(3, 'Finding groups', ['6'], {
     'cluster': 'A group of points that are close to each other.',
     'k-means': 'Finds k groups by moving k centers to the middle of their points.',
@@ -1245,7 +1492,7 @@ for k in range(2, 9):
 - A dendrogram lets you choose the number of groups afterwards.
 """)
 
-# ─────────────────────────────────────────────── 18 · Pro
+# ─────────────────────────────────────────────── 19 · Pro
 ch(3, 'Odd shapes, soft borders, strange points', ['6'], {
     'DBSCAN': 'Finds groups of any shape as dense places, and calls the rest noise.',
     'Gaussian mixture': 'Describes the data as several overlapping bell curves, so points can belong to more than one.',
@@ -1354,7 +1601,7 @@ $$
 - An anomaly is easy to cut off: few random cuts are enough.
 """)
 
-# ─────────────────────────────────────────────── 19 · Hero
+# ─────────────────────────────────────────────── 20 · Hero
 ch(4, 'Fewer numbers, same story', ['7'], {
     'principal component analysis': 'Finds the directions in which the data spreads most (PCA).',
     'principal component': 'One of these directions.',
@@ -1420,7 +1667,7 @@ $$
 - A few patterns often carry most of the information.
 """)
 
-# ─────────────────────────────────────────────── 20 · Hero
+# ─────────────────────────────────────────────── 21 · Hero
 ch(4, 'Maps of data', ['7'], {
     't-SNE': 'Draws points with many features on a flat map so that neighbors stay neighbors.',
     'perplexity': 'About how many neighbors each point should care about in t-SNE.',
@@ -1487,7 +1734,7 @@ picture = TSNE(perplexity=30, random_state=0).fit_transform(Z)  # then draw
 - Use it for looking, not as input for another model.
 """)
 
-# ─────────────────────────────────────────────── 21 · Hero
+# ─────────────────────────────────────────────── 22 · Hero
 ch(4, 'Which model would you choose?', ['2', '5'], {
     'baseline': 'The simplest reasonable solution. Everything else has to beat it.',
 }, r"""

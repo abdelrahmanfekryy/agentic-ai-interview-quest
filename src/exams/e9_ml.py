@@ -354,4 +354,62 @@ By Pythagoras, for every centered point: (distance from the center)² = (length 
 - Without scaling, a feature measured in grams beats one measured in kilograms.
 - You can keep any number of components. "As many as needed for 95% of the variance" is common.
 """),
+
+    # 2 ─ Linear models: can you trust the line?
+    multi("2", "A regression on 12 deliveries gives: slope 3.3 minutes per km, 95% confidence interval 2.0 to 4.6, p = 0.0002, R² = 0.76. Which TWO statements are correct?",
+        ["*If distance didn't matter at all, a slope this far from 0 would be very rare.",
+         "*With 48 similar deliveries, the interval would be about half as wide.",
+         "95% of all deliveries need between 2.0 and 4.6 minutes for each km.",
+         "The probability that distance has no influence on the time is 0.0002."],
+        r"""
+- **Rare if distance didn't matter:** that is the definition of the p-value.
+- **Half as wide:** the standard error is \(\text{SE}=s/\sqrt{\sum_i(x_i-\bar x)^2}\), where \(s\) is the typical error, \(x_i\) a distance and \(\bar x\) the mean distance. Four times the rows make the sum about four times as large, so SE halves.
+
+**Why the others are wrong**
+- The interval is about the **slope**, not about single deliveries. For those you need a prediction interval, which is much wider.
+- The p-value is calculated *assuming* there is no influence. It can't also be the probability of that assumption. This is the most common mistake with p-values.
+""", links=[("Seeing Theory: regression", "https://seeing-theory.brown.edu/regression-analysis/index.html")]),
+
+    match("2", "You plot the residuals of a linear regression. Match what you see to the best next step.",
+        [("A bow: positive, negative, positive again", "Add a squared term or transform the feature"),
+         ("A funnel: the spread grows with the prediction", "Predict the logarithm of the target"),
+         ("Long runs above zero, then long runs below, in order of time", "Model the time dependence, e.g. with differences"),
+         ("One point far away from all others", "Check that row, and compare the fit with and without it"),
+         ("A band without any shape", "Nothing: go on to the intervals")],
+        r"""
+The model says \(y=wx+b+\varepsilon\), where \(\varepsilon\) is noise with the same spread everywhere and no memory. Every **shape** in the residuals is something that this sentence missed.
+
+- **Bow:** the relation is curved, so the *predictions* are wrong in a systematic way.
+- **Funnel:** errors in percent rather than in units. The logarithm turns them into errors of equal size.
+- **Runs:** neighboring rows repeat each other, so you have less information than rows, and the intervals are too narrow.
+- **Single point:** it may be a typing error or the most interesting row. Look before you delete.
+""", extra=["Remove the intercept"]),
+
+    yesno("2", "Answer Yes or No for each statement about correlation.",
+        [("A correlation of −0.8 allows predictions as good as one of +0.8.", True),
+         ("If the correlation is 0, the two values have nothing to do with each other.", False),
+         ("For a line with one feature, a correlation of 0.5 means that 25% of the variance is explained.", True),
+         ("Users of a feature stay longer (r = 0.6), so pushing the feature on everybody will keep more users.", False)],
+        r"""
+- **−0.8 and +0.8: Yes.** Only the direction differs. Both give \(R^2=0.64\).
+- **Zero: No.** \(r\) only sees straight lines. For \(y=x^2\) with \(x\) spread evenly around 0, \(r=0\), although \(y\) is known exactly.
+- **0.5 → 25%: Yes.** With one feature, \(R^2=r^2\).
+- **Pushing the feature: No.** Loyal users may simply try more features. Only an experiment with random groups can tell.
+""", links=[("R Psychologist: interpreting correlations", "https://rpsychologist.com/correlation/")]),
+
+    single("2", "In a house price model, the weight of \"rooms\" is negative, although more rooms clearly go with higher prices. Size in m² is also in the model, and the error on new data is good. What is the best explanation?",
+        ["*The two features overlap strongly, so their single weights are unstable and hard to interpret.",
+         "The model is overfitting. With fewer features, both the weights and the error on new data would improve.",
+         "The features weren't scaled, and linear regression gets signs wrong when the units differ.",
+         "Least squares got stuck in a local minimum. Another starting point would give a positive weight."],
+        r"""
+This is **multicollinearity**. A weight answers "what changes if this feature grows by 1 and *the others stay the same*?" More rooms at the same size means smaller rooms, so a negative weight may even be true. Or it is just noise: the standard error grows by \(\sqrt{\text{VIF}}\), with \(\text{VIF}=1/(1-R^2)\), where \(R^2\) says how well the other features predict this one.
+
+**What to do:** nothing, if you only need predictions. If you need to explain weights, drop or combine features, or use ridge.
+
+**Why the others are wrong**
+- The error on new data is good, so it isn't overfitting.
+- Scaling changes the size of a weight, never its sign.
+- The squared error of a linear model is a bowl. It has no local minimum to get stuck in.
+""", links=[("scikit-learn: pitfalls in interpreting coefficients", SK + "auto_examples/inspection/plot_linear_model_coefficient_interpretation.html")]),
 ]

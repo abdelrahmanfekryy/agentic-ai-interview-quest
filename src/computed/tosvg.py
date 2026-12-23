@@ -83,10 +83,10 @@ def keyframes(values, tolerance):
 
 
 class Clock:
-    def __init__(self, frames):
+    def __init__(self, frames, run=RUN):
         self.frames = frames
-        self.total = (frames - 1) * (RUN + HOLD) / RUN  # in frames
-        self.run = f'dur="{RUN + HOLD:g}s" repeatCount="indefinite"'
+        self.total = (frames - 1) * (run + HOLD) / run  # in frames
+        self.run = f'dur="{run + HOLD:g}s" repeatCount="indefinite"'
 
     def times(self, frames):
         return ";".join(f"{f / self.total:.4f}".rstrip("0").rstrip(".") or "0" for f in frames)
@@ -662,9 +662,9 @@ def story(steps, clock) -> str:
     return "\n".join(out)
 
 
-def write(recorder: Recorder, name: str, frames: int, steps: list) -> str:
+def write(recorder: Recorder, name: str, frames: int, steps: list, run: float = RUN) -> str:
     """What belongs inside the <svg> of the figure."""
-    clock = Clock(frames)
+    clock = Clock(frames, run)
     out = ['<g stroke-linejoin="round" stroke-linecap="round">', "<defs>"]
     for k, (x0, y0, x1, y1) in recorder.rects.items():
         size = f'width="{num(x1 - x0)}" height="{num(y1 - y0)}"'

@@ -10,7 +10,7 @@ from html import escape
 from computed.ml.stories import STORIES
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-RUN = 10.0   # seconds of movement, the same as in src/computed/tosvg.py
+RUN = 10.0   # seconds of movement, the same as in src/computed/tosvg.py; a story may set its own
 
 
 def plot(name):
@@ -18,8 +18,9 @@ def plot(name):
     if not (ROOT / file).exists():
         raise SystemExit(f"{file} is missing: run  uv run tools/draw.py ml/{name}")
     ver = hashlib.sha1((ROOT / file).read_bytes()).hexdigest()[:10]
-    caption, steps = STORIES[name]
-    ends = [(s[2] if len(s) > 2 else (i + 1) / len(steps)) * RUN for i, s in enumerate(steps)]
+    caption, steps, *own = STORIES[name]
+    run = own[0] if own else RUN
+    ends = [(s[2] if len(s) > 2 else (i + 1) / len(steps)) * run for i, s in enumerate(steps)]
     return (f'\n\n<figure class="nb-fig nb-anim nb-plot" data-scene="ml/{name}" data-src="{file}?v={ver}" data-ends="{",".join(f"{e:g}" for e in ends)}">'
             f'<svg viewBox="0 0 720 392" role="img" aria-label="{escape(caption)}"></svg>'
             f'<div class="nb-ctl"><button type="button" class="btn ghost small" data-act="fig-prev">◀ Step</button>'

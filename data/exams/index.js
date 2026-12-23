@@ -76,8 +76,8 @@ window.SERVICE_EXAMS = [
   "name": "Classical machine learning",
   "icon": "📈",
   "blurb": "The methods behind most predictions in business, and the questions interviewers still ask about them: overfitting and honest validation, linear and logistic regression, metrics and thresholds, SVMs and nearest neighbors, trees and boosting, clustering, and dimensionality reduction.",
-  "count": 24,
+  "count": 28,
   "sections": 7,
-  "file": "data/exams/ml.js?v=87575ae9fe"
+  "file": "data/exams/ml.js?v=4c3445ea97"
  }
 ];

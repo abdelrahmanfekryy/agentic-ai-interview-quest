@@ -69,7 +69,7 @@ def render(name: str) -> int:
     """Save one scene for the app and return its size in bytes."""
     s = SCENES[name]
     topic, short = name.split("/")
-    steps = import_module(f"computed.{topic}.stories").STORIES[short][1]
+    _, steps, *run = import_module(f"computed.{topic}.stories").STORIES[short]
     draw = s.build()
     fig = plt.figure(figsize=(WIDTH / 100, HEIGHT / 100), dpi=100)
     widths = np.array(s.widths or [1] * len(s.panels), float)
@@ -90,7 +90,7 @@ def render(name: str) -> int:
         draw(i, *axes)
         recorder.frame(i)
     plt.close(fig)
-    markup = write(recorder, name.replace("/", "-"), s.frames, steps)
+    markup = write(recorder, name.replace("/", "-"), s.frames, steps, *run)
     out = OUT / f"{name}.js"
     out.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(markup, ensure_ascii=False)

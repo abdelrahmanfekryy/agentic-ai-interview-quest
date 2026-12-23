@@ -5,7 +5,7 @@ side of the job, with explanations under every answer.
 
 ▶ **Play: https://abdelrahmanfekryy.github.io/agentic-ai-interview-quest/**
 
-## Topic exams (156 questions)
+## Topic exams (160 questions)
 
 | Exam | Sections |
 |---|---|
@@ -53,7 +53,7 @@ Questions live in `src/exams/*.py` (helpers in `src/qlib.py`), and their example
 keyed by a unique piece of the question's text. The build fails if a question has no example.
 Notebooks live in `src/notebooks/<exam id>.py` as ordered chapters with `terms` and `practice` lists (see `tools/notebooks.py`); diagrams come from `src/svg.py`. The animated diagrams come from `src/anim.py` (the scene builder and the foundations scenes), `src/anim_agents.py`, `src/anim_rag.py` and `src/anim_evals.py`: plain SVG + CSS, no libraries.
 
-The 43 scenes of the machine learning notebook are **computed**: `src/computed/ml/` runs each method on data, and
+The 49 scenes of the machine learning notebook are **computed**: `src/computed/ml/` runs each method on data, and
 `tools/draw.py` turns the result into animated SVG in `data/scenes/`, which the app loads when you scroll near it. Drawing
 them again needs [uv](https://docs.astral.sh/uv/): `uv run tools/draw.py ml/k-means` (or `ml` for all). `src/anim_ml.py`
 places them in the notebook. The rules for adding a topic are in [CLAUDE.md](CLAUDE.md).
