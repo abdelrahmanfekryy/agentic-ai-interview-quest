@@ -281,5 +281,6 @@ NOTEBOOK = {
     "intro": """
 Start here even if you've never done a design interview. First a simple structure for any design question, then the standard building blocks, then five real cases that get harder step by step, each with a picture, the key decisions and the numbers to back them. New words are explained in a box at the top of the chapter where they first appear.
 """,
+    "everyday": ["requirement"],  # an ordinary word elsewhere
     "chapters": C,
 }

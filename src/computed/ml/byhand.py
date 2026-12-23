@@ -57,7 +57,7 @@ def penalty_by_hand():
         k, moved = state(i, 30, 15, 6)
         rate = glide(rates, k, moved)
         r, s = P / (S + rate), max(0, P - rate / 2) / S
-        fit = 17 - 2 * P * w + S * w**2  # the squared error of the four points of chapter 5
+        fit = 17 - 2 * P * w + S * w**2  # the squared error of the four points of linear-regression-by-hand
         curves.plot(w, fit, color=AXIS, lw=1.2)
         for cost, best, color, name in [(fit + rate * w**2, r, BLUE, "ridge"), (fit + rate * abs(w), s, ORANGE, "lasso")]:
             curves.plot(w, cost, color=color, label=name)

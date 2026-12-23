@@ -33,6 +33,10 @@ Each chapter has:
 - **SVG diagrams**, **comparison tables** and **worked numbers** (formulas in LaTeX)
 - a 🧠 **Remember** list, and buttons to practice the exam sections it prepares you for
 
+The machine learning notebook has one chapter per model, named after it. These chapters replace the caveman version and
+the Remember list with the same nine parts for every model, from problem framing to production trade-offs, so that you can
+compare models part by part.
+
 **No word is used before it's explained.** The build enforces this: every term any notebook defines is
 treated as jargon, and if a notebook uses it (including plurals and hyphenated forms) before the chapter that
 defines it, or never defines it, the build fails with the exact place.
@@ -54,7 +58,7 @@ Questions live in `src/exams/*.py` (helpers in `src/qlib.py`), and their example
 keyed by a unique piece of the question's text. The build fails if a question has no example.
 Notebooks live in `src/notebooks/<exam id>.py` as ordered chapters with `terms` and `practice` lists (see `tools/notebooks.py`); diagrams come from `src/svg.py`. The animated diagrams come from `src/anim.py` (the scene builder and the foundations scenes), `src/anim_agents.py`, `src/anim_rag.py` and `src/anim_evals.py`: plain SVG + CSS, no libraries.
 
-The 66 scenes of the machine learning notebook and 65 of the 76 scenes of the deep learning notebook are **computed**:
+The 69 scenes of the machine learning notebook and 65 of the 76 scenes of the deep learning notebook are **computed**:
 `src/computed/ml/` and `src/computed/dl/` run each method on data, and `tools/draw.py` turns the result into animated SVG in `data/scenes/`, which the app loads when you scroll near it. Drawing
 them again needs [uv](https://docs.astral.sh/uv/): `uv run tools/draw.py ml/k-means` (or `ml` for all). `src/anim_ml.py`
 and `src/anim_dl.py` place them in the notebooks. The networks are trained with a small NumPy library, `src/computed/dl/nets.py`;

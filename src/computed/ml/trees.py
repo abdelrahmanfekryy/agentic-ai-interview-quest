@@ -4,7 +4,7 @@ import numpy as np
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.patches import Rectangle
 from sklearn.datasets import make_moons
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.ensemble import GradientBoostingRegressor, RandomForestClassifier
 from sklearn.model_selection import train_test_split
 from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 
@@ -232,6 +232,42 @@ def gradient_boosting():
         label(rest, f"What is left over: MSE {(residual**2).mean():.3f}", "x", "residual",
               (0, 7), (-1.8, 1.9))  # fmt: skip
         rest.legend(loc="upper right")
+
+    return draw
+
+
+@scene("early-stopping", frames=90)
+def early_stopping():
+    rng = np.random.default_rng(7)
+    x, x_new = np.sort(rng.uniform(0, 7, 60)), rng.uniform(0, 7, 200)
+    y, y_new = bumpy(x) + rng.normal(0, 0.45, 60), bumpy(x_new) + rng.normal(0, 0.45, 200)
+    grid = np.linspace(0, 7, 400)
+    model = GradientBoostingRegressor(learning_rate=0.1, n_estimators=300, max_depth=3)
+    model.set_params(random_state=0).fit(x[:, None], y)
+    lines = list(model.staged_predict(grid[:, None]))
+    train = np.array([((p - y) ** 2).mean() for p in model.staged_predict(x[:, None])])
+    valid = np.array([((p - y_new) ** 2).mean() for p in model.staged_predict(x_new[:, None])])
+    best = valid.argmin()
+    counts = np.unique(np.r_[np.geomspace(1, 300, 30).astype(int) - 1, best])
+    size = np.arange(1, 301)
+
+    def draw(i, data, errors):
+        k = counts[min(i // 3, len(counts) - 1)]
+        dots(data, x, y, FAINT, 30)
+        data.plot(grid, bumpy(grid), color=INK, lw=1.3, label="truth")
+        data.plot(grid, lines[k], color=BLUE, lw=2.5, label="model")
+        label(data, f"Model with {k + 1} tree{'s' if k else ''}", "x", "y", (0, 7), (-2.4, 3))
+        data.legend(loc="upper right", ncols=2)
+        curve(errors, size, train, k, BLUE, "training")
+        curve(errors, size, valid, k, ORANGE, "validation")
+        if k >= best:
+            errors.axvline(best + 1, color=AXIS, zorder=1)
+            errors.text((best + 1) * 1.1, valid.max() * 0.72, f"stop at {best + 1}", color=SOFT)
+        errors.set_xscale("log")
+        errors.set_xticks([1, 3, 10, 30, 100, 300], [1, 3, 10, 30, 100, 300])
+        label(errors, "Error", "number of trees", "mean squared error", (0.9, 340),
+              (0, valid.max() * 1.25))  # fmt: skip
+        errors.legend(loc="upper right")
 
     return draw
 

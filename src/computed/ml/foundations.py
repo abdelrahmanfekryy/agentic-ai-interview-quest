@@ -163,6 +163,46 @@ def overfitting():
     return draw
 
 
+@scene("regularization", frames=84)
+def regularization():
+    rng = np.random.default_rng(4)
+    x, x_new = np.sort(rng.uniform(-1, 1, 18)), rng.uniform(-0.97, 0.97, 60)
+    y, y_new = wave(x) + rng.normal(0, 0.3, 18), wave(x_new) + rng.normal(0, 0.3, 60)
+    grid = np.linspace(-1, 1, 300)
+    prices = np.geomspace(1e-5, 1e3, 28)
+
+    def table(at):
+        return np.polynomial.chebyshev.chebvander(at, 12)
+
+    X, free = table(x), np.eye(13)
+    free[0, 0] = 0  # the intercept is not penalized
+    weights = [np.linalg.solve(X.T @ X + price * free, X.T @ y) for price in prices]
+    train = np.array([((X @ w - y) ** 2).mean() for w in weights])
+    valid = np.array([((table(x_new) @ w - y_new) ** 2).mean() for w in weights])
+    best = prices[valid.argmin()]
+
+    def draw(i, data, errors):
+        k = min(i // 3, len(prices) - 1)
+        data.plot(grid, wave(grid), color=FAINT, label="truth")
+        data.plot(grid, table(grid) @ weights[k], color=BLUE, lw=2.5, label="model")
+        dots(data, x, y, INK)
+        size = (weights[k][1:] ** 2).sum()
+        label(data, f"Degree 12, sum of squared weights: {size:.3g}", "x", "y",
+              (-1.03, 1.03), (-2.2, 2.2))  # fmt: skip
+        data.legend(loc="upper right", ncols=2)
+        curve(errors, prices, train, k, BLUE, "training")
+        curve(errors, prices, valid, k, ORANGE, "validation")
+        if prices[k] >= best:
+            errors.axvline(best, color=AXIS, zorder=1)
+        errors.set_xscale("log")
+        errors.set_xticks([1e-4, 1e-2, 1, 100], ["0.0001", "0.01", "1", "100"])
+        label(errors, "Error", "λ, the price of large weights", "mean squared error",
+              (5e-6, 2e3), (0, valid.max() * 1.45))  # fmt: skip
+        errors.legend(loc="upper left")
+
+    return draw
+
+
 @scene("bias-variance", frames=60, panels=("2d",) * 3)
 def bias_variance():
     rng = np.random.default_rng(5)

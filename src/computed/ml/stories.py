@@ -26,6 +26,10 @@ STORIES = {
         ("Too simple", "A straight line misses the wave. Both errors are high.", .15),
         ("Just right", "Degree 5 follows the wave and ignores the noise.", .38),
         ("Memorizing", "The curve now chases single points, and the validation error explodes.")]),
+    "regularization": ("The same flexible curve all the time. Only the price of large weights goes up", [
+        ("Free of charge", "The model bends wildly to reach single points.", .2),
+        ("Raise the price", "It bends only where many points ask for it.", .5),
+        ("Too expensive", "Now even the real wave costs too much, and the line goes flat.")]),
     "bias-variance": ("60 fresh samples of the same data, one fit for each. White is the truth", [
         ("One sample, one fit", "Each thin blue line was fitted to another random sample.", .2),
         ("Watch the bundle", "Tight means low variance. Wide means every sample tells another story.", .65),
@@ -140,6 +144,10 @@ STORIES = {
         ("Stuck in 2D", "No straight line separates the disc from the ring.", .12),
         ("Lift the points", "The ring rises higher than the disc.", .52),
         ("Cut with a plane", "Seen from above, the flat cut is a circle.")]),
+    "svm-gamma": ("Circled points are support vectors. C stays at 1, only γ grows", [
+        ("Too smooth", "Every point reaches far, so the border is nearly straight.", .3),
+        ("Just right", "The border follows the two moons.", .65),
+        ("Islands", "Each point only knows itself. The training error vanishes, the other one grows.")]),
     "information-gain": ("One question, tried at every possible position", [
         ("Slide the split", "Each side gets an entropy: 0 is pure, 1 is a perfect mix."),
         ("Draw the gain", "How much clearer did the question make things?", .75),
@@ -164,6 +172,10 @@ STORIES = {
         ("Start with the average", "Everything is left over.", .04),
         ("Fit the leftovers", "A small tree predicts the residuals. 30% of it is added to the model.", .4),
         ("Repeat", "Each round has less to fix, until only noise is left.")]),
+    "early-stopping": ("The same training, seen by the training data and by new data", [
+        ("Learn the shape", "Both errors fall. The first trees find the real pattern.", .38),
+        ("Stop here", "The validation error reaches its lowest point.", .49),
+        ("Learn the noise", "The training error goes on falling, but new data gets worse.")]),
     "xgboost": ("Three steps on one leaf, to show the idea. The real algorithm takes one step per tree", [
         ("Lay a parabola", "It matches the loss in height, slope and bend.", .13),
         ("Jump to its bottom", "One jump covers most of the way.", .45),
@@ -213,7 +225,7 @@ STORIES = {
         ("Score a guess", "Height of the bell at each value, then its logarithm. Add them up.", .51),
         ("Move the center", "The mean of x − μ says which way. At μ = 4 it is 0.", .86),
         ("Set the width", "The mean of the squares is 2.50. The sum of the logs is now highest.")], 24),
-    "penalty-by-hand": ("The four points of chapter 5, and a penalty that grows from 0 to 20", [
+    "penalty-by-hand": ("The four points of the linear regression chapter, and a penalty that grows from 0 to 20", [
         ("No penalty", "Both give 9 / 5 = 1.80, like plain linear regression.", .24),
         ("Raise the price", "Ridge divides by more. Lasso subtracts more.", .85),
         ("Exactly zero", "From λ = 18 on nothing is left for lasso. Ridge never gets there.")], 24),

@@ -289,3 +289,33 @@ def kernel_trick():
         space.view_init(elev=30 - 20 * smooth((i - 10) / 60), azim=-60 + 0.5 * i)
 
     return draw
+
+
+@scene("svm-gamma", frames=78)
+def svm_gamma():
+    X, y = make_moons(160, noise=0.28, random_state=2)
+    X_new, y_new = make_moons(2000, noise=0.28, random_state=3)
+    gammas = np.geomspace(0.01, 100, 13)
+    a, b, points = mesh((-2, 3), (-1.6, 2), 130)
+    models = [SVC(gamma=g).fit(X, y) for g in gammas]
+    maps = [m.predict(points) for m in models]
+    train = np.array([1 - m.score(X, y) for m in models])
+    test = np.array([1 - m.score(X_new, y_new) for m in models])
+
+    def draw(i, data, errors):
+        k = min(i // 6, len(gammas) - 1)
+        regions(data, a, b, maps[k])
+        classes(data, X, y, 28)
+        data.scatter(*X[models[k].support_].T, s=85, facecolors="none", edgecolors=INK,
+                     linewidths=1)  # fmt: skip
+        label(data, f"γ = {gammas[k]:.3g}: {len(models[k].support_)} of 160 are support vectors",
+              "x₁", "x₂", (-2, 3), (-1.6, 2))  # fmt: skip
+        curve(errors, gammas, train, k, BLUE, "training")
+        curve(errors, gammas, test, k, ORANGE, "new data")
+        errors.set_xscale("log")
+        errors.set_xticks([0.01, 0.1, 1, 10, 100], ["0.01", "0.1", "1", "10", "100"])
+        label(errors, "Error", "γ (left: smooth, right: islands)", "share wrong", (0.008, 130),
+              (-0.02, 0.45))  # fmt: skip
+        errors.legend(loc="upper left")
+
+    return draw

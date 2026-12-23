@@ -42,6 +42,10 @@ A topic is an exam **and** a notebook with the same id. Topic `dl` is the most r
   *other* notebooks, such as "feature". Add abbreviations to `ALIASES` in `tools/notebooks.py`.
 - Each chapter has, in this order: 🪨 **Caveman version** (plain words, an everyday comparison), the concepts, and
   🧠 **Remember** (about three points).
+- **Model chapters of the `ml` notebook** are the exception. Each is named after its model, covers only that model, and has
+  exactly the nine parts of `PARTS` in `src/notebooks/ml.py`, in that order, without Caveman version and Remember. Write
+  them with `model(…)`, which stops the build if a part is missing. Use `#####` for headings inside a part. Shared ideas
+  (metrics, validation, regularization) stay in ordinary chapters before the models.
 - Each concept has a short intuition, **one animated picture**, its formulas, a table that explains **every symbol**
   in them (also \(n\) and \(x_i\)), and what matters in practice. A letter has one meaning within a concept.
 - Use tables for comparisons and real numbers for examples. Every exam section needs a chapter in `practice`.
