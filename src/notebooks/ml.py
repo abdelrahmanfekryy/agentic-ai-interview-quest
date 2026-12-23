@@ -278,7 +278,7 @@ $$
 L(w, b) = \frac{1}{n} \sum_{i=1}^{n} \left(y_i - w^\top x_i - b\right)^2
 $$
 
-There is also a direct solution, with no steps (the next picture shows the way with steps):
+There is also a direct solution, with no steps. The next picture shows the way with steps, and the section after it derives this formula from scratch:
 
 $$
 \hat{\beta} = (X^\top X)^{-1} X^\top y
@@ -368,6 +368,108 @@ So \(w = 9 / 5 = 1.8\) and \(b = 5.5 - 1.8 \cdot 2.5 = 1\): exactly where the 1,
 - **\(x\) sets the pull on \(w\).** A point far to the right turns the line more than a point near 0 with the same residual.
 - **The last bit is slow.** Ten steps remove nearly all of the loss. Then \(w\) is slightly too large and \(b\) too small, and they need hundreds of tiny steps to trade places. Scaling the features fixes this.
 - **It stops when the pulls cancel, not when the loss is 0.** At the end the residuals are 0.2, −0.6, 0.6 and −0.2. Their sum is 0, and so is their sum after multiplying by \(x\). A loss of 0.20 is the best any straight line can do here.
+
+#### Where the direct solution comes from
+At the bottom of a valley the ground is flat. So we write down the loss, ask where **both of its slopes are zero**, and solve for \(w\) and \(b\). That is the whole idea; the rest is school algebra.
+""" + plot("least-squares-derivation") + r"""
+**Step 1: write down the line and its misses.**
+
+$$
+\hat{y}_i = w x_i + b
+\qquad
+r_i = y_i - \hat{y}_i = y_i - w x_i - b
+$$
+
+**Step 2: turn the misses into one number.** Squares stop plus and minus from canceling, and they give a smooth curve.
+
+$$
+L(w, b) = \frac{1}{n} \sum_{i=1}^{n} (y_i - w x_i - b)^2
+$$
+
+**Step 3: take the slope in each direction.** The rule for a square is: 2 · (inside) · (slope of the inside). The inside changes by \(-1\) when \(b\) grows by 1, and by \(-x_i\) when \(w\) does.
+
+$$
+\frac{\partial L}{\partial b} = -\frac{2}{n} \sum_{i=1}^{n} (y_i - w x_i - b)
+\qquad
+\frac{\partial L}{\partial w} = -\frac{2}{n} \sum_{i=1}^{n} x_i (y_i - w x_i - b)
+$$
+
+**Step 4: set the slope for \(b\) to zero.** The factor \(-2\) doesn't matter for "equals zero". The mean of a sum is the sum of the means:
+
+$$
+\frac{1}{n} \sum_{i=1}^{n} (y_i - w x_i - b) = 0
+\;\;\Rightarrow\;\;
+\bar{y} - w \bar{x} - b = 0
+\;\;\Rightarrow\;\;
+b = \bar{y} - w \bar{x}
+$$
+
+**Step 5: put this \(b\) into the slope for \(w\), and set it to zero.** Only \(w\) is left:
+
+$$
+\sum_{i=1}^{n} x_i \big( (y_i - \bar{y}) - w (x_i - \bar{x}) \big) = 0
+\;\;\Rightarrow\;\;
+w = \frac{\sum_{i=1}^{n} x_i (y_i - \bar{y})}{\sum_{i=1}^{n} x_i (x_i - \bar{x})}
+$$
+
+**Step 6: make it symmetric.** Distances from a mean always add up to 0. So we may replace the first \(x_i\) by \(x_i - \bar{x}\) above and below: this subtracts \(\bar{x}\) times 0.
+
+$$
+\boxed{\;
+w = \frac{\sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y})}{\sum_{i=1}^{n} (x_i - \bar{x})^2}
+\qquad
+b = \bar{y} - w \bar{x}
+\;}
+$$
+
+**Step 7: check that it is the bottom, not a top.** With the best \(b\) for every \(w\), the loss is a parabola in \(w\). Its bend is \(\frac{2}{n} \sum_i (x_i - \bar{x})^2\), which is positive as soon as two \(x\) values differ. So it opens upward and has exactly one lowest point.
+
+**The same with many features.** Now each row has many \(x\) values, so write all rows at once. The steps are the same:
+
+$$
+L(\beta) = \frac{1}{n} (y - X\beta)^\top (y - X\beta) = \frac{1}{n} \left( y^\top y - 2 \beta^\top X^\top y + \beta^\top X^\top X \beta \right)
+$$
+
+$$
+\nabla L(\beta) = -\frac{2}{n} X^\top (y - X\beta) = 0
+\;\;\Rightarrow\;\;
+X^\top X \, \beta = X^\top y
+\;\;\Rightarrow\;\;
+\boxed{\hat{\beta} = (X^\top X)^{-1} X^\top y}
+$$
+
+| Symbol | Meaning |
+|---|---|
+| \(x_i, y_i\) | feature and true value of row \(i\) |
+| \(n\) | number of rows |
+| \(\hat{y}_i, r_i\) | prediction and residual of row \(i\) |
+| \(w, b\) | slope and intercept; the boxed ones are the best |
+| \(L\) | loss: the mean of the squared residuals |
+| \(\frac{\partial L}{\partial w}, \frac{\partial L}{\partial b}\) | slope of the loss when only \(w\), or only \(b\), changes |
+| \(\bar{x}, \bar{y}\) | means of the feature and of the true values |
+| \(X\) | table with one row per example, one column per feature, and a column of ones for \(b\) |
+| \(y\) | (without \(i\)) vector of all true values |
+| \(\beta, \hat{\beta}\) | all weights and \(b\) in one vector; with the hat: the best ones |
+| \(X^\top\) | \(X\) turned on its side: rows become columns |
+| \(\nabla L\) | gradient: all slopes in one vector |
+| \((\cdot)^{-1}\) | matrix inverse: the matrix version of "divide by" |
+
+**With our four points**, the column of \(x\) first and the ones second:
+
+$$
+X^\top X = \begin{pmatrix} 30 & 10 \\ 10 & 4 \end{pmatrix}
+\qquad
+X^\top y = \begin{pmatrix} 64 \\ 22 \end{pmatrix}
+\qquad
+\hat{\beta} = \frac{1}{20} \begin{pmatrix} 4 & -10 \\ -10 & 30 \end{pmatrix} \begin{pmatrix} 64 \\ 22 \end{pmatrix} = \begin{pmatrix} 1.8 \\ 1 \end{pmatrix}
+$$
+
+**What the derivation tells you:**
+- **The residuals of the best line always add up to 0** (step 4), and so do the residuals times \(x\) (step 5). Nothing is left that the line could still use.
+- **When it fails:** if all \(x\) are equal, step 5 divides by 0. With many features the same happens when one column can be built from the others: \(X^\top X\) has no inverse.
+- **Why squares:** their slopes are straight lines in \(w\) and \(b\), so "slope = 0" can be solved on paper. With absolute errors it can't.
+
+**In practice:** libraries don't compute the inverse. They solve the same problem with safer methods, such as the QR decomposition, which lose fewer digits.
 
 #### Maximum likelihood
 Turn the question around: which settings would make the data we saw *least surprising*? Slide the bell curve until the points sit under its tall part.

@@ -68,6 +68,10 @@ STORIES = {
         ("Separate features", "Both weights are found well.", .12),
         ("They become twins", "The dots stretch along a line: only the sum of the weights is certain.", .8),
         ("Unstable weights", "One goes up, the other down. The predictions hardly change.")], 14),
+    "least-squares-derivation": ("The derivation as a picture, with the same four points. Flat orange means: slope zero", [
+        ("Flatten b", "Hold w still. The loss is flat where b = mean of y − w · mean of x.", .42),
+        ("Flatten w", "Use that b everywhere. Now only w is left: one curve, one bottom.", .84),
+        ("Both are flat", "w = 9/5 = 1.80 and b = 1.00. No small change can help any more.")], 14),
     "maximum-likelihood": ("Orange shows how likely each point is under the bell curve", [
         ("Slide the bell", "Points far from the center are very unlikely.", .3),
         ("Add up the logs", "One badly explained point ruins the total.", .7),

@@ -127,6 +127,49 @@ def linear_regression_by_hand():
     return draw
 
 
+@scene("least-squares-derivation", frames=100, panels=("2d",) * 3)
+def least_squares_derivation():
+    x, y = np.array([1.0, 2, 3, 4]), np.array([3.0, 4, 7, 8])
+
+    def loss(w, b):
+        return ((y - np.multiply.outer(w, x) - np.multiply.outer(b, np.ones(4))) ** 2).mean(-1)
+
+    def best_b(w):
+        return y.mean() - w * x.mean()
+
+    bs, ws = np.linspace(-1, 7, 60), np.linspace(-0.2, 3.8, 60)
+
+    def number(v):
+        return f"{v + 0:.2f}".replace("-0.00", "0.00").replace("-", "−")
+
+    def draw(i, data, over_b, over_w):
+        w = 0.6 + 1.2 * smooth((i - 48) / 34)
+        b = best_b(w) * (smooth((i - 8) / 28) if i < 48 else 1)
+        rest = y - w * x - b
+        data.vlines(x, y, w * x + b, color=ORANGE, lw=2.5)
+        data.plot([0, 5], [b, 5 * w + b], color=BLUE, lw=2.5)
+        dots(data, x, y, INK, 55)
+        label(data, f"ŷ = {number(w)}·x + {number(b)}", "x", "y", (0, 5), (-0.7, 10))
+
+        over_b.plot(bs, loss(np.full(60, w), bs), color=AXIS)
+        slope = -2 * rest.mean()
+        reach = np.array([-1.0, 1.0])
+        over_b.plot(b + reach, loss(w, b) + slope * reach, color=ORANGE, lw=2.5)
+        dots(over_b, b, loss(w, b), BLUE, 90, zorder=5)
+        label(over_b, f"Slope for b: {number(slope)}", "b, with w held still", "loss", (-1, 7), (-1, 20))
+
+        if i >= 40:  # b is always the best one for its w here
+            over_w.plot(ws, loss(ws, best_b(ws)), color=AXIS)
+            slope = -2 * (rest * x).mean()
+            reach = np.array([-0.45, 0.45])
+            over_w.plot(w + reach, loss(w, b) + slope * reach, color=ORANGE, lw=2.5)
+            dots(over_w, w, loss(w, b), BLUE, 90, zorder=5)
+        label(over_w, f"Slope for w: {number(slope)}" if i >= 40 else "Slope for w", "w, with the best b for it",
+              "loss", (-0.2, 3.8), (-0.3, 5))  # fmt: skip
+
+    return draw
+
+
 @scene("maximum-likelihood", frames=80)
 def maximum_likelihood():
     x = np.array([2.1, 3.0, 3.4, 3.9, 4.2, 4.6, 5.0, 5.9])
