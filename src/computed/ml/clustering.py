@@ -1,4 +1,4 @@
-"""Chapter 6: clustering and anomalies."""
+"""Clustering and anomalies."""
 
 import numpy as np
 from matplotlib.colors import to_rgb

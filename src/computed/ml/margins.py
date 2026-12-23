@@ -1,4 +1,4 @@
-"""Chapter 4: neighbors, Bayes and margins."""
+"""Neighbors, Bayes and margins."""
 
 import numpy as np
 from sklearn.datasets import make_moons

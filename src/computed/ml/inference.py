@@ -1,4 +1,4 @@
-"""Chapter 2, too: how far a fitted line can be trusted."""
+"""How far a fitted line can be trusted."""
 
 import numpy as np
 from scipy import stats

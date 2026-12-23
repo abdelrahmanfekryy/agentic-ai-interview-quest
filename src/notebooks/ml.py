@@ -1,8 +1,10 @@
 import re
 
 from anim_ml import plot
+from sections import Book
 
-C = []
+book = Book()
+ch, section = book.ch, book.section
 
 # Every chapter about a model answers the same nine questions, in this order.
 PARTS = [
@@ -18,10 +20,6 @@ PARTS = [
 ]
 
 
-def ch(level, title, practice, terms, md):
-    C.append({"id": str(len(C) + 1), "level": level, "title": title, "practice": practice, "terms": terms, "md": md})
-
-
 def model(level, name, practice, terms, md):
     """A chapter about one model: named after it, with exactly the nine parts (extra headings use #####)."""
     found = re.findall(r"^#### (.+)$", md, re.M)
@@ -30,8 +28,15 @@ def model(level, name, practice, terms, md):
     ch(level, name, practice, terms, md)
 
 
-# ═══════════════════════════════════════════════ Shared ideas: what every model needs
-# ─────────────────────────────────────────────── Zero
+def compare(level, title, practice, md):
+    """The last chapter of a section: its models side by side, with a picture, a table and how to choose."""
+    ch(level, title, practice, {}, md)
+
+
+section("Foundations", """
+What learning from examples means, how a computer does it step by step, and how to find out whether it worked. Everything later builds on these ideas.
+""")
+
 ch(0, 'Learning & loss', ['1'], {
     'model': 'A program that learned from examples instead of being written rule by rule.',
     'feature': 'One known fact about an example, such as the size of a house. Usually one column of a table.',
@@ -139,7 +144,7 @@ $$
 
 | Needs scaling | Does not |
 |---|---|
-| Everything that uses slopes or distances (most methods until chapter 18) | Methods that only ask "is it larger than …?" (the trees from chapter 19 on) |
+| Everything that uses slopes or distances (most methods outside the tree chapters) | Methods that only ask "is it larger than …?" (the trees, from [[Decision tree]] on) |
 
 #### 🧠 Remember
 - A step is slope × learning rate. Too small is slow, too large flies out of the valley.
@@ -147,7 +152,6 @@ $$
 - Scale the features first for every method that uses slopes or distances. Trees don't need it.
 """)
 
-# ─────────────────────────────────────────────── Basics
 ch(1, 'Overfitting, bias & variance', ['1'], {
     'validation set': 'Examples kept away from training, used to compare settings and to notice memorizing.',
     'overfitting': 'When a model memorizes its training examples, noise included, so it does worse on new data.',
@@ -280,6 +284,10 @@ print(f"{scores.mean():.2f} ± {scores.std():.2f}")
 - Report the mean and the spread of several folds, not one lucky split.
 - Every step that learns from data (scaling, choosing features, filling gaps) belongs **inside** each fold.
 - A score that looks too good usually means leakage.
+""")
+
+section("Measuring & explaining", """
+How good is a prediction, how honest is a probability, and which facts did the model use? These chapters show you how to measure it. The last one shows the nine questions that every model has to answer from then on.
 """)
 
 ch(1, 'Regression metrics', ['3'], {
@@ -553,7 +561,7 @@ ch(1, 'Nine questions for every model', ['1'], {
 > Before you trade for a new spear, you ask the **same questions** as always. What does it hunt? How do you hold it? When does it break? Ask every spear the same, and you can **compare** them.
 
 #### The nine parts
-From here on, every chapter is about one model and has the same nine parts. You can read a chapter from top to bottom, or compare one part across all models.
+From here on, every chapter about a model has the same nine parts, and every section ends with a comparison. You can read a chapter from top to bottom, or compare one part across all models.
 
 | Part | It answers |
 |---|---|
@@ -605,8 +613,10 @@ Most chapters end their part about regularization with a small table of real res
 - A number means little without a baseline. 63% accuracy is worth nothing if "always no" gets 62.7%.
 """)
 
-# ═══════════════════════════════════════════════ The models, one chapter each
-# ─────────────────────────────────────────────── Linear models
+section("Regression", """
+The answer is a **number**: a price, a time, a temperature. Both models here add up the features, each with its own weight. They differ in one thing only: what a large weight costs.
+""")
+
 model(1, 'Linear regression', ['2'], {
     'linear regression': 'Predicting a number as a weighted sum of the features.',
     'residual': 'What is left over: the true value minus the prediction.',
@@ -1235,7 +1245,7 @@ $$
 
 The penalty *subtracts* a fixed amount. If \(P\) is smaller than that amount, moving away from 0 costs more than it gains, so the weight stays at **exactly 0**. (For negative \(P\) it is the mirror image.)
 
-**With the four points of chapter 10**, \(S = 5\) and \(P = 9\):
+**With the four points of [[Linear regression]]**, \(S = 5\) and \(P = 9\):
 
 | \(\lambda\) | Ridge: \(9 / (5 + \lambda)\) | Lasso: \((9 - \lambda/2) / 5\) |
 |---|---|---|
@@ -1243,7 +1253,7 @@ The penalty *subtracts* a fixed amount. If \(P\) is smaller than that amount, mo
 | 5 | 0.90 | 1.30 |
 | 20 | 0.36 | **0** |
 
-**With many features**, ridge still has a direct solution. The steps are the same as in chapter 10:
+**With many features**, ridge still has a direct solution. The steps are the same as in [[Linear regression]]:
 
 $$
 -2 X^\top (y - Xw) + 2 \lambda w = 0
@@ -1252,7 +1262,7 @@ $$
 $$
 
 ##### The penalty, number by number
-The four points of chapter 10 once more. Without a penalty the best weight is 9 / 5. Now the penalty \(\lambda\) goes up. The dots mark the lowest point of each curve.
+The four points of [[Linear regression]] once more. Without a penalty the best weight is 9 / 5. Now the penalty \(\lambda\) goes up. The dots mark the lowest point of each curve.
 """ + plot("penalty-by-hand") + r"""
 - **Left:** gray is the squared error alone. The ridge curve stays round. The lasso curve gets a sharp corner at \(w = 0\), and at \(\lambda = 18\) its lowest point falls into that corner.
 - **Middle:** \(S\) and \(P\) are the two sums from above. From \(\lambda = 4\) to 8, ridge loses 0.31, and from 16 to 20 only 0.07. Lasso loses 0.40 each time until it hits 0.
@@ -1328,6 +1338,32 @@ print((lasso[-1].coef_ == 0).sum(), "features dropped")
 ```
 """)
 
+compare(1, 'Side by side: regression', ['2'], r"""
+Forty rows, five useful features, and more and more useless ones. This is where the three models of this section really differ.
+""" + plot("compare-regression") + r"""
+| | Linear regression | Ridge | Lasso |
+|---|---|---|---|
+| Price of a weight | nothing | its square | its size |
+| Typical miss, 5 useful features | 2.2 | 2.2 | 2.2 |
+| Typical miss, plus 15 useless ones | 2.8 | 2.7 | **2.4** |
+| Typical miss, plus 32 useless ones | 7.7 | 3.5 | **2.6** |
+| Main strength | weights and intervals you can explain | calm, also with features that overlap | a short list of features |
+| Main weakness | explodes with many features | keeps everything | drops one of two twins by chance |
+| Knob | none | \(\lambda\) | \(\lambda\) |
+
+The noise alone gives a miss of 2, so nobody can get below that.
+
+**How to choose**
+- **You want to explain effects,** and have far more rows than features: linear regression.
+- **You want good predictions** from many features that overlap: ridge.
+- **You believe that most features are useless,** or you need a short list: lasso.
+- **With few, good features** the choice doesn't matter. The first row of numbers shows it.
+""")
+
+section("Classification", """
+The answer is a **category**: spam or not, one of five departments. All six models draw a border between the groups. They differ in *where* they put it: behind the last mistake, where the odds are even, between two descriptions of the groups, or in the middle of the widest gap.
+""")
+
 model(1, 'Perceptron', ['2'], {
     'decision boundary': 'The line (or surface) where a classifier switches from one answer to the other.',
     'perceptron': 'The oldest learning classifier: it moves its boundary after every mistake.',
@@ -1360,7 +1396,7 @@ $$
 | \(w, b\) | weights and intercept of the boundary |
 | \(w^\top x_i + b\) | the score |
 
-**What if you swap it?** Counting mistakes sounds more natural, but the count is flat almost everywhere, so there is no slope to follow. Two small changes give the great successors of this model. Charging also for *right but narrow* answers makes the street of chapter 18. Charging smoothly gives the next chapter.
+**What if you swap it?** Counting mistakes sounds more natural, but the count is flat almost everywhere, so there is no slope to follow. Two small changes give the great successors of this model. Charging also for *right but narrow* answers makes the street of [[Support vector machine (SVM)]]. Charging smoothly gives the next chapter.
 
 #### Training / Optimization Algorithm
 $$
@@ -1740,145 +1776,6 @@ clf.predict_proba(X_new_scaled)                           # one column per class
 ```
 """)
 
-# ─────────────────────────────────────────────── Neighbors, Bayes, margins, trees
-model(2, 'k-nearest neighbors (k-NN)', ['4'], {
-    'k-nearest neighbors': 'Predicts by asking the k most similar known examples (k-NN).',
-    'curse of dimensionality': 'With very many features all points are about equally far apart, so "nearest" means little.',
-    'embedding': 'A list of numbers that describes the meaning of a text or picture. Similar things get similar lists.',
-}, r"""
-#### Problem Framing & Hypothesis Space
-- **Task:** classification (the majority of the neighbors) and regression (their average). The same search also finds similar products or texts, so it is used for ranking, too.
-- **Input:** anything with a sensible *distance*. **Output:** a class with the share of votes, or a number.
-- **What it can draw:** any border at all, in as many pieces as needed. It has no parameters. The data itself is the model.
-
-#### Core Intuition & Geometry
-**In one sentence:** new in the valley and unsure about a berry, ask the five people who live closest, and do what most of them say.
-
-Ask the \(k\) most similar known cases and go with the majority. There is no training: the data *is* the model.
-""" + plot("k-nearest-neighbors") + r"""
-With \(k = 1\), every training point owns the area that is closer to it than to any other point. The map looks like a mosaic. A larger \(k\) melts the tiles together.
-
-#### Objective Function (Loss / Scoring)
-There is none: k-NN minimizes nothing. It has a rule instead of a goal:
-
-$$
-\hat{y}(x) = \arg\max_{c} \sum_{i \in N_k(x)} \mathbb{1}[y_i = c]
-\qquad
-d(x, x_i) = \sqrt{\sum_{j=1}^{p} (x_j - x_{ij})^2}
-$$
-
-| Symbol | Meaning |
-|---|---|
-| \(\hat{y}(x)\) | predicted class for the new point \(x\) |
-| \(c\) | one of the classes |
-| \(k\) | number of neighbors asked |
-| \(N_k(x)\) | the \(k\) training points closest to \(x\) |
-| \(\mathbb{1}[y_i = c]\) | 1 if neighbor \(i\) has class \(c\), otherwise 0 |
-| \(y_i\) | class of training point \(i\) |
-| \(d(x, x_i)\) | distance between \(x\) and training point \(x_i\) |
-| \(p\) | number of features |
-| \(x_j, x_{ij}\) | feature \(j\) of the new point and of training point \(i\) |
-
-**What if you swap the distance?** Here the distance does the job that the loss does elsewhere. It decides what "similar" means.
-
-| Distance | Fits |
-|---|---|
-| Straight line (Euclidean) | scaled numbers |
-| Sum of the differences (Manhattan) | many features, a few large differences |
-| Angle (cosine) | texts and embeddings, where length means nothing |
-| Share of differing answers (Hamming) | yes/no features and categories |
-
-You can also swap the vote: `weights="distance"` gives closer neighbors a louder voice.
-
-#### Training / Optimization Algorithm
-Training means storing the table. All the work comes later, for each prediction: measure the distance to all \(n\) rows, keep the \(k\) smallest, vote.
-
-| | Time for one prediction |
-|---|---|
-| Compare with everybody | grows with \(n \cdot p\) |
-| Search tree (`kd_tree`, `ball_tree`) | grows with \(\log n\), but only up to about 20 features |
-| Approximate index | very fast also for millions of rows, but may miss a neighbor now and then |
-
-The hyperparameters are \(k\), the distance and the kind of vote. Nothing has to converge.
-
-#### Assumptions & Inductive Biases
-It believes that **near things have the same answer**, and that all features are equally important for "near".
-
-- **It helps** when the border is wild and you have many rows in few dimensions.
-- **It breaks** when most features are noise, because they drown the useful ones. It also breaks at the border of the data, where all neighbors are on the same side.
-
-##### The curse of dimensionality
-In many dimensions there is always *some* feature in which two points differ, so everybody is about equally far from everybody, and "nearest" loses its meaning.
-""" + plot("curse-of-dimensionality") + r"""
-$$
-C_p = \frac{d_{\max} - d_{\min}}{\bar{d}}
-\qquad
-C_p \to 0 \text{ as } p \to \infty
-$$
-
-| Symbol | Meaning |
-|---|---|
-| \(C_p\) | contrast between the farthest and the nearest point in \(p\) dimensions |
-| \(p\) | number of dimensions, here independent and random |
-| \(d_{\max}, d_{\min}\) | distance to the farthest and to the nearest point |
-| \(\bar{d}\) | average distance |
-
-**In practice:** real data is saved by its structure. Embeddings with 1,536 numbers work because the texts occupy a much smaller region. Drop useless features, or reduce the dimensions, before using distances.
-
-#### Data Requirements & Preprocessing
-- **Scaling is a must.** Otherwise the feature with the largest unit decides alone. On the breast cancer data with \(k = 9\): 93.0% on new data without scaling, 96.6% with it.
-- **Useless features do harm.** Drop them. No weight will save you here, because there are no weights.
-- **Categories:** one-hot vectors, or a distance made for categories.
-- **Missing values:** fill them first. A distance to nothing doesn't exist.
-- **Outliers** hurt little, as they only speak for their own corner.
-- **What unlocks it:** a better space. k-NN on raw pixels is poor. k-NN on good embeddings is excellent.
-
-#### Regularization & Complexity Control
-The knob is \(k\), and it works backwards: a *small* \(k\) is the complex model.
-
-| Breast cancer data, \(k\) | Training accuracy | New data accuracy |
-|---|---|---|
-| 1 | 100% | 95.1% |
-| **5** | 97.7% | **96.7%** |
-| 31 | 95.4% | 95.3% |
-| 101 | 93.1% | 92.8% |
-| 301 | 75.4% | 75.4% |
-
-With \(k = 1\) each training point is its own neighbor, so 100% means nothing. With 301 of about 455 training rows, everybody asks nearly the same crowd: high bias, no variance. Take an odd \(k\) for two classes, so that there are no ties.
-
-#### Evaluation, Diagnostics & Failure Modes
-**Metric:** the usual ones for classes or numbers. The share of votes is a rough probability: with \(k = 5\) it can only be 0, 0.2, 0.4 and so on. **Leakage trap:** copies. If the same customer is in the training and the test set, the nearest neighbor is the answer itself. Split by customer.
-
-- **Draw both errors against \(k\).** You should see the valley.
-- **Look at the distances.** If the nearest neighbor of a new point is far away, the model is guessing.
-
-| Failure | Why |
-|---|---|
-| A feature seems not to exist | it was not scaled |
-| The rare class is never predicted | the large class wins every vote. Weigh the votes by distance |
-| Great in the test, slow in production | the time grows with the number of rows |
-
-#### Interpretability & Production Trade-offs
-**Explaining it:** show the neighbors. "We expect 40 minutes, because these five similar deliveries took 38 to 43" convinces people without any formula. But it can't tell you which feature matters in general. Use permutation importance for that.
-
-| In production | |
-|---|---|
-| Training | none |
-| Latency | the weak point, and the whole training data must be in memory. That can also be a privacy problem |
-| Drift | easy: add new rows, delete old ones. No retraining |
-| Go simpler | if logistic regression is as good, it is smaller and faster |
-| Go more complex | if you have many mixed features, take the tree methods of the coming chapters |
-
-```python
-from sklearn.neighbors import KNeighborsClassifier
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
-
-knn = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=5, weights="distance")).fit(X, y)
-distances, rows = knn[-1].kneighbors(knn[0].transform(X_new))      # the neighbors: your explanation
-```
-""")
-
 model(2, 'Naive Bayes', ['4'], {
     'prior': 'What you believe before you see any evidence.',
     'posterior': 'What you believe after the evidence.',
@@ -2078,7 +1975,7 @@ $$
 | \(n_c\) | number of points per class, equal here; it only scales \(J\) |
 | \(x_i\) | point \(i\), summed over the points of class \(c\) |
 
-**What if you swap it?** Without the lower part, the best direction is simply from mean to mean, and noisy features spoil it. Without the *labels*, you look for the direction with the largest spread. That is another method, in chapter 29, and it may choose a direction in which the classes lie on top of each other.
+**What if you swap it?** Without the lower part, the best direction is simply from mean to mean, and noisy features spoil it. Without the *labels*, you look for the direction with the largest spread. That is another method, in [[Principal component analysis (PCA)]], and it may choose a direction in which the classes lie on top of each other.
 
 There is a second way to the same model: describe each class by a bell curve, all with the *same* shape, and choose the class that fits better. That is naive Bayes without the naive part, since LDA knows how the features move together.
 
@@ -2241,7 +2138,7 @@ $$
 | \(\gamma\) | how quickly similarity fades with distance in the RBF kernel |
 | \(\lVert x - z \rVert\) | distance between the two points |
 
-**In practice:** start with RBF and tune \(C\) and \(\gamma\) together. A large \(\gamma\) gives each point its own island and overfits. Training time grows between \(n^2\) and \(n^3\), so beyond some 10,000 rows prefer a linear SVM or the methods of chapter 22.
+**In practice:** start with RBF and tune \(C\) and \(\gamma\) together. A large \(\gamma\) gives each point its own island and overfits. Training time grows between \(n^2\) and \(n^3\), so beyond some 10,000 rows prefer a linear SVM or the methods of [[Gradient boosting]].
 
 #### Objective Function (Loss / Scoring)
 First for classes that a line can separate:
@@ -2384,7 +2281,7 @@ The last row is pure memorizing: nearly every point is an island of its own, and
 | Latency | one kernel value per support vector. With many of them, it is slow |
 | Drift | must be trained again from the start |
 | Go simpler | on the breast cancer data, the linear kernel also reaches 97.3%. Then take it |
-| Go more complex | beyond some 10,000 rows, a linear SVM or the methods of chapter 22 are the better choice |
+| Go more complex | beyond some 10,000 rows, a linear SVM or the methods of [[Gradient boosting]] are the better choice |
 
 ```python
 from sklearn.model_selection import GridSearchCV
@@ -2395,6 +2292,171 @@ from sklearn.svm import SVC
 search = GridSearchCV(make_pipeline(StandardScaler(), SVC(kernel="rbf")),
                       {"svc__C": [0.1, 1, 10, 100], "svc__gamma": [0.01, 0.1, 1]}, cv=5)
 search.fit(X, y)
+```
+""")
+
+compare(2, 'Side by side: classification', ['2', '4'], r"""
+Two tasks. In the first one, two long groups lie side by side, and a slanted line is the right answer. In the second one, no line can be right.
+""" + plot("compare-classification") + r"""
+| | Tilted groups: wrong | Ring: wrong | Gives probabilities | Border | Main strength | Main weakness |
+|---|---|---|---|---|---|---|
+| Perceptron | 21.7% | 49.5% | no | straight | learns row by row | stops anywhere, or never |
+| Logistic, softmax regression | **13.1%** | 51.3% | **honest ones** | straight | odds you can explain | needs hand-made features for curves |
+| Naive Bayes | 29.0% | 10.3% | too extreme | bends a little | few rows, many features | believes that features are independent |
+| LDA | **13.1%** | 51.1% | good, if bells fit | straight | few rows, also reduces features | the same shape for all groups |
+| SVM, linear | 13.2% | 38.3% | no | straight | many features | no reasons, no probabilities |
+| SVM, RBF kernel | 13.5% | **9.5%** | no | any | curves with few rows | slow with many rows, needs tuning |
+
+**What the numbers show**
+- **Three ways to the same line.** Logistic regression, LDA and the linear SVM have different goals, but end up nearly equal on the tilted groups.
+- **Naive Bayes shows both sides of its belief.** The two features go together, and it can't see that. So it is last on the left. On the ring its bells of different width are just right.
+- **38% on the ring is no success.** The linear SVM cuts off one side of the ring and is wrong about most of the rest of it.
+
+**How to choose**
+- **Start with logistic regression.** Beat it before you use anything else.
+- **Text, or very few rows:** naive Bayes. **Few rows with measurements:** LDA.
+- **A curved border and up to some 10,000 rows:** SVM with an RBF kernel, or a model of the next section.
+""")
+
+section("Regression & classification", """
+These models do **both**. They cut the data into regions or neighborhoods, and then give everyone in the same place the same answer: the mean for numbers, the majority for categories. Nothing has to be straight. The price is that they can learn the noise as well, so most of this section is about preventing that.
+""")
+
+model(2, 'k-nearest neighbors (k-NN)', ['4'], {
+    'k-nearest neighbors': 'Predicts by asking the k most similar known examples (k-NN).',
+    'curse of dimensionality': 'With very many features all points are about equally far apart, so "nearest" means little.',
+    'embedding': 'A list of numbers that describes the meaning of a text or picture. Similar things get similar lists.',
+}, r"""
+#### Problem Framing & Hypothesis Space
+- **Task:** classification (the majority of the neighbors) and regression (their average). The same search also finds similar products or texts, so it is used for ranking, too.
+- **Input:** anything with a sensible *distance*. **Output:** a class with the share of votes, or a number.
+- **What it can draw:** any border at all, in as many pieces as needed. It has no parameters. The data itself is the model.
+
+#### Core Intuition & Geometry
+**In one sentence:** new in the valley and unsure about a berry, ask the five people who live closest, and do what most of them say.
+
+Ask the \(k\) most similar known cases and go with the majority. There is no training: the data *is* the model.
+""" + plot("k-nearest-neighbors") + r"""
+With \(k = 1\), every training point owns the area that is closer to it than to any other point. The map looks like a mosaic. A larger \(k\) melts the tiles together.
+
+#### Objective Function (Loss / Scoring)
+There is none: k-NN minimizes nothing. It has a rule instead of a goal:
+
+$$
+\hat{y}(x) = \arg\max_{c} \sum_{i \in N_k(x)} \mathbb{1}[y_i = c]
+\qquad
+d(x, x_i) = \sqrt{\sum_{j=1}^{p} (x_j - x_{ij})^2}
+$$
+
+| Symbol | Meaning |
+|---|---|
+| \(\hat{y}(x)\) | predicted class for the new point \(x\) |
+| \(c\) | one of the classes |
+| \(k\) | number of neighbors asked |
+| \(N_k(x)\) | the \(k\) training points closest to \(x\) |
+| \(\mathbb{1}[y_i = c]\) | 1 if neighbor \(i\) has class \(c\), otherwise 0 |
+| \(y_i\) | class of training point \(i\) |
+| \(d(x, x_i)\) | distance between \(x\) and training point \(x_i\) |
+| \(p\) | number of features |
+| \(x_j, x_{ij}\) | feature \(j\) of the new point and of training point \(i\) |
+
+**What if you swap the distance?** Here the distance does the job that the loss does elsewhere. It decides what "similar" means.
+
+| Distance | Fits |
+|---|---|
+| Straight line (Euclidean) | scaled numbers |
+| Sum of the differences (Manhattan) | many features, a few large differences |
+| Angle (cosine) | texts and embeddings, where length means nothing |
+| Share of differing answers (Hamming) | yes/no features and categories |
+
+You can also swap the vote: `weights="distance"` gives closer neighbors a louder voice.
+
+#### Training / Optimization Algorithm
+Training means storing the table. All the work comes later, for each prediction: measure the distance to all \(n\) rows, keep the \(k\) smallest, vote.
+
+| | Time for one prediction |
+|---|---|
+| Compare with everybody | grows with \(n \cdot p\) |
+| Search tree (`kd_tree`, `ball_tree`) | grows with \(\log n\), but only up to about 20 features |
+| Approximate index | very fast also for millions of rows, but may miss a neighbor now and then |
+
+The hyperparameters are \(k\), the distance and the kind of vote. Nothing has to converge.
+
+#### Assumptions & Inductive Biases
+It believes that **near things have the same answer**, and that all features are equally important for "near".
+
+- **It helps** when the border is wild and you have many rows in few dimensions.
+- **It breaks** when most features are noise, because they drown the useful ones. It also breaks at the border of the data, where all neighbors are on the same side.
+
+##### The curse of dimensionality
+In many dimensions there is always *some* feature in which two points differ, so everybody is about equally far from everybody, and "nearest" loses its meaning.
+""" + plot("curse-of-dimensionality") + r"""
+$$
+C_p = \frac{d_{\max} - d_{\min}}{\bar{d}}
+\qquad
+C_p \to 0 \text{ as } p \to \infty
+$$
+
+| Symbol | Meaning |
+|---|---|
+| \(C_p\) | contrast between the farthest and the nearest point in \(p\) dimensions |
+| \(p\) | number of dimensions, here independent and random |
+| \(d_{\max}, d_{\min}\) | distance to the farthest and to the nearest point |
+| \(\bar{d}\) | average distance |
+
+**In practice:** real data is saved by its structure. Embeddings with 1,536 numbers work because the texts occupy a much smaller region. Drop useless features, or reduce the dimensions, before using distances.
+
+#### Data Requirements & Preprocessing
+- **Scaling is a must.** Otherwise the feature with the largest unit decides alone. On the breast cancer data with \(k = 9\): 93.0% on new data without scaling, 96.6% with it.
+- **Useless features do harm.** Drop them. No weight will save you here, because there are no weights.
+- **Categories:** one-hot vectors, or a distance made for categories.
+- **Missing values:** fill them first. A distance to nothing doesn't exist.
+- **Outliers** hurt little, as they only speak for their own corner.
+- **What unlocks it:** a better space. k-NN on raw pixels is poor. k-NN on good embeddings is excellent.
+
+#### Regularization & Complexity Control
+The knob is \(k\), and it works backwards: a *small* \(k\) is the complex model.
+
+| Breast cancer data, \(k\) | Training accuracy | New data accuracy |
+|---|---|---|
+| 1 | 100% | 95.1% |
+| **5** | 97.7% | **96.7%** |
+| 31 | 95.4% | 95.3% |
+| 101 | 93.1% | 92.8% |
+| 301 | 75.4% | 75.4% |
+
+With \(k = 1\) each training point is its own neighbor, so 100% means nothing. With 301 of about 455 training rows, everybody asks nearly the same crowd: high bias, no variance. Take an odd \(k\) for two classes, so that there are no ties.
+
+#### Evaluation, Diagnostics & Failure Modes
+**Metric:** the usual ones for classes or numbers. The share of votes is a rough probability: with \(k = 5\) it can only be 0, 0.2, 0.4 and so on. **Leakage trap:** copies. If the same customer is in the training and the test set, the nearest neighbor is the answer itself. Split by customer.
+
+- **Draw both errors against \(k\).** You should see the valley.
+- **Look at the distances.** If the nearest neighbor of a new point is far away, the model is guessing.
+
+| Failure | Why |
+|---|---|
+| A feature seems not to exist | it was not scaled |
+| The rare class is never predicted | the large class wins every vote. Weigh the votes by distance |
+| Great in the test, slow in production | the time grows with the number of rows |
+
+#### Interpretability & Production Trade-offs
+**Explaining it:** show the neighbors. "We expect 40 minutes, because these five similar deliveries took 38 to 43" convinces people without any formula. But it can't tell you which feature matters in general. Use permutation importance for that.
+
+| In production | |
+|---|---|
+| Training | none |
+| Latency | the weak point, and the whole training data must be in memory. That can also be a privacy problem |
+| Drift | easy: add new rows, delete old ones. No retraining |
+| Go simpler | if logistic regression is as good, it is smaller and faster |
+| Go more complex | if you have many mixed features, take the tree methods of the coming chapters |
+
+```python
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+knn = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=5, weights="distance")).fit(X, y)
+distances, rows = knn[-1].kneighbors(knn[0].transform(X_new))      # the neighbors: your explanation
 ```
 """)
 
@@ -2459,7 +2521,7 @@ $$
 | \(S\) | the examples that reach the node |
 | \(\text{Gain}(S; x_j \le s)\) | information gain of asking "is feature \(j\) at most \(s\)?" there |
 
-**How a leaf gets its answer.** A leaf gives everyone in its box the same answer, so it is the best constant of chapter 5 again. For numbers and squared error that is the **mean** of the box. For classes, maximum likelihood gives the **share** of each class in the box, by counting, as in chapter 16. The *questions* have no such formula: the tree tries every feature and threshold and keeps the best. It looks only one step ahead, so the whole tree needn't be the best one possible.
+**How a leaf gets its answer.** A leaf gives everyone in its box the same answer, so it is the best constant of [[Regression metrics]] again. For numbers and squared error that is the **mean** of the box. For classes, maximum likelihood gives the **share** of each class in the box, by counting, as in [[Naive Bayes]]. The *questions* have no such formula: the tree tries every feature and threshold and keeps the best. It looks only one step ahead, so the whole tree needn't be the best one possible.
 
 ##### The best question, number by number
 Eight examples in a row, four of each class. A tree tries every split and writes down one number for each: the gain.
@@ -2545,7 +2607,6 @@ print(export_text(tree, feature_names=names))                                  #
 ```
 """)
 
-# ─────────────────────────────────────────────── Many trees
 model(3, 'Random forest', ['5'], {
     'ensemble': 'Several models that decide together.',
     'bootstrap sample': 'A random draw of n rows from n rows with putting back, so some appear twice and some not at all.',
@@ -2665,7 +2726,7 @@ On the breast cancer data the out-of-bag accuracy is 96.5%, close to the cross-v
 | Latency | every tree must be asked. The model can take hundreds of megabytes |
 | Drift | robust against odd inputs, but slow trends need regular retraining |
 | Go simpler | if a single small tree or logistic regression is nearly as good |
-| Go more complex | if the last percent matters, and you have time to tune: chapter 22 |
+| Go more complex | if the last percent matters, and you have time to tune: [[Gradient boosting]] |
 
 ```python
 from sklearn.ensemble import RandomForestClassifier
@@ -3137,7 +3198,35 @@ model.fit(X_train, y_train, eval_set=[(X_valid, y_valid)], verbose=False)
 ```
 """)
 
-# ─────────────────────────────────────────────── Models without labels
+compare(3, 'Side by side: both tasks', ['4', '5'], r"""
+The same six models draw a curve through numbers and a border between classes.
+""" + plot("compare-both") + r"""
+The picture shows a single sample of points, and that can mislead. So here are the averages over 24 new samples, with fixed settings:
+
+| | Regression: variance missed | Classification: wrong | How it learns | Too many trees | Main strength | Main weakness |
+|---|---|---|---|---|---|---|
+| k-NN | **24%** | **9.4%** | stores the rows | – | no training, easy to explain | slow answers, hurt by useless features |
+| Decision tree | 28% | 12.2% | best question first | – | readable rules | jumpy, coarse steps |
+| Random forest | **24%** | 10.6% | many trees side by side | harmless | works without tuning | large, slower answers |
+| AdaBoost | 28% | 10.9% | heavier mistakes | mostly harmless | simple, few knobs | hurt by wrong labels |
+| Gradient boosting | 25% | 11.1% | corrects what is left | overfits | any loss | needs tuning |
+| XGBoost | 25% | 10.1% | the same, with the bend of the loss | overfits | fast, built-in penalties | many knobs |
+
+**What the numbers show**
+- **The single tree is last in both tasks,** although AdaBoost is hardly better in regression. Averaging or adding up trees nearly always helps.
+- **k-NN wins here, and that is a home game.** There are only one or two features, and both are useful. With 50 mixed columns the picture turns around.
+- **All others are close.** Which of them is first depends on the sample. Don't choose a model because of half a percent.
+
+**How to choose**
+- **A normal table with mixed columns:** a random forest first, because it needs no tuning. Then XGBoost or a histogram version of gradient boosting, if the last bit counts.
+- **Someone must read the rules:** one small tree.
+- **Few features, and near means similar:** k-NN.
+""")
+
+section("Clustering", """
+There are **no labels**. The task is to find groups that belong together. The four methods disagree about what a group *is*: points around a center, a branch of a family tree, a crowded place, or a bell. So the first question is always: what does a group look like in my data?
+""")
+
 model(3, 'k-means', ['6'], {
     'cluster': 'A group of points that are close to each other.',
     'k-means': 'Finds k groups by moving k centers to the middle of their points.',
@@ -3215,7 +3304,7 @@ Six points in two clear groups. But both centers start in the *same* group. How 
 ##### Knobs, convergence and cost
 One round costs \(n \cdot k\) distances for \(n\) points. Some ten rounds are usually enough, so it works for millions of rows. `MiniBatchKMeans` is faster still.
 
-The start matters. We ran it 100 times on the wine data of chapter 14, each time from random centers. The best inertia is 1,278, a typical run gets 1,279, and the worst 1,617. So start several times (`n_init=10`) and keep the best. `k-means++`, the default, also places the first centers far apart from each other.
+The start matters. We ran it 100 times on the wine data of [[Softmax regression]], each time from random centers. The best inertia is 1,278, a typical run gets 1,279, and the worst 1,617. So start several times (`n_init=10`) and keep the best. `k-means++`, the default, also places the first centers far apart from each other.
 
 #### Assumptions & Inductive Biases
 | It assumes | Helps when | Breaks when |
@@ -3598,8 +3687,8 @@ $$
 \boxed{\mu_k = \frac{\sum_{i=1}^{n} r_{ik} x_i}{\sum_{i=1}^{n} r_{ik}}}
 $$
 
-- **\(\Sigma_k\):** the same steps as for \(\hat{\sigma}^2\) of a single bell (chapter 10), with the shares as weights.
-- **\(\pi_k\):** the shares must add up to 1, so use a Lagrange multiplier as in chapter 16. The slopes \(n_k / \pi_k\) must all be equal, which gives \(\pi_k = n_k / n\).
+- **\(\Sigma_k\):** the same steps as for \(\hat{\sigma}^2\) of a single bell ([[Linear regression]]), with the shares as weights.
+- **\(\pi_k\):** the shares must add up to 1, so use a Lagrange multiplier as in [[Naive Bayes]]. The slopes \(n_k / \pi_k\) must all be equal, which gives \(\pi_k = n_k / n\).
 
 **Why it needs rounds.** This looks like a direct solution, but \(r_{ik}\) itself depends on \(\mu_k\), \(\Sigma_k\) and \(\pi_k\). So hold the shares still, solve, compute new shares, and repeat. That is EM.
 
@@ -3684,6 +3773,37 @@ best = min(models, key=lambda m: m.bic(Z))
 shares = best.predict_proba(Z)                   # one column per group
 strange = best.score_samples(Z) < -25            # very low density: look at these (choose your own limit)
 ```
+""")
+
+compare(3, 'Side by side: clustering', ['6'], r"""
+Three data sets with known groups. Each method is told only what it needs: the number of groups, or a radius. The agreement with the true groups is 1 if it is perfect and about 0 if it is chance.
+""" + plot("compare-clustering") + r"""
+| | k-means | Hierarchical, Ward | DBSCAN | Gaussian mixture |
+|---|---|---|---|---|
+| Round groups | **1.00** | **1.00** | 0.96 | **1.00** |
+| Stretched groups | 0.39 | 0.38 | 0.70 | **1.00** |
+| Two moons | 0.38 | 0.51 | **1.00** | 0.48 |
+| A group is | points around a center | a branch of a tree | a crowded place | a bell |
+| You choose | number of groups | where to cut, afterwards | radius, minimum crowd | number of bells, their shape |
+| Strange points | pull a center away | join last | **are called noise** | widen a bell |
+| Soft shares | no | no | no | **yes** |
+| New points | yes | no | no | yes |
+| Rows | millions | thousands | many, with an index | some 100,000 |
+
+**What the numbers show**
+- **No method wins everywhere.** Each is perfect where its own idea of a group is right.
+- **On round groups nearly everything works.** So a success there says little.
+- **DBSCAN called 44 of 210 stretched points noise.** Their groups get thin at the ends.
+
+**How to choose**
+- **Large data, no idea yet:** k-means, as a first look.
+- **Odd shapes, places on a map, unknown number of groups:** DBSCAN.
+- **Groups that overlap, or have different widths:** a Gaussian mixture.
+- **You want to see groups inside groups:** hierarchical clustering.
+""")
+
+section("Anomaly detection", """
+Again no labels, but now you look for the few points that **don't** belong: fraud, broken sensors, typing mistakes. One model was made for this task. Two others that you already know can do it as well, and the comparison shows when they are better.
 """)
 
 model(3, 'Isolation forest', ['6'], {
@@ -3788,7 +3908,35 @@ strange = (-forest.score_samples(X)).argsort()[::-1][:50]          # the 50 stra
 ```
 """)
 
-# ─────────────────────────────────────────────── Fewer dimensions
+compare(3, 'Side by side: anomaly detection', ['6'], r"""
+190 ordinary points and 10 strange ones. First the strange ones lie far outside. Then they sit in the empty middle of a ring. Two old friends join the isolation forest: the distance to the nearest neighbors, as in [[k-nearest neighbors (k-NN)]], and the density of a [[Gaussian mixture]].
+""" + plot("compare-anomalies") + r"""
+| | Isolation forest | Distance to 10 neighbors | Gaussian mixture |
+|---|---|---|---|
+| Around one crowd: average precision | **1.00** | **1.00** | **1.00** |
+| In the hole of a ring: average precision | 0.14 | **1.00** | 0.64 |
+| Found in the hole, of 10 | 0 | **10** | 5 |
+| "Strange" means | few cuts to be alone | far from the neighbors | low density |
+| Needs scaling | no | yes | better with it |
+| Many rows | **fast** | slow without an index | fine |
+| Many features | copes | distances lose their meaning | too many parameters |
+
+**What the numbers show**
+- **Far outside is easy.** Every method finds these.
+- **The hole is a blind spot of the isolation forest.** It cuts along one feature at a time. In the middle of the ring, each single value is quite normal, and only the *pair* is strange.
+- **The mixture needs the right number of bells.** With 8 it follows the ring roughly.
+
+**How to choose**
+- **A large table, first try:** isolation forest. It is fast and needs no scaling.
+- **Few, scaled features and odd shapes:** distance to the neighbors.
+- **Ordinary data that looks like bells:** a Gaussian mixture. It also tells you *how* unlikely a point is.
+- **As soon as you have labels:** a classifier. It beats all three.
+""")
+
+section("Dimensionality reduction", """
+Too many columns to look at, or to compute with? These methods describe each row with **fewer numbers**. Something always gets lost. The two methods choose differently what they protect.
+""")
+
 model(4, 'Principal component analysis (PCA)', ['7'], {
     'principal component analysis': 'Finds the directions in which the data spreads most (PCA).',
     'principal component': 'One of these directions.',
@@ -3827,7 +3975,7 @@ $$
 | \(\lambda_k\) | variance of the shadows along \(v_k\) (its eigenvalue); \(\lambda_1\) is the largest |
 | \(z_{ik}\) | coordinate of point \(i\) on component \(k\) |
 
-**What if you swap it?** Use the absolute error, and outliers lose their power (robust PCA). Ask for new features with many zeros, and they become easier to name (sparse PCA). Use the *labels* as well, and you get the discriminant analysis of chapter 17.
+**What if you swap it?** Use the absolute error, and outliers lose their power (robust PCA). Ask for new features with many zeros, and they become easier to name (sparse PCA). Use the *labels* as well, and you get the discriminant analysis of [[Linear discriminant analysis (LDA)]].
 
 #### Training / Optimization Algorithm
 **How we get there: why eigenvectors?** The shadow of point \(i\) on a direction \(v\) is \(v^\top (x_i - \bar{x})\). The shadows have mean 0, so their variance is the mean of their squares:
@@ -4092,7 +4240,35 @@ picture = TSNE(perplexity=30, random_state=0).fit_transform(Z)  # then draw
 ```
 """)
 
-# ═══════════════════════════════════════════════ All models side by side
+compare(4, 'Side by side: fewer dimensions', ['7'], r"""
+360 handwritten digits, 64 pixels each, drawn with two numbers. Two questions show the difference. *Near:* how many of the 10 true neighbors are still neighbors on the map? *Far:* are the pairs still in the right order from close to distant?
+""" + plot("compare-reduction") + r"""
+| | PCA | t-SNE |
+|---|---|---|
+| Near: true neighbors kept | 30% | **70%** |
+| Far: order of the distances (1 = perfect) | **0.70** | 0.57 |
+| Keeps | the widest directions | the neighborhoods |
+| New rows | **yes, one multiplication** | no |
+| Same result each time | **yes** | depends on start and seed |
+| Way back to the original | **yes, nearly** | no |
+| Axes mean something | a mix of features | nothing |
+| Time | **well below a second** | seconds to minutes |
+| Knob | number of components | perplexity |
+
+**What the numbers show**
+- **Each one wins its own game.** t-SNE protects friends and sacrifices the large distances. PCA does the opposite.
+- **With more components PCA gets better at both.** t-SNE is made for two or three.
+
+**How to choose**
+- **As a step before another model:** PCA. Never t-SNE.
+- **To look for groups in a picture:** PCA first, because it is honest about distances. Then t-SNE, to see groups that overlap in PCA.
+- **They work together:** compress with PCA to about 30 components, then draw with t-SNE.
+""")
+
+section("All models together", """
+The whole notebook in one chapter: which model to try first, what each one needs, and how to talk about the choice in an interview.
+""")
+
 ch(4, 'Choosing a model', ['2', '5'], {}, r"""
 #### 🪨 Caveman version
 > Don't bring **the biggest club** to every hunt. Try the small one first. If it does the job, you are home for dinner.
@@ -4187,10 +4363,13 @@ The letters mean the same as in the chapter of each method. Some methods are mis
 
 NOTEBOOK = {
     "intro": """
-Start here if you've never studied machine learning, or learned it long ago. It covers the classic methods that still run most of the world's predictions: prices, fraud, spam, customer groups. Each chapter adds one idea on top of the previous ones. New words are explained in a box at the top of the chapter where they first appear, and never used before that.
+Start here if you've never studied machine learning, or learned it long ago. It covers the classic methods that still run most of the world's predictions: prices, fraud, spam, customer groups.
+
+The notebook has **sections for the tasks, and in them one chapter for each method**. Click a chapter to open it. The first two sections hold the ideas that all methods need. After that you can read from top to bottom, or jump to a task. Each of these sections ends with its methods side by side on the same data. New words are explained in a box at the top of the chapter where they first appear, and never used before that.
 
 Every picture is computed by really running the method on data, so the numbers you see are real results. Every formula is followed by a table that explains each symbol in it.
 """,
     "everyday": ["inductive bias", "feature", "label", "gradient", "bias", "variance", "residual", "perceptron", "kernel", "cluster"],  # ordinary words elsewhere
-    "chapters": C,
+    "sections": book.sections,
+    "chapters": book.chapters,
 }

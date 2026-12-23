@@ -1,4 +1,4 @@
-"""Chapters 15 to 20: convolutions, transfer learning, embeddings, networks with a memory, attention."""
+"""Sections 5 and 6: convolutions, transfer learning, embeddings, networks with a memory, attention."""
 
 import numpy as np
 from matplotlib.patches import Rectangle

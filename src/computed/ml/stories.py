@@ -285,4 +285,29 @@ STORIES = {
         ("Measure a direction", "Shadows, then the mean of their squares: the variance.", .3),
         ("Let Σ turn it", "Multiply v by Σ and shrink it back to length 1.", .59),
         ("Until it rests", "The variance climbs from 3 to 4, the largest there is.")], 24),
+    # side by side (compare.py)
+    "compare-regression": ("40 rows. Useless features are added, and three models have to cope. Typical result of 60 repeats", [
+        ("5 good features", "All three find the true weights (white).", .114),
+        ("Useless ones join", "Orange gives them weight anyway. Green sets most to 0.", .745),
+        ("Nearly as many as rows", "Without a penalty the weights explode.")], 14),
+    "compare-classification": ("Six models learn the same 180 points. The errors are measured on 8,000 new ones", [
+        ("Probabilities or not", "The perceptron stops anywhere. Logistic regression settles in the middle.", .314),
+        ("Describe each class", "Naive Bayes ignores the tilt, LDA uses it. On the ring it is the other way around.", .643),
+        ("The street", "Straight it fails on the ring. With a kernel it can do both.")], 18),
+    "compare-both": ("Left numbers, in the middle classes. The settings of each model were chosen by cross-validation", [
+        ("Look or ask", "k-NN averages neighbors. A single tree makes coarse steps.", .314),
+        ("Average or correct", "The forest averages many trees, AdaBoost weighs mistakes.", .643),
+        ("Follow the slope", "Gradient boosting and XGBoost add small corrections.")], 18),
+    "compare-clustering": ("Colors are the groups that were found, gray is noise. Three data sets with known groups", [
+        ("Centers and merges", "Both want round groups. Stretched ones and moons get cut.", .475),
+        ("Density", "DBSCAN follows any shape, if one radius fits.", .72),
+        ("Bells", "The mixture can stretch, but it can't bend.")], 16),
+    "compare-anomalies": ("Orange points are the strange ones. Rings: the 10 that each method finds strangest", [
+        ("Random cuts", "Fine around a crowd. The hole in the ring is hard to see.", .322),
+        ("Lonely points", "Far from its neighbors is far, inside or outside.", .66),
+        ("Low density", "Eight bells can follow the ring. One bell couldn't.")], 15),
+    "compare-reduction": ("360 digits with 64 pixels each, twice in 2D. t-SNE starts from the map of PCA", [
+        ("The same start", "PCA is done at once. Its groups overlap.", .05),
+        ("Friends move together", "t-SNE keeps far more of the true neighbors.", .5),
+        ("The price", "The order of the large distances gets worse than in PCA.")], 12),
 }  # fmt: skip

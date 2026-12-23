@@ -1,4 +1,4 @@
-"""Chapter 3: how good is the model?"""
+"""How good is the model?"""
 
 import numpy as np
 from matplotlib.patches import Rectangle

@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["matplotlib>=3.11", "scikit-learn>=1.10", "scipy>=1.18"]
+# dependencies = ["matplotlib>=3.11", "scikit-learn>=1.10", "scipy>=1.18", "xgboost>=3.5"]
 # ///
 """Draw the computed scenes (src/computed/) into data/scenes/. Needs uv, which gets the packages.
 

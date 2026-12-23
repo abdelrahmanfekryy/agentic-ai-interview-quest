@@ -6,7 +6,7 @@ it isn't the usual 10.
 """
 
 STORIES = {
-    # chapters 1 to 6
+    # section 1
     "neuron-border": ("One neuron with two features. The green arrow is its pair of weights", [
         ("Turn the weights", "The border always stands at a right angle to the arrow.", .4),
         ("Move the bias", "The border slides, but it doesn't turn.", .72),
@@ -62,7 +62,7 @@ STORIES = {
         ("Pure guessing", "Ten classes, so about 10% are right.", .15),
         ("The easy ones", "After 100 steps 9 of 10 digits are right. This one is still unclear.", .62),
         ("The hard one", "The share moves to the right class at last.")], 12),
-    # chapters 7 to 14
+    # sections 2 to 4
     "activation-slopes": ("Four activation functions and their slopes. Learning passes through the slope", [
         ("In the middle", "Just above 0 all have a slope, but the sigmoid never more than 0.25.", .09),
         ("Far to the right", "Sigmoid and tanh go flat: slope almost 0. ReLU and GELU keep 1.", .47),
@@ -78,7 +78,7 @@ STORIES = {
     "product-by-hand": ("What is left of a slope of 1 after many layers", [
         ("One layer", "A factor of 0.25 looks harmless.", .13),
         ("Ten layers", "0.25 leaves a millionth. 1.5 makes it 58 times larger.", .65),
-        ("Fifty layers", "Only a factor near 1 survives. All tricks of chapters 7 to 11 aim at it.")], 16),
+        ("Fifty layers", "Only a factor near 1 survives. All tricks of this section aim at it.")], 16),
     "gradient-clipping": ("The same start on a plain with a cliff. Only the length of the step differs", [
         ("A calm walk", "The ground is almost flat, both paths agree.", .13),
         ("The cliff", "The slope is huge here. Left, the step is thrown far away.", .3),
@@ -162,7 +162,7 @@ STORIES = {
         ("The usual story", "More neurons help, until the network starts to memorize.", .35),
         ("The peak", "It can just barely fit all labels, with huge weights.", .565),
         ("Second descent", "With room to spare there are calmer solutions, and errors fall again.")]),
-    # chapters 15 to 20
+    # sections 5 and 6
     "convolution-by-hand": ("A kernel that looks for \"dark on the left, bright on the right\"", [
         ("Lay it on", "The window covers 3 × 3 pixels of the image.", .11),
         ("Multiply, add", "Nine products, one sum: how well does this place fit the kernel?", .325),
@@ -216,7 +216,7 @@ STORIES = {
         ("Everywhere", "Untrained, each output looks a little at all inputs.", .1),
         ("A pattern", "The right places get brighter, because that lowers the loss.", .6),
         ("The diagonal", "Output 1 reads input 8, output 2 reads input 7. It found the rule.")]),
-    # chapters 21 to 26
+    # sections 7 and 8
     "autoencoder": ("Every digit has to pass through two numbers. Left: these two numbers, right: what comes out", [
         ("A blur", "At first everything comes out the same.", .2),
         ("The map unfolds", "Similar digits land close together, though no label is used.", .7),
@@ -280,4 +280,21 @@ STORIES = {
         ("One batch only", "A healthy network can learn 16 images by heart.", .3),
         ("Stuck at 1.46", "The buggy one can't get lower. Now you know something is wrong.", .7),
         ("Without the test", "Accuracy looks almost normal, so the bug would stay unnoticed.")]),
+    # side by side (compare.py)
+    "compare-activations": ("The same network with four activations, trained on digits, and then made deeper and deeper. Mean of 3 runs", [
+        ("2 layers", "All four learn. Sigmoid is the slowest.", .14),
+        ("Deeper", "Sigmoid stops learning: its slopes vanish on the way back.", .6),
+        ("12 layers", "The other three still work.")], 14),
+    "compare-optimizers": ("One network, four optimizers, ten learning rates each. Losses above 3.2 are drawn at 3.2. Mean of 3 runs", [
+        ("At their best", "Well tuned, all four learn. SGD needs the longest.", .5),
+        ("Now detune them", "Too small on the left, too large on the right.", .75),
+        ("Not the same scale", "The good range of Adam lies far left of the one of SGD.")], 14),
+    "compare-sequences": ("Read 12 symbols, then answer: which one stood at place k? Dashed: guessing. Mean of 3 runs", [
+        ("Nobody knows", "Untrained, all three guess: 25%.", .035),
+        ("Attention looks it up", "Every place is equally far away for it.", .5),
+        ("The others remember", "They must squeeze all symbols into one memory, and much gets lost.")], 14),
+    "compare-generators": ("Each model learns to make points like the gray ones. The curves are the mean of 4 runs, the maps show one run", [
+        ("A blob", "Untrained, all three only make noise.", .1),
+        ("Finding the groups", "The VAE leaves a mist between them. The GAN is sharp first.", .6),
+        ("Three characters", "This GAN misses the 8th group. Diffusion is slow but complete.")], 14),
 }

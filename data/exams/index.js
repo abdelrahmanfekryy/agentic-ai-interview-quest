@@ -78,7 +78,7 @@ window.SERVICE_EXAMS = [
   "blurb": "The methods behind most predictions in business, and the questions interviewers still ask about them: overfitting and honest validation, linear and logistic regression, metrics and thresholds, SVMs and nearest neighbors, trees and boosting, clustering, and dimensionality reduction.",
   "count": 28,
   "sections": 7,
-  "file": "data/exams/ml.js?v=eb84ab7c7d"
+  "file": "data/exams/ml.js?v=b7ab923053"
  },
  {
   "id": "dl",
@@ -87,6 +87,6 @@ window.SERVICE_EXAMS = [
   "blurb": "What happens inside neural networks, and why training fails: backpropagation, activations and normalization, optimizers and learning rates, regularization, CNNs and transfer learning, RNNs and attention, VAEs, GANs and diffusion, and the memory and debugging questions of everyday work.",
   "count": 28,
   "sections": 8,
-  "file": "data/exams/dl.js?v=c30880dfc3"
+  "file": "data/exams/dl.js?v=1c536c8343"
  }
 ];

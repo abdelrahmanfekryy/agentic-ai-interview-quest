@@ -1,4 +1,4 @@
-"""Chapters 7 to 14: activations, gradients, initialization, normalization, shortcuts, optimizers, schedules, regularization."""
+"""Sections 2 to 4: activations, gradients, initialization, normalization, shortcuts, optimizers, schedules, regularization."""
 
 import numpy as np
 

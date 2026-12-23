@@ -938,21 +938,37 @@
     const secs = Object.fromEntries(bank.sections.map((s) => [s.id, s]));
     const per = (sid) => bank.questions.filter((q) => q.section === sid).length;
     const levels = [...new Set(nb.chapters.map((c) => c.levelName))];
+    const toc = (chapters) => `<div class="nb-toc">${chapters.map((c) => `<a class="nb-toc-item" href="#nb-ch-${esc(c.id)}"><b>${esc(c.id)}</b> ${esc(c.title)} <span class="muted small">${esc(c.levelName)}</span></a>`).join("")}</div>`;
+    const within = (s) => nb.chapters.filter((c) => c.section === s.id);   // a notebook may group its chapters in sections
+    const body = (c) => `<div class="md">${md(c.md)}</div>
+        ${c.practice.length ? `<div class="actions nb-practice"><span class="muted small">Practice what you just learned:</span><span class="spacer"></span>
+          ${c.practice.map((sid) => `<button class="btn primary" data-act="nb-practice" data-sec="${esc(sid)}">${esc(sid)}. ${esc(secs[sid]?.name || sid)} (${per(sid)} question${per(sid) === 1 ? "" : "s"}) ▶</button>`).join("")}</div>` : ""}`;
+    const after = (c) => {
+      const next = nb.chapters[nb.chapters.indexOf(c) + 1];
+      return `<div class="actions nb-after"><button class="btn ghost small" data-act="nb-close">▲ Close</button><span class="spacer"></span>
+          ${next ? `<a class="btn ghost small" href="#nb-ch-${esc(next.id)}">Next: ${esc(next.id)} ${esc(next.title)} ▶</a>` : ""}</div>`;
+    };
     app.innerHTML = `
       <div class="card nb-head">
         <div class="row"><h2>📓 ${esc(bank.name)}: from zero to hero</h2><span class="spacer"></span>
           ${inExam ? `<button class="btn primary" data-act="nb-back">↩ Back to question ${session.idx + 1}</button>` : `<button class="btn ghost" data-act="home">← Home</button>`}</div>
         <div class="md">${md(nb.intro)}</div>
         <div class="nb-path">${levels.map((l) => `<span>${esc(l)}</span>`).join("<i>→</i>")}</div>
-        <div class="nb-toc">${nb.chapters.map((c) => `<a class="nb-toc-item" href="#nb-ch-${esc(c.id)}"><b>${esc(c.id)}</b> ${esc(c.title)} <span class="muted small">${esc(c.levelName)}</span></a>`).join("")}</div>
+        ${nb.sections ? nb.sections.map((s) => `<div class="nb-toc-family"><a href="#nb-sec-${esc(s.id)}">${esc(s.id)}. ${esc(s.title)}</a></div>${toc(within(s))}`).join("") +
+          `<div class="actions"><button class="btn ghost small" data-act="nb-unfold">Open all</button><button class="btn ghost small" data-act="nb-fold">Close all</button></div>` : toc(nb.chapters)}
       </div>
-      ${nb.chapters.map((c) => `
+      ${nb.sections ? nb.sections.map((s) => `
+      <div class="nb-family" id="nb-sec-${esc(s.id)}"><h2>${esc(s.id)}. ${esc(s.title)}</h2><div class="md">${md(s.md)}</div></div>
+      ${within(s).map((c) => `
+      <details class="card nb-sec lv${c.level}" id="nb-ch-${esc(c.id)}">
+        <summary><span class="nb-sec-tag">${esc(c.id)} · ${esc(c.levelName)}</span><h2>${esc(c.title)}</h2></summary>
+        ${body(c)}
+        ${after(c)}
+      </details>`).join("")}`).join("") : nb.chapters.map((c) => `
       <section class="card nb-sec lv${c.level}" id="nb-ch-${esc(c.id)}">
         <div class="nb-sec-tag">Chapter ${esc(c.id)} of ${nb.chapters.length} · ${esc(c.levelName)}</div>
         <h2>${esc(c.title)}</h2>
-        <div class="md">${md(c.md)}</div>
-        ${c.practice.length ? `<div class="actions nb-practice"><span class="muted small">Practice what you just learned:</span><span class="spacer"></span>
-          ${c.practice.map((sid) => `<button class="btn primary" data-act="nb-practice" data-sec="${esc(sid)}">${esc(sid)}. ${esc(secs[sid]?.name || sid)} (${per(sid)} question${per(sid) === 1 ? "" : "s"}) ▶</button>`).join("")}</div>` : ""}
+        ${body(c)}
       </section>`).join("")}
       <div class="actions">
         ${inExam ? `<button class="btn" data-act="nb-back">↩ Back to the exam</button>` : `<button class="btn" data-act="home">🏠 Home</button>`}
@@ -962,8 +978,13 @@
     nbExam = id;
     watchFigures();
     const target = secId && nb.chapters.find((c) => c.practice.includes(secId));
-    if (target) document.getElementById("nb-ch-" + target.id)?.scrollIntoView();
+    if (target) openChapter("nb-ch-" + target.id);
     else window.scrollTo(0, 0);
+  }
+  function openChapter(id) {
+    const el = document.getElementById(id);
+    if (el?.tagName === "DETAILS") el.open = true;
+    el?.scrollIntoView();
   }
   let nbExam = null;
 
@@ -1066,6 +1087,8 @@
 
   // ------------------------------------------------------------------ events
   document.addEventListener("click", (e) => {
+    const inside = e.target.closest("a[href^='#nb-']");      // to a chapter of the notebook, which may be closed
+    if (inside) { const el = $(inside.getAttribute("href").replaceAll(".", "\\.")); if (el?.tagName === "DETAILS") el.open = true; return; }
     const link = e.target.closest("a[href^='http']");
     if (link) { link.target = "_blank"; link.rel = "noopener"; return; }   // source links open in a new tab
     const t = e.target.closest("button, img, [data-nav], [data-slot]");
@@ -1138,6 +1161,8 @@
         if (f.classList.contains("nb-plot")) f.querySelector("svg").setCurrentTime(0);
         return setFigPaused(f, false);
       }
+      case "nb-fold": case "nb-unfold": return app.querySelectorAll("details.nb-sec").forEach((d) => { d.open = ds.act === "nb-unfold"; });
+      case "nb-close": { const d = t.closest("details"); d.open = false; return d.scrollIntoView({ block: "center" }); }
       case "nb-back": resume(); return renderQuiz(true);
       case "nb-start": case "nb-practice": {
         const bank = BANKS[nbExam];

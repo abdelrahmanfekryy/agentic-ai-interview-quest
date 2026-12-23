@@ -1,4 +1,4 @@
-"""Chapters 1 to 6: one neuron, walking downhill, hidden layers, losses, backpropagation, the training loop."""
+"""One neuron, walking downhill, hidden layers, losses, backpropagation, the training loop."""
 
 import numpy as np
 

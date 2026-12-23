@@ -1,4 +1,4 @@
-"""Chapter 2: linear models."""
+"""Linear models."""
 
 import numpy as np
 from matplotlib.patches import Rectangle

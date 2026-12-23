@@ -1,4 +1,4 @@
-"""Chapter 7: fewer dimensions."""
+"""Fewer dimensions."""
 
 import numpy as np
 from sklearn.datasets import load_digits
@@ -76,10 +76,8 @@ def svd_digits():
     return draw
 
 
-@scene("t-sne", frames=90, widths=(1.3, 1))
-def t_sne():
-    X, y = load_digits(n_class=6, return_X_y=True)
-    X, y = X[:420] / 16, y[:420]
+def neighbor_map(X, Y, steps):
+    """t-SNE with perplexity 30 from the start map Y: the map and its KL divergence at every 6th step."""
     n = len(X)
     D = ((X[:, None] - X) ** 2).sum(2)
     P = np.zeros((n, n))
@@ -94,9 +92,8 @@ def t_sne():
             low, high = (beta, high) if entropy > np.log(30) else (low, beta)
         P[i, others] = p
     P = np.maximum((P + P.T) / (2 * n), 1e-12)
-    Y = np.random.default_rng(0).normal(0, 1e-2, (n, 2))
     speed, gains, frames, cost = np.zeros_like(Y), np.ones_like(Y), [], []
-    for step in range(540):
+    for step in range(steps):
         d = Y[:, None] - Y
         q = 1 / (1 + (d**2).sum(2))
         np.fill_diagonal(q, 0)
@@ -108,6 +105,14 @@ def t_sne():
         gains = np.where(np.sign(gradient) != np.sign(speed), gains + 0.2, gains * 0.8).clip(0.01)
         speed = (0.5 if step < 120 else 0.8) * speed - 60 * gains * gradient
         Y = Y + speed - Y.mean(0)
+    return frames, np.array(cost)
+
+
+@scene("t-sne", frames=90, widths=(1.3, 1))
+def t_sne():
+    X, y = load_digits(n_class=6, return_X_y=True)
+    X, y = X[:420] / 16, y[:420]
+    frames, cost = neighbor_map(X, np.random.default_rng(0).normal(0, 1e-2, (420, 2)), 540)
     steps = np.arange(90) * 6
     colors = [BLUE, ORANGE, AQUA, "#b57bff", "#ff5d6c", "#e6edf3"]
 
@@ -118,7 +123,7 @@ def t_sne():
         size = max(np.abs(at).max() * 1.1, 1)
         label(picture, f"Step {steps[i]}: 64 pixels per digit, drawn in 2D", "", "",
               (-size, size), (-size, size), ticks=False)  # fmt: skip
-        curve(result, steps, np.array(cost), i, SOFT)
+        curve(result, steps, cost, i, SOFT)
         if i > 20:
             result.axvline(120, color=AXIS, zorder=1)
             result.text(128, max(cost) * 0.98, "attraction ×12 ends", color=SOFT)

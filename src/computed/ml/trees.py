@@ -1,4 +1,4 @@
-"""Chapter 5: trees and ensembles."""
+"""Trees and ensembles."""
 
 import numpy as np
 from matplotlib.colors import LinearSegmentedColormap

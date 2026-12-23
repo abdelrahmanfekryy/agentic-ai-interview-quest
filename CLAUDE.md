@@ -42,6 +42,12 @@ A topic is an exam **and** a notebook with the same id. Topic `dl` is the most r
   *other* notebooks, such as "feature". Add abbreviations to `ALIASES` in `tools/notebooks.py`.
 - Each chapter has, in this order: 🪨 **Caveman version** (plain words, an everyday comparison), the concepts, and
   🧠 **Remember** (about three points).
+- **Sections:** a long notebook can group its chapters (`Book` in `src/sections.py`; used by `ml` and `dl`). `section(title,
+  intro)` starts a group, and its intro of two or three sentences says what the chapters share. Chapters are numbered 3.1,
+  3.2, …. Refer to one with `[[its title]]`, never with a number: the build turns it into a link and fails on a wrong title.
+- **Side by side:** a section with real alternatives ends with `compare(…)`: the methods on the same data, a table, and "How
+  to choose". It comes last, because it names every method of the section. No Caveman version and Remember here. Run
+  several seeds before you write that one method wins.
 - **Model chapters of the `ml` notebook** are the exception. Each is named after its model, covers only that model, and has
   exactly the nine parts of `PARTS` in `src/notebooks/ml.py`, in that order, without Caveman version and Remember. Write
   them with `model(…)`, which stops the build if a part is missing. Use `#####` for headings inside a part. Shared ideas

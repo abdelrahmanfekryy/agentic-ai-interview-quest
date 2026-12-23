@@ -1,14 +1,21 @@
 import anim_dl as a
 from anim_dl import plot
+from sections import Book
 
-C = []
+book = Book()
+ch, section = book.ch, book.section
 
 
-def ch(level, title, practice, terms, md):
-    C.append({"id": str(len(C) + 1), "level": level, "title": title, "practice": practice, "terms": terms, "md": md})
+def compare(level, title, practice, md):
+    """The last chapter of a section: its methods side by side, and how to choose."""
+    ch(level, title, practice, {}, md)
 
-# ─────────────────────────────────────────────── 1 · Zero
-ch(0, 'One neuron', ['1'], {
+
+section("Networks & backpropagation", """
+From one tiny calculating unit to a whole network that learns. These chapters build on each other: first what a network computes, then how it finds out which of its numbers to change.
+""")
+
+ch(0, 'A single neuron', ['1'], {
     'model': 'A program that learned from examples instead of being written rule by rule.',
     'feature': 'One known fact about an example, written as a number, such as the size of a house.',
     'label': 'The right answer that belongs to an example, such as "cat" for a photo.',
@@ -66,8 +73,7 @@ With 3 features the border is a flat plane, with 1,000 features it still is "fla
 - Learning means finding good weights and biases, measured by one number: the loss.
 """)
 
-# ─────────────────────────────────────────────── 2 · Zero
-ch(0, 'Walking downhill', ['1', '3'], {
+ch(0, 'Gradient descent', ['1', '3'], {
     'gradient': 'All slopes of the loss, one for each parameter, in one vector. It points uphill.',
     'gradient descent': 'Learning by taking many small steps downhill on the loss.',
     'learning rate': 'How long each step is, compared with the slope.',
@@ -172,8 +178,7 @@ $$
 - Many rough steps with small batches beat a few exact ones.
 """)
 
-# ─────────────────────────────────────────────── 3 · Basics
-ch(1, 'Why one layer is not enough', ['1'], {
+ch(1, 'Hidden layers & depth', ['1'], {
     'linear': 'Built only from "multiply by a number" and "add". Drawn as a picture it has no bends.',
     'activation function': 'A simple bent function that is applied to the output of each neuron.',
     'ReLU': 'The most common activation function: negative numbers become 0, positive ones stay.',
@@ -274,8 +279,7 @@ The weights in this picture are chosen by hand, to show what is *possible*. A tr
 - Width adds bends, depth multiplies them.
 """)
 
-# ─────────────────────────────────────────────── 4 · Basics
-ch(1, 'Outputs and losses', ['1'], {
+ch(1, 'Output layers & loss functions', ['1'], {
     'regression': 'Predicting a number, such as a price.',
     'classifier': 'A model that predicts a category, such as "cat", "dog" or "owl".',
     'logit': 'The raw score a network gives to a class, before it becomes a probability.',
@@ -297,7 +301,7 @@ The last layer gives plain numbers. What you do with them depends on the questio
 | One of \(K\) classes | \(K\) neurons + softmax | cross-entropy | `CrossEntropyLoss` |
 | Several labels at once ("beach", "sunset") | \(K\) neurons, a sigmoid for each | binary cross-entropy, added up | `BCEWithLogitsLoss` |
 
-**In practice:** the PyTorch losses for classes want the raw **logits**. They apply sigmoid or softmax themselves. Applying it twice is a classic bug: the network still learns, just worse, and nobody notices (chapter 26).
+**In practice:** the PyTorch losses for classes want the raw **logits**. They apply sigmoid or softmax themselves. Applying it twice is a classic bug: the network still learns, just worse, and nobody notices ([[Debugging a network]]).
 
 Why not squared error for classes? Look at a network that is totally wrong:
 """ + plot("cross-entropy") + r"""
@@ -363,7 +367,6 @@ $$
 - Guessing among \(K\) classes costs \(\ln K\). Check your first loss against it.
 """)
 
-# ─────────────────────────────────────────────── 5 · Basics
 ch(1, 'Backpropagation', ['1'], {
     'chain rule': 'The slope of a chain of calculations is the product of the slopes of its links.',
     'computational graph': 'A drawing of a calculation: every step is a point, and arrows show which result goes where.',
@@ -491,7 +494,6 @@ $$
 - Backpropagation only *finds* the slopes. Gradient descent *uses* them.
 """)
 
-# ─────────────────────────────────────────────── 6 · Basics
 ch(1, 'The training loop', ['1', '4'], {
     'training set': 'The examples the network learns from.',
     'validation set': 'Examples kept away from training, used to compare settings and to notice memorizing.',
@@ -584,9 +586,9 @@ for epoch in range(20):
 | If you forget | What happens |
 |---|---|
 | `zero_grad()` | the slopes of all batches pile up, and the steps get wilder |
-| `model.eval()` | parts of the network keep acting as in training (chapters 10 and 14) |
+| `model.eval()` | parts of the network keep acting as in training ([[Normalization]] and [[Regularization]]) |
 | `no_grad()` | memory fills with results that nobody needs |
-| shuffling | the loss moves in waves (chapter 26) |
+| shuffling | the loss moves in waves ([[Debugging a network]]) |
 
 #### 🧠 Remember
 - Zero the slopes, forward, loss, backward, step. Repeat.
@@ -594,7 +596,41 @@ for epoch in range(20):
 - Write down the shape of every tensor.
 """)
 
-# ─────────────────────────────────────────────── 7 · Builder
+compare(1, 'Side by side: the parts of a network', ['1'], r"""
+Each chapter of this section added one part. This is what each of them does, and what you see when it is missing.
+
+| Part | Its job | Formula | Without it |
+|---|---|---|---|
+| Neuron | weigh the inputs | \(z = w^\top x + b\) | – |
+| Activation function | bend the line | \(\max(0, z)\) | many layers are worth only one |
+| Hidden layers | build features from features | one after the other | only straight borders |
+| Output layer | give the answer the right form | softmax, sigmoid or nothing | numbers that are no probabilities |
+| Loss | say how wrong the answer is | \(-\ln p\) for classes | nothing to improve |
+| Backpropagation | find each weight's share of the blame | chain rule | one extra run of the network *per weight* |
+| Gradient descent | change the weights | \(w \leftarrow w - \eta \, \partial L / \partial w\) | the network stays random |
+
+| Symbol | Meaning |
+|---|---|
+| \(z\) | weighted sum of a neuron |
+| \(w, b, x\) | its weights, its bias and its inputs |
+| \(p\) | probability that the network gave to the right class |
+| \(\eta\) | learning rate |
+| \(\partial L / \partial w\) | slope of the loss \(L\) when the weight \(w\) changes |
+
+**Which output fits which task?**
+
+| Task | Output layer | Loss |
+|---|---|---|
+| A number | nothing extra | mean squared error |
+| Yes or no | one sigmoid | binary cross-entropy |
+| One of many classes | softmax | cross-entropy |
+| Several labels at once | one sigmoid per label | binary cross-entropy, added up |
+""")
+
+section("Gradients, activations & normalization", """
+A deep stack of layers has one big problem: the signal that teaches it can die or explode on the way through. Each chapter here shows one cause or one remedy.
+""")
+
 ch(2, 'Activation functions', ['2'], {
     'tanh': 'An activation function that squeezes any number into the range from −1 to 1.',
     'GELU': 'A smooth version of ReLU, common in language models.',
@@ -655,8 +691,8 @@ In the picture, the large learning rate silences about two thirds of the neurons
 
 | Remedy | Why it helps |
 |---|---|
-| Smaller learning rate, or warmup (chapter 13) | no giant step that throws a neuron out |
-| Good starting weights (chapter 9) | about half of the neurons are active at the start |
+| Smaller learning rate, or warmup ([[Learning rate schedules]]) | no giant step that throws a neuron out |
+| Good starting weights ([[Weight initialization]]) | about half of the neurons are active at the start |
 | Leaky ReLU: \(\max(0.01 z, z)\), or GELU | the left side isn't completely flat |
 
 #### 🧠 Remember
@@ -665,8 +701,7 @@ In the picture, the large learning rate silences about two thirds of the neurons
 - Many silent ReLU neurons usually mean the learning rate is too large.
 """)
 
-# ─────────────────────────────────────────────── 8 · Builder
-ch(2, 'Gradients that vanish or explode', ['2'], {
+ch(2, 'Vanishing & exploding gradients', ['2'], {
     'vanishing gradient': 'When slopes get smaller with every layer on the way back, so the first layers hardly learn.',
     'exploding gradient': 'When slopes get larger with every layer on the way back, so the steps become wild.',
     'gradient clipping': 'Shortening the gradient when it is longer than a limit. The direction stays.',
@@ -745,8 +780,7 @@ optimizer.step()
 - Clipping helps against exploding gradients only.
 """)
 
-# ─────────────────────────────────────────────── 9 · Builder
-ch(2, 'A good start', ['2'], {
+ch(2, 'Weight initialization', ['2'], {
     'initialization': 'Choosing the weights before training starts.',
     'variance': 'How much values spread: the mean of the squared distances from their average.',
     'standard deviation': 'The square root of the variance: the typical distance from the average. Also called *spread* here.',
@@ -833,7 +867,6 @@ $$
 - A small error per layer becomes a huge one after many layers.
 """)
 
-# ─────────────────────────────────────────────── 10 · Builder
 ch(2, 'Normalization', ['2'], {
     'normalization': 'Bringing numbers to a standard size: mean 0 and spread 1.',
     'batch normalization': 'Normalizing each neuron over the examples of the batch. Short: batch norm.',
@@ -937,8 +970,7 @@ $$
 - Small batches or text: use layer norm or RMS norm.
 """)
 
-# ─────────────────────────────────────────────── 11 · Builder
-ch(2, 'Shortcuts', ['2'], {
+ch(2, 'Residual connections', ['2'], {
     'residual connection': 'Adding the input of a block to its output, so that the block only has to learn a change.',
     'skip connection': 'Any connection that jumps over layers. The residual connection is the most common kind.',
 }, r"""
@@ -990,8 +1022,38 @@ Plain networks get slower with every layer: after 400 steps the 40-layer one sti
 - Every very deep network today uses shortcuts.
 """)
 
-# ─────────────────────────────────────────────── 12 · Builder
-ch(2, 'Better steps', ['3'], {
+compare(2, 'Side by side: activations and remedies', ['2'], r"""
+Four activation functions in the same network, which gets deeper and deeper. All start with the matching initialization, and nothing else helps them: no normalization, no residual connections.
+""" + plot("compare-activations") + r"""
+| | Sigmoid | Tanh | ReLU | GELU |
+|---|---|---|---|---|
+| Loss with 2 hidden layers | 0.94 | 0.12 | 0.11 | **0.09** |
+| Loss with 6 hidden layers | 1.69 | 0.06 | 0.06 | **0.03** |
+| Loss with 12 hidden layers | 2.30: still guessing | 0.10 | **0.06** | 0.14 |
+| Largest slope | 0.25 | 1 | 1 | about 1.1 |
+| Weakness | slopes vanish | slopes vanish for large inputs | neurons can die | more to compute |
+| Use it for | yes/no outputs | small networks | a safe default, images | large networks for text |
+
+**What the numbers show**
+- **Sigmoid is out of the race early.** Each layer lets at most a quarter of the slope through.
+- **The other three are close.** Up to 12 layers, a good initialization is enough for them.
+
+**Which remedy for which problem?**
+
+| You see | Reach for |
+|---|---|
+| Slopes shrink from layer to layer | ReLU or GELU, the right initialization, residual connections |
+| Loss jumps to `NaN` | clipping, a smaller learning rate, normalization |
+| Many silent neurons | a smaller learning rate, GELU or leaky ReLU |
+| Small batches, or text | layer norm or RMS norm instead of batch norm |
+| More than about 20 layers | residual connections. Nothing replaces them |
+""")
+
+section("Optimizers & learning rates", """
+You know which way is downhill. Now: how far do you walk, and do you use what you learned from the last steps? This decides whether training takes an hour or a week, or fails.
+""")
+
+ch(2, 'Momentum, RMSProp & Adam', ['3'], {
     'momentum': 'Keeping part of the last step, like a heavy ball that rolls on.',
     'RMSProp': 'An optimizer that divides each slope by its typical size, so every weight gets its own step size.',
     'Adam': 'Momentum and RMSProp together. The most common starting point.',
@@ -1095,8 +1157,7 @@ In the first version the penalty is part of the slope, so Adam divides it by \(\
 - Want weight decay? Take AdamW, not Adam with a penalty.
 """)
 
-# ─────────────────────────────────────────────── 13 · Builder
-ch(2, 'The learning rate over time', ['3'], {
+ch(2, 'Learning rate schedules', ['3'], {
     'learning rate schedule': 'A plan for how the learning rate changes during training.',
     'warmup': 'Starting with a tiny learning rate and raising it during the first steps.',
     'cosine decay': 'Lowering the learning rate along a smooth curve, down to almost 0.',
@@ -1172,8 +1233,34 @@ Why it works: four small steps of length \(\eta\) with almost the same slope are
 - Larger batch, larger learning rate, up to a limit.
 """)
 
-# ─────────────────────────────────────────────── 14 · Builder
-ch(2, 'Learning, not memorizing', ['4'], {
+compare(2, 'Side by side: optimizers', ['3'], r"""
+Four optimizers train the same small network. First each one gets its best learning rate, then all the others. The second picture matters more in real life, because nobody tells you the best value.
+""" + plot("compare-optimizers") + r"""
+| | SGD | SGD + momentum | RMSProp | Adam |
+|---|---|---|---|---|
+| Best learning rate here | 0.3 | 0.1 | 0.01 | 0.01 |
+| Loss after 200 steps | 0.09 | **0.02** | 0.04 | 0.03 |
+| Rates that work, of 10 (loss below 0.1) | 1 | 2 | 2 | **3** |
+| Remembers | nothing | the direction | the size of the slopes | both |
+| Extra memory per weight | **0** | 1 number | 1 number | 2 numbers |
+| Typical use | – | images, with a schedule | older code | nearly everything, as AdamW |
+
+**What the numbers show**
+- **Well tuned, momentum is as good as Adam.** Here it is even a little better.
+- **Adam forgives more.** It works with three of the ten rates, plain SGD with one.
+- **Never copy a learning rate from one optimizer to another.** With 0.3, the best value of SGD, Adam hardly learns anything.
+
+**How to choose**
+- **Don't know yet:** AdamW with 0.001, or 0.0003 for very large networks, plus warmup and cosine decay.
+- **Images, and time to tune:** SGD with momentum 0.9 and a schedule. It often generalizes a little better.
+- **Memory is short:** the two extra numbers of Adam are the first thing to look at.
+""")
+
+section("Generalization", """
+A network with a million parameters can learn its examples by heart. Here is what makes it learn the pattern instead.
+""")
+
+ch(2, 'Regularization', ['4'], {
     'regularization': 'Everything that keeps a model from memorizing its training examples.',
     'early stopping': 'Ending the training when the validation loss stops getting better.',
     'dropout': 'Switching off random neurons at every training step.',
@@ -1203,7 +1290,7 @@ $$
 | \(\eta\) | learning rate |
 | \((1 - \eta \lambda)\) | the shrinking: a bit less than 1. This is the "decay" |
 
-**Early stopping** is even simpler: keep the weights from the step with the best validation loss. Look again at the spirals of chapter 6. The best network was there long before the end.
+**Early stopping** is even simpler: keep the weights from the step with the best validation loss. Look again at the spirals of [[The training loop]]. The best network was there long before the end.
 
 #### Dropout
 At every training step, each hidden neuron is switched off with probability \(p\). No neuron can rely on one particular neighbor, so they can't team up to memorize an example.
@@ -1297,8 +1384,27 @@ It looks impossible, but it's normal:
 - An augmentation must keep the label right.
 """)
 
-# ─────────────────────────────────────────────── 15 · Pro
-ch(3, 'Looking through a small window', ['5'], {
+compare(2, 'Side by side: ways to generalize', ['4'], r"""
+All of these make the training a little harder, so that learning by heart doesn't pay. They can be combined, but add them one at a time.
+
+| | What it does | Strength you set | Works best for | Careful |
+|---|---|---|---|---|
+| More data | the pattern repeats, the noise doesn't | – | everything | costs money and time |
+| Data augmentation | changed copies with the same label | how strong the changes are | images, sound | a 6 turned upside down is a 9 |
+| Weight decay | pulls all weights toward 0 | 0.01 to 0.1 with AdamW | nearly everything | not for biases and norm layers |
+| Dropout | switches off random neurons | 0.1 to 0.5 | large dense layers | switch it off for testing: `eval()` |
+| Early stopping | keeps the best moment | patience | small data | looks at the validation set very often |
+| Label smoothing | "95% cat" instead of "100% cat" | 0.1 | many classes | the probabilities become too modest |
+| Smaller network | less room for noise | layers, neurons | very small data | may be too small for the pattern |
+
+**A good order:** first more data or augmentation, then weight decay, then early stopping, then dropout. Make the network smaller only at the end.
+""")
+
+section("Images & transfer learning", """
+In a picture, neighbors belong together, and a cat stays a cat wherever it sits. Networks that know this need far fewer parameters. And most of the time, someone has already trained the first part for you.
+""")
+
+ch(3, 'Convolution', ['5'], {
     'edge': 'A place in an image where dark turns into bright, or the other way around.',
     'kernel': 'A small table of weights that slides over the image. Also called a *filter*.',
     'convolution': 'Sliding a kernel over an image and computing a weighted sum at every position.',
@@ -1327,7 +1433,7 @@ $$
 | \(y_{rc}\) | output for the window whose upper left corner is at row \(r\), column \(c\) |
 | bias | one number per kernel (0 in the picture) |
 
-It is still the neuron from chapter 1: a weighted sum plus a bias. Two things are new: it sees **only a small window**, and the **same weights** are used at every position.
+It is still the neuron from [[A single neuron]]: a weighted sum plus a bias. Two things are new: it sees **only a small window**, and the **same weights** are used at every position.
 
 #### What kernels find
 """ + plot("edge-kernels") + r"""
@@ -1399,8 +1505,7 @@ Be careful with the common sentence "pooling makes the network independent of sh
 - Output size: (input + 2 · padding − window) / stride, rounded down, plus 1.
 """)
 
-# ─────────────────────────────────────────────── 16 · Pro
-ch(3, 'Convolutional networks', ['5'], {
+ch(3, 'Convolutional networks (CNNs)', ['5'], {
     'CNN': 'Convolutional neural network: a network whose first layers are convolutions.',
     'parameter sharing': 'Using the same weights at many places.',
     'receptive field': 'The part of the input that can influence one output value.',
@@ -1458,7 +1563,7 @@ In large networks the pattern is always similar: the first layers find edges and
 | VGG | 2014 | only 3 × 3 windows, but many layers |
 | ResNet | 2015 | shortcuts: 50 to 152 layers |
 | EfficientNet | 2019 | grow depth, width and image size together |
-| ViT | 2020 | cut the image into patches and treat them like words (chapter 20). Needs more data |
+| ViT | 2020 | cut the image into patches and treat them like words ([[Attention & transformers]]). Needs more data |
 | ConvNeXt | 2022 | a CNN with the training recipe of ViT: just as good |
 
 **In practice:** for a normal image task, start with a pretrained ResNet or ConvNeXt. Chapter 17 shows how.
@@ -1469,8 +1574,7 @@ In large networks the pattern is always similar: the first layers find edges and
 - Several small windows beat one large window.
 """)
 
-# ─────────────────────────────────────────────── 17 · Pro
-ch(3, 'Standing on the shoulders of others', ['5'], {
+ch(3, 'Transfer learning', ['5'], {
     'pretraining': 'Training a network first on a large, general data set.',
     'transfer learning': 'Using what a network learned on one task for another task.',
     'fine-tuning': 'Continuing the training of a pretrained network on your own data, usually with a small learning rate.',
@@ -1539,8 +1643,28 @@ Nothing in gradient descent protects old knowledge. Train on new data only, and 
 - New training overwrites old knowledge. Mix old data in, and keep testing it.
 """)
 
-# ─────────────────────────────────────────────── 18 · Pro
-ch(3, 'Words as vectors', ['6'], {
+compare(3, 'Side by side: networks for images', ['5'], r"""
+Four ways to classify pictures. What changes from left to right is how much the network knows *before* it sees your first example.
+
+| | MLP | CNN from scratch | Pretrained CNN | Pretrained ViT |
+|---|---|---|---|---|
+| Knows before training | nothing | neighbors belong together, shifts don't matter | edges, textures, shapes | the same, plus relations across the whole picture |
+| Parameters | most, one per pixel and neuron | few, shared by all places | millions, but frozen at first | tens of millions and more |
+| Examples you need | very many | thousands per class | **10 to 100 per class** | 10 to 100 per class |
+| A shifted cat | is something new | mostly the same | the same | mostly the same |
+| Use it for | tables, not pictures | unusual pictures: 1 channel, radar, tiny ones | the default | large data, strong hardware |
+
+**How to choose**
+- **Ordinary photos:** always start with a pretrained network, and train only the new last layer first.
+- **More than some hundred examples per class:** also fine-tune the upper layers, with a small learning rate.
+- **Pictures that look like nothing on the internet:** compare pretrained and from scratch. Pretrained often still wins.
+""")
+
+section("Sequences & attention", """
+Text, sound and time series have an order, and their length changes. First words must become numbers. Then there are two ways to read them: one after the other with a memory, or all at once.
+""")
+
+ch(3, 'Embeddings', ['6'], {
     'token': 'A piece of text with its own number: a word, or a part of a word.',
     'one-hot vector': 'A vector of zeros with a single 1 that marks which token is meant.',
     'embedding': 'A learned vector that stands for a token. Similar tokens get similar vectors.',
@@ -1587,7 +1711,7 @@ $$
 | \(a^\top b\) | dot product: multiply place by place, then add |
 | \(\lVert a \rVert\) | length of \(a\) |
 
-It is simply softmax with cross-entropy from chapter 4: a classifier with one class per word. This is the idea of **word2vec** (2013).
+It is simply softmax with cross-entropy from [[Output layers & loss functions]]: a classifier with one class per word. This is the idea of **word2vec** (2013).
 
 | Kind of embedding | "bank" in "river bank" and "bank account" |
 |---|---|
@@ -1600,8 +1724,7 @@ It is simply softmax with cross-entropy from chapter 4: a classifier with one cl
 - Compare embeddings by direction (cosine similarity), not by length.
 """)
 
-# ─────────────────────────────────────────────── 19 · Pro
-ch(3, 'Networks with a memory', ['6'], {
+ch(3, 'RNNs & LSTMs', ['6'], {
     'sequence': 'Data with an order, such as words in a sentence or measurements over time.',
     'RNN': 'Recurrent neural network: it reads a sequence step by step and keeps a summary of what it has read.',
     'hidden state': 'The summary an RNN carries from one step to the next.',
@@ -1630,7 +1753,7 @@ $$
 | \(b\) | bias |
 
 #### Why it forgets
-Training an RNN means unrolling it and using backpropagation through all steps. So we are back in chapter 8: a product with one factor per step.
+Training an RNN means unrolling it and using backpropagation through all steps. So we are back in [[Vanishing & exploding gradients]]: a product with one factor per step.
 
 $$
 \frac{\partial h_T}{\partial h_1} = \prod_{t=2}^{T} \text{diag}\big(1 - h_t^2\big) \, W
@@ -1676,7 +1799,7 @@ $$
 \frac{\partial c_T}{\partial c_1} \approx \prod_{t=2}^{T} f_t
 $$
 
-(\(\approx\), because the gates also depend a little on the old state.) The network can *learn* to keep \(f_t\) near 1 for things that matter. Compare it with the shortcut of chapter 11: a sum instead of a rewrite. A common trick is to start the bias \(b_f\) at 1 or 2, so that the gates are open at first.
+(\(\approx\), because the gates also depend a little on the old state.) The network can *learn* to keep \(f_t\) near 1 for things that matter. Compare it with the shortcut of [[Residual connections]]: a sum instead of a rewrite. A common trick is to start the bias \(b_f\) at 1 or 2, so that the gates are open at first.
 
 #### The proof
 """ + plot("recall-task") + r"""
@@ -1697,8 +1820,7 @@ The **GRU** is a smaller cousin with two gates and no separate cell state. It is
 - Gates let an LSTM protect its memory. The belt only sees "times gate, plus new".
 """)
 
-# ─────────────────────────────────────────────── 20 · Pro
-ch(3, 'Attention', ['6'], {
+ch(3, 'Attention & transformers', ['6'], {
     'encoder': 'The part of a network that reads the input and turns it into vectors.',
     'decoder': 'The part that produces the output, step by step.',
     'attention': 'Looking at all positions at once and collecting information from those that fit.',
@@ -1737,7 +1859,7 @@ $$
 | \(a_j\) | share of attention for position \(j\); all shares add up to 1 |
 | \(Q, K, V\) | all queries, keys and values as tables, one row per position |
 
-**Why divide by \(\sqrt{d}\)?** The dot product is a sum of \(d\) products. If all numbers have spread 1, the sum has variance \(d\) (chapter 9). Without the division, large scores push the softmax into its flat region: one share is 1, all others are 0, and the slope is almost 0.
+**Why divide by \(\sqrt{d}\)?** The dot product is a sum of \(d\) products. If all numbers have spread 1, the sum has variance \(d\) ([[Weight initialization]]). Without the division, large scores push the softmax into its flat region: one share is 1, all others are 0, and the slope is almost 0.
 
 Where do \(q\), \(k\) and \(v\) come from? From the vectors of the tokens, each multiplied by its own learned table of weights: \(Q = X W_Q\), \(K = X W_K\), \(V = X W_V\), where \(X\) has one row per token.
 
@@ -1748,9 +1870,9 @@ A small model learns to write a sequence backwards. It isn't told that output 1 
 | Part | What it does | You know it from |
 |---|---|---|
 | Self-attention | tokens exchange information | this chapter |
-| Small MLP | each token is processed on its own | chapter 3 |
-| Shortcuts around both | a direct road for the slopes | chapter 11 |
-| Layer norm or RMS norm | keeps numbers at a good size | chapter 10 |
+| Small MLP | each token is processed on its own | [[Hidden layers & depth]] |
+| Shortcuts around both | a direct road for the slopes | [[Residual connections]] |
+| Layer norm or RMS norm | keeps numbers at a good size | [[Normalization]] |
 | Information about the position | attention alone doesn't know the order | |
 
 | | RNN / LSTM | Transformer |
@@ -1768,8 +1890,37 @@ The second line changed the field. Parallel training made it possible to use tho
 - Transformers train in parallel, but attention costs grow with the square of the length.
 """)
 
-# ─────────────────────────────────────────────── 21 · Hero
-ch(4, 'Squeeze and rebuild', ['7'], {
+compare(3, 'Side by side: RNN, LSTM and attention', ['6'], r"""
+The network reads 12 random symbols. Only then does it hear the question: "which one was at place 5?" So it can't know in advance what to remember.
+""" + plot("compare-sequences") + r"""
+| | RNN | LSTM | Attention |
+|---|---|---|---|
+| Right after 3,000 steps | 65% | 62% | **100%** |
+| The last symbol | 94% | 97% | **100%** |
+| 6 symbols back | 66% | 54% | **100%** |
+| The first symbol | 49% | 90% | **100%** |
+| Memory | one vector for everything | the same, protected by gates | keeps all symbols |
+| Path to an old symbol | through every step | through every step, but open gates | **one step** |
+| Computing in parallel | no | no | **yes** |
+| Cost for \(n\) symbols | grows with \(n\) | grows with \(n\) | grows with \(n^2\) |
+| Knows the order | by reading | by reading | only from added positions |
+
+**What the numbers show**
+- **It is not only about forgetting.** All 12 symbols must fit into 32 numbers, and both memories are too crowded.
+- **The LSTM is not simply better than the RNN.** It learned to protect the first symbol and pays with the middle ones.
+- **Attention doesn't have to remember.** It looks back when the question comes.
+
+**How to choose**
+- **Text:** a pretrained transformer.
+- **A stream of data on a small device, one value at a time:** an LSTM or a GRU. Its memory never grows.
+- **Very long sequences:** attention gets expensive. Look for versions that compare only some of the pairs.
+""")
+
+section("Generative & self-supervised models", """
+No labels here. Three kinds of networks learn to **make** new data, and one learns useful descriptions by comparing.
+""")
+
+ch(4, 'Autoencoders & VAEs', ['7'], {
     'autoencoder': 'A network that squeezes its input into a few numbers and rebuilds it from them.',
     'latent space': 'The map of these few numbers. Every point on it stands for a possible input.',
     'VAE': 'Variational autoencoder: an autoencoder whose map has no holes, so you can create new examples from it.',
@@ -1862,8 +2013,7 @@ How we get there: write \(p(x)\) as the average of \(p(x \mid z) \, p(z) / q(z)\
 - Loss = rebuild error + KL. The draw is moved outside, so slopes can pass.
 """)
 
-# ─────────────────────────────────────────────── 22 · Hero
-ch(4, 'Forger and detective', ['7'], {
+ch(4, 'GANs', ['7'], {
     'GAN': 'Generative adversarial network: two networks that train against each other.',
     'generator': 'The forger: it turns random numbers into fake examples.',
     'discriminator': 'The detective: it says how likely an example is real.',
@@ -1932,8 +2082,7 @@ GANs need only **one** pass to make a picture. Where speed counts, such as in li
 - Watch out for mode collapse: check the *variety* of the examples, not only their quality.
 """)
 
-# ─────────────────────────────────────────────── 23 · Hero
-ch(4, 'From noise to picture', ['7'], {
+ch(4, 'Diffusion models', ['7'], {
     'diffusion model': 'A network that learns to remove noise. Starting from pure noise, it creates new examples step by step.',
     'noise schedule': 'The plan for how much noise is added at each step.',
     'denoising': 'Removing noise.',
@@ -2035,8 +2184,7 @@ Large image generators combine them: a VAE makes the picture smaller, the diffus
 - Good and varied, but slow: many passes for one picture.
 """)
 
-# ─────────────────────────────────────────────── 24 · Hero
-ch(4, 'Learning without labels', ['7'], {
+ch(4, 'Self-supervised & contrastive learning', ['7'], {
     'self-supervised learning': 'Learning from unlabeled data, with a task that the data itself can check.',
     'contrastive learning': 'Learning by pulling matching pairs together and pushing all others apart.',
     'positive pair': 'Two things that belong together, such as two views of the same image, or a photo and its caption.',
@@ -2097,8 +2245,35 @@ Look closely: it is softmax with cross-entropy again. The question is "which of 
 - Without pushing others away, everything collapses into one point.
 """)
 
-# ─────────────────────────────────────────────── 25 · Hero
-ch(4, 'Fast enough, small enough', ['8'], {
+compare(4, 'Side by side: generative models', ['7'], r"""
+Eight separate groups of points, and three networks of about the same size that shall make more of them. One question is quality: do the new points lie near a group? The other is variety: is every group there?
+""" + plot("compare-generators") + r"""
+| | VAE | GAN | Diffusion |
+|---|---|---|---|
+| New points near a group | 76% | **93%** | 88% |
+| Runs that found all 8 groups | **4 of 4** | 2 of 4 | **4 of 4** |
+| Good after | 4,000 steps, then nearly flat | **2,000 steps** | still getting better at 16,000 |
+| Calls of the network for one result | **1** | **1** | 40 here, often 20 to 50 |
+| Training | calm, one loss | a game, can tip over | calm, one loss |
+| Typical weakness | blurry: points between the groups | forgets part of the data | slow to create |
+| Gives you a map of the data | **yes** | no | no |
+| Use it for | compression, first stage of image generators | speed, sharpening pictures | images, sound, video |
+
+**What the numbers show**
+- **The VAE leaves a mist.** Its decoder is smooth, so on the way from one group to the next it must cross the gap.
+- **The GAN is sharp and quick, but you can't rely on it.** Two of four runs ended without one of the groups, and the loss doesn't tell you.
+- **Diffusion takes its time** and gets nearly everything right.
+
+This is a toy in two dimensions, with tiny networks. The three characters are the same for pictures, the numbers are not.
+
+**And contrastive learning?** It doesn't create anything. It learns descriptions: which pictures, or which picture and text, belong together. Image generators use it to understand your text.
+""")
+
+section("Training in practice", """
+The theory is done. Now it has to fit into memory, finish in time, and be repaired when it doesn't learn.
+""")
+
+ch(4, 'Efficient training', ['8'], {
     'GPU': 'A chip that does thousands of simple calculations at the same time. Its own memory is limited.',
     'FP16': 'A number format with 16 bits: small and fast, but it can\'t store very small or very large numbers.',
     'bfloat16': 'Another 16-bit format: the range of 32-bit numbers, but fewer digits. Short: bf16.',
@@ -2195,7 +2370,7 @@ $$
 | the model fits, but slopes and Adam don't | share them out over the GPUs (ZeRO, FSDP) |
 | a single layer doesn't fit | cut the layers themselves into pieces |
 
-With more GPUs the total batch grows. So think of the learning rate (chapter 13).
+With more GPUs the total batch grows. So think of the learning rate ([[Learning rate schedules]]).
 
 #### Distillation
 A large network is good, but slow. Let it teach a small one. Its answers contain more than the label: "a 1, but it looks a little like an 8".
@@ -2219,8 +2394,7 @@ Usually the normal loss with the true labels is added. In the picture, the stude
 - Soft answers of a teacher teach more than bare labels.
 """)
 
-# ─────────────────────────────────────────────── 26 · Hero
-ch(4, 'When it doesn\'t learn', ['8'], {
+ch(4, 'Debugging a network', ['8'], {
     'learning curve': 'A plot of the loss over the training steps.',
     'baseline': 'The simplest reasonable solution. Every model has to beat it.',
     'gradient boosting': 'A method for tables: many small decision rules in a row, each one correcting the mistakes of those before.',
@@ -2286,17 +2460,17 @@ Watch these numbers during training: both losses, the length of the gradient, th
 #### Where the formulas come from
 | Formula | Idea | Chapter |
 |---|---|---|
-| slope = share − truth | logarithm and softmax cancel | 4 |
-| backpropagation | chain rule, from the end to the start | 5 |
-| variance 2/n | variances add up, ReLU removes half | 9 |
-| slope of batch norm | mean and spread depend on all examples | 10 |
-| 1 / (1 − β) | sum of \(1 + \beta + \beta^2 + \dots\) | 12 |
-| 1 / (1 − p) in dropout | the average must stay the same | 14 |
-| output size, receptive field | count the positions of the window | 15, 16 |
-| memory of RNN and LSTM | product of \(W\), or product of gates | 19 |
-| KL of two bells, bound of the VAE | average of a difference of logarithms | 21 |
-| best detective | slope zero at each point | 22 |
-| jump to any noise level | variances add up | 23 |
+| slope = share − truth | logarithm and softmax cancel | [[Output layers & loss functions]] |
+| backpropagation | chain rule, from the end to the start | [[Backpropagation]] |
+| variance 2/n | variances add up, ReLU removes half | [[Weight initialization]] |
+| slope of batch norm | mean and spread depend on all examples | [[Normalization]] |
+| 1 / (1 − β) | sum of \(1 + \beta + \beta^2 + \dots\) | [[Momentum, RMSProp & Adam]] |
+| 1 / (1 − p) in dropout | the average must stay the same | [[Regularization]] |
+| output size, receptive field | count the positions of the window | [[Convolution]], [[Convolutional networks (CNNs)]] |
+| memory of RNN and LSTM | product of \(W\), or product of gates | [[RNNs & LSTMs]] |
+| KL of two bells, bound of the VAE | average of a difference of logarithms | [[Autoencoders & VAEs]] |
+| best detective | slope zero at each point | [[GANs]] |
+| jump to any noise level | variances add up | [[Diffusion models]] |
 
 #### A good answer in an interview
 "Your training loss doesn't go down. What do you do?"
@@ -2311,12 +2485,35 @@ Watch these numbers during training: both losses, the length of the gradient, th
 - For most tables, gradient boosting is the honest answer.
 """)
 
+compare(4, 'Side by side: what to do when it is slow, large or stuck', ['8'], r"""
+Look for your problem on the left, and try the remedies from left to right.
+
+| Problem | First | Then | At last |
+|---|---|---|---|
+| Out of memory in training | mixed precision | gradient accumulation, smaller batches | gradient checkpointing: slower, but saves most |
+| Training takes too long | mixed precision, faster data loading | larger batches with a larger learning rate | several GPUs |
+| Too slow or too large in use | smaller number formats | distillation into a small network | another architecture |
+| Loss doesn't fall | check the first loss, overfit one batch | learning rate | initialization, normalization |
+| Loss becomes `NaN` | smaller learning rate, clipping | loss scaling, or bf16 instead of FP16 | look for a division by 0 or a log of 0 |
+| Training good, validation bad | more data, augmentation | weight decay, early stopping | a smaller network |
+| Validation good, live use bad | is `eval()` set? Same preparation of the data? | compare live inputs with training inputs | collect new examples |
+
+| Remedy | Saves memory | Saves time | Costs |
+|---|---|---|---|
+| Mixed precision | about half | up to 3 times faster | nearly nothing with bf16 |
+| Gradient accumulation | yes | no | more steps for one update |
+| Gradient checkpointing | a lot | no, about 30% slower | computing twice |
+| Several GPUs | no, each holds a copy | nearly by their number | a larger total batch |
+| Distillation | **in use** | **in use** | a second training |
+""")
+
 NOTEBOOK = {
     "intro": """
-Start here if you've never built a neural network, or if you use them without knowing what happens inside. The course begins with the smallest building block and ends with programs that create images, and with the question why a network sometimes just doesn't learn. Each chapter adds one idea on top of the previous ones. New words are explained in a box at the top of the chapter where they first appear, and never used before that.
+Start here if you've never built a neural network, or if you use them without knowing what happens inside. The course begins with the smallest building block and ends with programs that create images, and with the question why a network sometimes just doesn't learn. Each chapter adds one idea on top of the previous ones. Click a chapter to open it. Every section ends with a comparison. New words are explained in a box at the top of the chapter where they first appear, and never used before that.
 
 Nearly all pictures are computed: small networks are really trained, most of them on 1,797 handwritten digits, and the numbers you see are their real results. Every formula is followed by a table that explains each symbol in it.
 """,
     "everyday": ["weight", "batch", "linear", "depth", "layer", "pixel", "channel", "sequence", "gate", "guidance", "stride", "momentum"],  # ordinary words elsewhere
-    "chapters": C,
+    "sections": book.sections,
+    "chapters": book.chapters,
 }

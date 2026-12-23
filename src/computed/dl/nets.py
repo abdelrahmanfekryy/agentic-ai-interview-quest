@@ -1,7 +1,7 @@
 """A small neural network library in plain NumPy, for the scenes of the deep learning notebook.
 
 A `T` holds an array and remembers how it was made. `loss.backward()` walks back through that history and fills
-`.grad` of every tensor: the backpropagation of chapter 5. tools/test_nets.py compares each operation with
+`.grad` of every tensor: what the backpropagation chapter explains. tools/test_nets.py compares each operation with
 numerical slopes.
 """
 
@@ -245,7 +245,7 @@ def max_pool(x, size=2):
 
 
 def cross_entropy(logits, labels, smoothing=0.0):
-    """Softmax and cross-entropy in one step: its slope is share − truth (chapter 4)."""
+    """Softmax and cross-entropy in one step: its slope is share − truth."""
     z = logits.data - logits.data.max(-1, keepdims=True)
     logp = z - np.log(np.exp(z).sum(-1, keepdims=True))
     truth = np.eye(z.shape[-1])[labels]
@@ -272,7 +272,7 @@ GAIN = {"relu": 2.0, "gelu": 2.0, "tanh": 1.0, "sigmoid": 1.0, "linear": 1.0}
 
 class Dense:
     def __init__(self, rng, inputs, outputs, activation="linear", spread=None):
-        spread = np.sqrt(GAIN[activation] / inputs) if spread is None else spread  # He or Xavier (chapter 9)
+        spread = np.sqrt(GAIN[activation] / inputs) if spread is None else spread  # He or Xavier
         self.w, self.b = T(rng.normal(0, 1, (inputs, outputs)) * spread), T(np.zeros(outputs))
         self.activation = activation
 

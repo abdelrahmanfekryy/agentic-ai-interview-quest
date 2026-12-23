@@ -1,4 +1,4 @@
-"""Chapters 21 to 26: autoencoders, GANs, diffusion, contrastive learning, and training in practice."""
+"""Sections 7 and 8: autoencoders, GANs, diffusion, contrastive learning, and training in practice."""
 
 import numpy as np
 

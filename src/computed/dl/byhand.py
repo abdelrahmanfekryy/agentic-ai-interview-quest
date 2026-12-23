@@ -86,7 +86,7 @@ def cross_entropy_by_hand():
     return draw
 
 
-# the 2-2-1 network of chapter 5, also used by the hand-built scene forward_backward() in src/anim_dl.py
+# the 2-2-1 network of the backpropagation chapter, also used by the hand-built scene forward_backward() in src/anim_dl.py
 SMALL = {"w₁₁": 0.5, "w₁₂": 0.25, "b₁": 0.0, "w₂₁": 1.0, "w₂₂": -0.25, "b₂": 0.0, "v₁": 1.0, "v₂": 2.0, "c": 0.0}
 
 

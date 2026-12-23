@@ -6,6 +6,10 @@ Each notebook file (src/notebooks/<exam id>.py) defines
         {"id": "1", "level": 0, "title": "...", "practice": ["2"], "terms": {"Token": "…"}, "md": "…"},
         ...]}
 
+A notebook may group its chapters: "sections": [{"id": "3", "title": "Regression", "md": "short intro"}, …], and each
+chapter then names its "section" and has an id such as "3.1" (see src/sections.py). The app shows such chapters as
+closed cards. Their text refers to another chapter with [[its title]], which becomes a link: "chapter 3.1".
+
 level: 0 Zero · 1 Basics · 2 Builder · 3 Pro · 4 Hero.
 practice: exam section ids this chapter prepares you for (every section needs at least one chapter).
 terms: the new words this chapter introduces, shown in a "New words" box at the top of the chapter.
@@ -61,6 +65,9 @@ ALIASES = {
 }
 
 
+REFERENCE = re.compile(r"\[\[([^\[\]\n]+)\]\]")
+
+
 def _pattern(term):
     t = term.strip()
     core = r"[\s\-]+".join(re.escape(w) for w in re.split(r"[\s\-]+", t))
@@ -97,13 +104,17 @@ def check_all(notebooks):
                 jargon.setdefault(t, _pattern(t))
     problems = []
     for exam_id, nb in notebooks.items():
-        defined_at = {}
+        defined_at, name = {}, lambda i, nb=nb: nb["chapters"][i]["id"]
         for i, ch in enumerate(nb["chapters"]):
             for t in ch.get("terms", {}):
                 if t in defined_at:
-                    problems.append(f"{exam_id}: '{t}' defined twice (chapters {defined_at[t] + 1} and {i + 1})")
+                    problems.append(f"{exam_id}: '{t}' defined twice (chapters {name(defined_at[t])} and {name(i)})")
                 defined_at.setdefault(t, i)
-        texts = [visible_text(nb["intro"])] + [visible_text(ch["title"] + "\n" + terms_box(ch.get("terms", {})) + ch["md"]) for ch in nb["chapters"]]
+        texts, opened = [visible_text(nb["intro"])], {s["id"]: s["md"] for s in nb.get("sections", ())}
+        for ch in nb["chapters"]:  # the intro of a section is read before its first chapter
+            before = opened.pop(ch.get("section"), "")
+            text = "\n".join([before, ch["title"], terms_box(ch.get("terms", {})), REFERENCE.sub(" ", ch["md"])])
+            texts.append(visible_text(text))
         for t, pat in jargon.items():
             # a word inside a longer term this notebook defines ("routing" in "model routing") doesn't count on its own
             longer = [jargon[T] for T in defined_at if T != t and t.lower() in T.lower()]
@@ -114,13 +125,13 @@ def check_all(notebooks):
                 if not m:
                     continue
                 chap = i - 1  # -1 = intro
-                where = "the intro" if chap < 0 else f"chapter {chap + 1}"
+                where = "the intro" if chap < 0 else f"chapter {name(chap)}"
                 if t not in defined_at and t in everyday:
                     break
                 if t not in defined_at:
                     problems.append(f"{exam_id}: {where} uses '{m.group(0)}' ({t}) but this notebook never defines it")
                 elif defined_at[t] > chap:
-                    problems.append(f"{exam_id}: {where} uses '{m.group(0)}' before chapter {defined_at[t] + 1} defines '{t}'")
+                    problems.append(f"{exam_id}: {where} uses '{m.group(0)}' before chapter {name(defined_at[t])} defines '{t}'")
                 break
     if problems:
         raise SystemExit("Notebook forward references:\n  " + "\n  ".join(problems))
@@ -133,6 +144,13 @@ def render(nb, sec_ids):
     unknown = sorted(covered - set(sec_ids))
     if missing or unknown:
         raise SystemExit(f"notebook practice mapping: sections without a chapter {missing}, unknown sections {unknown}")
+    ids = {ch["title"]: ch["id"] for ch in nb["chapters"]}
+
+    def link(m):
+        if m[1] not in ids:
+            raise SystemExit(f"notebook: [[{m[1]}]] is not the title of a chapter")
+        return f"[chapter {ids[m[1]]}](#nb-ch-{ids[m[1]]})"
+
     chapters = []
     for ch in nb["chapters"]:
         icon, name = LEVELS[ch["level"]]
@@ -141,4 +159,10 @@ def render(nb, sec_ids):
             "practice": ch.get("practice", []),
             "md": (terms_box(ch["terms"]) if ch.get("terms") else "") + ch["md"].strip(),
         })
-    return {"intro": nb["intro"].strip(), "chapters": chapters}
+        if "section" in ch:
+            chapters[-1]["section"] = ch["section"]
+            chapters[-1]["md"] = REFERENCE.sub(link, chapters[-1]["md"])
+    book = {"intro": nb["intro"].strip(), "chapters": chapters}
+    if "sections" in nb:
+        book["sections"] = [{**s, "md": REFERENCE.sub(link, s["md"].strip())} for s in nb["sections"]]
+    return book

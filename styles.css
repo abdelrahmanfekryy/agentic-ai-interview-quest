@@ -393,6 +393,24 @@ details.examples table, details.scenario table { font-size: 13px; }
 .nb-toc a.chip { text-decoration: none; }
 .nb-sec { scroll-margin-top: 80px; border-left: 5px solid var(--dc); }
 .nb-sec > h2 { margin: 2px 0 10px; }
+/* notebooks with sections: a heading for each family, and a closed card for each chapter */
+.nb-family { margin: 34px 4px 12px; scroll-margin-top: 80px; }
+.nb-family h2 { margin: 0 0 4px; font-size: 24px; }
+.nb-family .md { color: var(--muted); }
+.nb-toc-family { margin-top: 16px; font-weight: 700; }
+.nb-toc-family a { color: var(--text); text-decoration: none; }
+.nb-toc-family + .nb-toc { margin-top: 6px; }
+details.nb-sec:not([open]) { padding-top: 12px; padding-bottom: 12px; }
+details.nb-sec + details.nb-sec { margin-top: 10px; }
+details.nb-sec > summary { display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; }
+details.nb-sec > summary::-webkit-details-marker { display: none; }
+details.nb-sec > summary::after { content: "▾"; margin-left: auto; color: var(--muted); font-size: 18px; }
+details.nb-sec[open] > summary::after { transform: rotate(180deg); }
+details.nb-sec[open] > summary { margin-bottom: 12px; }
+details.nb-sec > summary h2 { margin: 0; font-size: 19px; }
+details.nb-sec > summary .nb-sec-tag { min-width: 108px; }
+.nb-after a { text-decoration: none; }
+.nb-after { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
 .nb-sec-tag { color: var(--dc); font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
 .nb-sec .md h4 { margin: 22px 0 6px; font-size: 16px; }
 .nb-sec .md blockquote { margin: 8px 0; padding: 10px 14px; border-left: 4px solid var(--gold); background: rgba(255, 209, 102, .08); border-radius: 8px; font-size: 17px; }

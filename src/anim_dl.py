@@ -21,7 +21,7 @@ def _halo(x, y, w, h=22):
 
 
 def neuron():
-    """Chapter 1: three inputs become one number."""
+    """Three inputs become one number."""
     s = Scene(4)
     ys, H = s.rows([74, 118, 74, 74], 36)
     xs, ws, ps = ["x₁ = 2", "x₂ = 1", "x₃ = 3"], ["0.5", "−1", "2"], ["1", "−1", "6"]
@@ -65,7 +65,7 @@ def _gear(s, cx, cy, r, k, turn, step, delay, label):
 
 
 def chain_rule():
-    """Chapter 5: gears. Slopes multiply along a path and add up where paths meet."""
+    """Gears. Slopes multiply along a path and add up where paths meet."""
     s = Scene(4, 6.0)
     _story(s, ["Three machines in a row. Each has its own slope: how far its\noutput moves when its input moves by 1.",
                "Nudge x by 0.1. The nudge travels to the right, and each machine\nmultiplies it by its own slope.",
@@ -92,7 +92,7 @@ NET = {"x₁": (90, 130), "x₂": (90, 262), "h₁": (300, 130), "h₂": (300, 2
 
 
 def forward_backward():
-    """Chapter 5: values run right and are kept, slopes run back and use them."""
+    """Values run right and are kept, slopes run back and use them."""
     s = Scene(5, 6.0)
     _story(s, ["Forward: each hidden neuron computes weights × inputs + bias,\nthen ReLU. The results 1 and 0.5 are kept for later.",
                "Forward: the last neuron gives the answer 2. The truth is 3, so\nthe loss is ½ · (2 − 3)² = 0.5.",
@@ -129,7 +129,7 @@ def forward_backward():
 
 
 def norm_axes():
-    """Chapter 10: which numbers are averaged together."""
+    """Which numbers are averaged together."""
     s = Scene(4, 6.0)
     _story(s, ["Four examples with six features each: the output of one layer.\nWhich numbers share a mean?",
                "Batch norm: one mean per COLUMN, over all examples. The result\nof an example depends on who else is in the batch.",
@@ -151,7 +151,7 @@ def norm_axes():
 
 
 def residual_block():
-    """Chapter 11: around the block and added again."""
+    """Around the block and added again."""
     s = Scene(4, 6.0)
     _story(s, ["The input x arrives and takes two ways at once: one through the\nlayers, one around them.",
                "The layers don't have to rebuild x. They only compute a change F(x).",
@@ -175,7 +175,7 @@ def residual_block():
 
 
 def stride_padding():
-    """Chapter 15: three settings of the sliding window."""
+    """Three settings of the sliding window."""
     s = Scene(4, 6.0)
     _story(s, ["The input has 5 × 5 pixels, the window 3 × 3. It fits in three\npositions per row, so the output is only 3 × 3.",
                "Padding 1: a border of zeros around the input. Now the window\nfits five times, and the output keeps the size 5 × 5.",
@@ -209,7 +209,7 @@ def stride_padding():
 
 
 def receptive_field():
-    """Chapter 16: one output pixel traced back."""
+    """One output pixel traced back."""
     s = Scene(4, 6.0)
     _story(s, ["One pixel in the third layer. Which part of the image can it\nknow anything about?",
                "Each layer has a window of 3. So the pixel saw three pixels of\nthe layer below.",
@@ -232,7 +232,7 @@ def receptive_field():
 
 
 def embedding_lookup():
-    """Chapter 18: one-hot times matrix is one row of the matrix."""
+    """One-hot times matrix is one row of the matrix."""
     s = Scene(4, 6.0)
     _story(s, ["Every word of the vocabulary has a number. \"cat\" is word 2\nof 5.",
                "As a one-hot vector: five numbers, all 0 except a single 1 at\nplace 2.",
@@ -257,7 +257,7 @@ def embedding_lookup():
 
 
 def lstm_gates():
-    """Chapter 19: the cell state as a conveyor belt with three valves."""
+    """The cell state as a conveyor belt with three valves."""
     s = Scene(5, 6.0)
     _story(s, ["The memory rides on a belt: the cell state. By default it just\nkeeps moving, unchanged.",
                "Forget gate: a number from 0 to 1 decides how much of the old\nmemory stays. Here 90%.",
@@ -284,7 +284,7 @@ def lstm_gates():
 
 
 def bottleneck():
-    """Chapter 20: one summary vector, or a look at every word."""
+    """One summary vector, or a look at every word."""
     s = Scene(4, 6.0)
     _story(s, ["The encoder reads the sentence word by word and updates its\nhidden state.",
                "The old way: only the last state goes to the decoder. A whole\nsentence, or a whole page, is squeezed into one vector.",
@@ -307,7 +307,7 @@ def bottleneck():
 
 
 def data_parallel():
-    """Chapter 25: every GPU reads its part, then all share the average gradient."""
+    """Every GPU reads its part, then all share the average gradient."""
     s = Scene(5, 6.0)
     _story(s, ["One large batch of 128 examples, four GPUs. Each one holds a\nfull copy of the same model.",
                "Cut the batch into four parts. Each GPU runs its 32 examples\nforward and backward, all at the same time.",

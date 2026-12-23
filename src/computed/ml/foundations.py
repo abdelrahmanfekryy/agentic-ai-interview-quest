@@ -1,4 +1,4 @@
-"""Chapter 1: what learning is, and how to tell whether it worked."""
+"""What learning is, and how to tell whether it worked."""
 
 import numpy as np
 from matplotlib.patches import Rectangle
