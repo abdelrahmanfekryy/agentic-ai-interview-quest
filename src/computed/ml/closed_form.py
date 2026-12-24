@@ -124,20 +124,20 @@ def numbered(first, last):
 @scene("closed-form", frames=241, panels=("2d",))
 def closed_form():
     p, at, line = numbered(1, 10)
-    a = line(1, r"\hat{y}_i =", (r"\beta_0", W), r"+", (r"\beta_1", W), (r"x_{i1}", T), r"+\;\ldots\;+", (r"\beta_p", W), (r"x_{ip}", T), r"\;=\;", (r"x_i^\top", T), (r"\beta", W),
+    a = line(1, r"\hat{y}_i =", (r"\beta_0", W), r"+", (r"\beta_1", W), (r"x_{i1}", T), r"+\;\ldots\;+", (r"\beta_{\text{#}c}", W), (r"x_{i\text{#}c}", T), r"\;=\;", (r"x_i^\top", T), (r"\beta", W),
              why="The prediction for row i: each feature times\nits weight, added up. xᵢ starts with a 1,\nwhich belongs to β₀.",
-             sizes=[((34,), "(1 × p+1) · (p+1 × 1) = 1 × 1: one number")])
+             sizes=[((34,), "(1 × #c+1) · (#c+1 × 1) = 1 × 1: one number")])
     b = line(2, (r"e_i", E), r"= y_i -", (r"\hat{y}_i", INK, a[0]), r"\;=\; y_i -", (r"x_i^\top", T, a[9]), (r"\beta", W, a[10]),
              why="The error of row i: truth minus prediction.\nLine 1 goes in for ŷᵢ.")
-    c = line(3, (r"\mathrm{SSE}", E), r"(", (r"\beta", W), r")\;=\;", r"\sum_{i=1}^{n}", (r"e_i^2", E, b[0]), r"\;=\;", r"\sum_{i=1}^{n}", (r"(y_i -", INK, b[3]), (r"x_i^\top", T, b[4]), (r"\beta", W, b[5]), r")^2",
+    c = line(3, (r"\mathrm{SSE}", E), r"(", (r"\beta", W), r")\;=\;", r"\sum_{i=1}^{\text{#}r}", (r"e_i^2", E, b[0]), r"\;=\;", r"\sum_{i=1}^{\text{#}r}", (r"(y_i -", INK, b[3]), (r"x_i^\top", T, b[4]), (r"\beta", W, b[5]), r")^2",
              why="The Sum of Squared Errors, one number for\nthe whole model. Squares can't cancel each\nother, and large errors count more.")
     start = lambda: ((r"\mathrm{SSE}", E), r"(", (r"\beta", W), r")\;=\;")
     d = line(4, *start(), r"\|", (r"y", INK, c[8]), r"-", (r"X", T, c[9]), (r"\beta", W, c[10]), r"\|_2^2",
-             why="All n rows at once. y is the column of truths,\nand row i of X is xᵢᵀ. The squared length of\na column is the sum of its squares.",
-             sizes=[((34,), "y: n × 1  |  X: n × p+1  |  β: p+1 × 1  |  y − Xβ: n × 1")])
+             why="All #r rows at once. y is the column of truths,\nand row i of X is xᵢᵀ. The squared length of\na column is the sum of its squares.",
+             sizes=[((34,), "y: #r × 1  |  X: #r × #c+1  |  β: #c+1 × 1  |  y − Xβ: #r × 1")])
     e = line(5, *start(), r"(", (r"y", INK, d[5]), r"-", (r"X", T, d[7]), (r"\beta", W, d[8]), r")^\top", r"(", (r"y", INK, d[5]), r"-", (r"X", T, d[7]), (r"\beta", W, d[8]), r")",
-             why="The same as a product: the column of errors\non its side, times itself. That is\ne₁·e₁ + e₂·e₂ + … + eₙ·eₙ.",
-             sizes=[((34,), "(1 × n) · (n × 1) = 1 × 1: still one number")])
+             why="The same as a product: the column of errors\non its side, times itself. That is\ne₁·e₁ + e₂·e₂ + …, for all rows.",
+             sizes=[((34,), "(1 × #r) · (#r × 1) = 1 × 1: still one number")])
     f = line(6, *start(), (r"y^\top", INK, e[5]), (r"y", INK, e[11]), r"-", (r"y^\top", INK, e[5]), (r"X", T, e[13]), (r"\beta", W, e[14]), r"-", (r"\beta^\top", W, e[8]), (r"X^\top", T, e[7]), (r"y", INK, e[11]),
              r"+", (r"\beta^\top", W, e[8]), (r"X^\top", T, e[7]), (r"X", T, e[13]), (r"\beta", W, e[14]),
              why="Multiply out, as in (a − b)(a − b). When a\nproduct is put on its side, the order flips:\n(Xβ)ᵀ = βᵀXᵀ.",
@@ -147,13 +147,13 @@ def closed_form():
              sizes=[(4, "1 × 1"), (7, "1 × 1, twice"), (12, "1 × 1")])
     h = line(8, r"\nabla_{\!\beta}", *start(), r"-2", (r"X^\top", T, g[9]), (r"y", INK, g[10]), r"+\;2", (r"X^\top", T, g[13]), (r"X", T, g[14]), (r"\beta", W, g[15]), (r"\;=\;0", E),
              why="One slope per weight. yᵀy has no β, so 0.\nβᵀa has the slope a, and βᵀAβ has 2Aβ.\nAt the bottom of the bowl, all slopes are 0.",
-             sizes=[((34,), "every part: p+1 × 1, one slope for each weight")])
+             sizes=[((34,), "every part: #c+1 × 1, one slope for each weight")])
     j = line(9, (r"X^\top", T, h[9]), (r"X", T, h[10]), (r"\hat{\beta}", W, h[11]), r"\;=\;", (r"X^\top", T, h[6]), (r"y", INK, h[7]),
              why="Divide by 2 and move one part to the other\nside: the normal equations. The hat marks the\nβ that solves them.",
-             sizes=[((34,), "(p+1 × p+1) · (p+1 × 1) = p+1 × 1")])
+             sizes=[((34,), "(#c+1 × #c+1) · (#c+1 × 1) = #c+1 × 1")])
     line(10, (r"\hat{\beta}", W, j[2]), r"\;=\;", (r"(", T), (r"X^\top", T, j[0]), (r"X", T, j[1]), (r")^{-1}", T), (r"X^\top", T, j[4]), (r"y", INK, j[5]),
          why="Multiply by the inverse from the left. It exists\nif no column of X can be built from the others.",
-         sizes=[((34,), "(p+1 × p+1) · (p+1 × n) · (n × 1) = p+1 × 1")])
+         sizes=[((34,), "(#c+1 × #c+1) · (#c+1 × #r) · (#r × 1) = #c+1 × 1")])
     p.frame(at(10)[0] + 10, 27, at(10)[1] - 19, p.end - 24, 30, BLUE)
     return lambda i, board: p.draw(i, board, "From the model to β̂ in ten lines")
 
@@ -168,10 +168,10 @@ def closed_form_pseudoinverse():
 
     a = line(11, (r"\hat{\beta}", W), eq, (r"(X^\top X)^{-1}X^\top", T), r"y", eq, XP, r"y",
              why="Line 10 again. The table in front of y gets\na name: X⁺, the pseudoinverse. This form still\nneeds the inverse. Can we get rid of it?",
-             sizes=[((34,), "X⁺ = (XᵀX)⁻¹Xᵀ: p+1 × n, one row per weight")])
+             sizes=[((34,), "X⁺ = (XᵀX)⁻¹Xᵀ: #c+1 × #r, one row per weight")])
     b = line(12, (r"X", T), eq, U, S, VT,
              why="Split X: turn · stretch · turn (the SVD, for\nevery X). Turned there and back is where we\nstarted: UᵀU = I and VᵀV = I.",
-             sizes=[((34,), "U: n × n  |  Σ: n × p+1, only the diagonal σ₁, σ₂, …  |  V: p+1 × p+1")])
+             sizes=[((34,), "U: #r × #r  |  Σ: #r × #c+1, only the diagonal σ₁, σ₂, …  |  V: #c+1 × #c+1")])
     c = line(13, (r"X^\top X", T, b[0]), eq, (V, INK, b[4]), ST, (UT, INK, b[2]), (U, INK, b[2]), (S[0], E, b[3]), (VT, INK, b[4]), eq, V, ST, S, VT,
              why="Put line 12 in, twice. On its side, the order\nflips: Xᵀ = VΣᵀUᵀ. In the middle, UᵀU is I\nand drops out.",
              sizes=[(4, "= I", E)])
@@ -189,7 +189,7 @@ def closed_form_pseudoinverse():
     p.frame(at(17)[0] + 10, 27, at(17)[1] - 19, p.end - 24, 30, T)
     h = line(18, (r"\hat{\beta}", W, a[0]), eq, XP, r"y", eq, (V, INK, g[2]), (SP[0], E, g[3]), (UT, INK, g[4]), r"y",
              why="The best weights, for every X. If there are\nmany best answers, this is the shortest one.",
-             sizes=[((40,), "(p+1 × p+1) · (p+1 × n) · (n × n) · (n × 1) = p+1 × 1")])
+             sizes=[((40,), "(#c+1 × #c+1) · (#c+1 × #r) · (#r × #r) · (#r × 1) = #c+1 × 1")])
     p.frame(at(18)[0] + 10, 27, at(18)[1] - 19, p.end - 24, 30, W)
     j = line(19, (r"XX^+", T), eq, U, S, VT, V, SP, UT, eq, U, (r"\Sigma\Sigma^+", E), UT,
              why="Now check the four rules. Both products first.\nΣΣ⁺ and Σ⁺Σ are diagonal, with σ · 1/σ = 1\nwhere σ > 0, and 0 elsewhere.",

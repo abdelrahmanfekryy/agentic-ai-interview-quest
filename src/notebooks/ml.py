@@ -648,32 +648,32 @@ Draw the line for which the *squares* built on the errors have the smallest tota
 Linear regression makes the **sum of squared errors** (SSE) small:
 
 $$
-\hat{y}_i = \beta_0 + \beta_1 x_{i1} + \dots + \beta_p x_{ip} = x_i^\top \beta
+\hat{y}_i = \beta_0 + \beta_1 x_{i1} + \dots + \beta_{\#c} x_{i\#c} = x_i^\top \beta
 \qquad
 e_i = y_i - \hat{y}_i
 \qquad
-\text{SSE}(\beta) = \sum_{i=1}^{n} e_i^2
+\text{SSE}(\beta) = \sum_{i=1}^{\#r} e_i^2
 $$
 
 | Symbol | Meaning |
 |---|---|
-| \(i, n\) | number of one row, and how many rows there are |
-| \(j, p\) | number of one feature, and how many features there are |
+| \(i, \#r\) | one row, and the number of rows |
+| \(j, \#c\) | one feature, and the number of columns with features |
 | \(y_i, \hat{y}_i\) | true value and prediction of row \(i\) |
 | \(x_{ij}\) | value of feature \(j\) in row \(i\) |
-| \(x_{i1}, \dots, x_{ip}\) | all features of row \(i\) |
+| \(x_{i1}, \dots, x_{i\#c}\) | all features of row \(i\) |
 | \(\beta_0\) | intercept: the prediction when all features are 0 |
-| \(\beta_1, \dots, \beta_p\) | weights: change of \(\hat{y}_i\) when this feature grows by 1 and the others stay |
+| \(\beta_1, \dots, \beta_{\#c}\) | weights: change of \(\hat{y}_i\) when this feature grows by 1 and the others stay |
 | \(\beta\) | \(\beta_0\) and all weights in one column |
 | \(x_i\) | row \(i\) as a column, with a 1 in front for \(\beta_0\) |
 | \(x_i^\top \beta\) | dot product: each entry times its weight, added up |
 | \(e_i\) | error of row \(i\), also called its residual |
 | \(\text{SSE}(\beta)\) | sum of squared errors: one number for the whole model |
 
-Divided by \(n\), the SSE is the **MSE** of the chapter on regression metrics. Both are smallest at the same \(\beta\).
+Divided by \(\#r\), the SSE is the **MSE** of the chapter on regression metrics. Both are smallest at the same \(\beta\).
 
 ##### The letters in a small table
-Five invented deliveries with three features each, so \(n = 5\) and \(p = 3\). The letter \(i\) picks a row and \(j\) picks a feature column.
+Five invented deliveries with three features each, so \(\#r = 5\) and \(\#c = 3\). Read them as "number of rows" and "number of columns", where only the feature columns count. The letter \(i\) picks one row and \(j\) picks one feature column.
 
 | Row \(i\) | \(j = 1\): distance in km | \(j = 2\): stops | \(j = 3\): parcels | \(y_i\): minutes | \(\hat{y}_i\) | \(e_i\) |
 |---|---|---|---|---|---|---|
@@ -684,8 +684,8 @@ Five invented deliveries with three features each, so \(n = 5\) and \(p = 3\). T
 | 5 | 5 | 3 | 1 | 38 | 39 | −1 |
 
 - **One cell:** the bold 3 is \(x_{22}\), row \(i = 2\) and feature \(j = 2\). In \(x_{ij}\) the row always comes first, so \(x_{13} = 5\) is the parcels of delivery 1.
-- **Counting or pointing:** \(n\) and \(p\) stay 5 and 3 for the whole table. \(i\) runs from 1 to \(n\), and \(j\) runs from 1 to \(p\).
-- **One weight per feature, not per row:** the smallest SSE is at \(\beta_0 = 10\), \(\beta_1 = 3\), \(\beta_2 = 4\) and \(\beta_3 = 2\). That makes \(p + 1 = 4\) numbers to learn, because \(\beta_0\) belongs to no column.
+- **Counting or pointing:** \(\#r\) and \(\#c\) stay 5 and 3 for the whole table. \(i\) runs from 1 to \(\#r\), and \(j\) runs from 1 to \(\#c\).
+- **One weight per feature, not per row:** the smallest SSE is at \(\beta_0 = 10\), \(\beta_1 = 3\), \(\beta_2 = 4\) and \(\beta_3 = 2\). That makes \(\#c + 1 = 4\) numbers to learn, because \(\beta_0\) belongs to no column.
 - **One prediction:** for row 2, \(\hat{y}_2 = 10 + 3 \cdot 4 + 4 \cdot 3 + 2 \cdot 3 = 40\). The truth is 41, so \(e_2 = 1\).
 - **The whole model:** \(\text{SSE} = 1 + 1 + 1 + 4 + 1 = 8\).
 
@@ -702,7 +702,7 @@ Five invented deliveries with three features each, so \(n = 5\) and \(p = 3\). T
 Turn the question around: which settings would make the data we saw *least surprising*? Slide the bell curve until the points sit under its tall part.
 """ + plot("maximum-likelihood") + r"""
 $$
-\hat{\theta} = \arg\max_{\theta} \sum_{i=1}^{n} \log p(x_i \mid \theta)
+\hat{\theta} = \arg\max_{\theta} \sum_{i=1}^{\#r} \log p(x_i \mid \theta)
 \qquad
 p(x \mid \mu, \sigma) = \frac{1}{\sigma \sqrt{2 \pi}} \exp\left(-\frac{(x - \mu)^2}{2 \sigma^2}\right)
 $$
@@ -711,7 +711,7 @@ $$
 |---|---|
 | \(\hat{\theta}\) | the most likely parameters |
 | \(\arg\max\) | "the value that makes what follows largest" |
-| \(n\) | number of examples |
+| \(\#r\) | number of examples |
 | \(x_i\) | example \(i\) |
 | \(p(x \mid \theta)\) | probability density of \(x\) if the parameters were \(\theta\) |
 | \(\log\) | natural logarithm; turns a product into a sum and keeps the same maximum |
@@ -721,23 +721,23 @@ $$
 **How we get there.** The recipe is the one from the line: write the formula, take the slope, set it to zero. The logarithm of one bell value is short, because \(\log\) and \(\exp\) cancel:
 
 $$
-\ell(\mu, \sigma) = \sum_{i=1}^{n} \log p(x_i \mid \mu, \sigma) = -n \log \sigma - n \log \sqrt{2\pi} - \frac{1}{2\sigma^2} \sum_{i=1}^{n} (x_i - \mu)^2
+\ell(\mu, \sigma) = \sum_{i=1}^{\#r} \log p(x_i \mid \mu, \sigma) = -\#r \log \sigma - \#r \log \sqrt{2\pi} - \frac{1}{2\sigma^2} \sum_{i=1}^{\#r} (x_i - \mu)^2
 $$
 
 Slope for the center, set to zero:
 
 $$
-\frac{\partial \ell}{\partial \mu} = \frac{1}{\sigma^2} \sum_{i=1}^{n} (x_i - \mu) = 0
+\frac{\partial \ell}{\partial \mu} = \frac{1}{\sigma^2} \sum_{i=1}^{\#r} (x_i - \mu) = 0
 \;\;\Rightarrow\;\;
-\boxed{\hat{\mu} = \frac{1}{n} \sum_{i=1}^{n} x_i}
+\boxed{\hat{\mu} = \frac{1}{\#r} \sum_{i=1}^{\#r} x_i}
 $$
 
 Slope for the width, set to zero (multiply by \(\sigma^3\) and solve):
 
 $$
-\frac{\partial \ell}{\partial \sigma} = -\frac{n}{\sigma} + \frac{1}{\sigma^3} \sum_{i=1}^{n} (x_i - \mu)^2 = 0
+\frac{\partial \ell}{\partial \sigma} = -\frac{\#r}{\sigma} + \frac{1}{\sigma^3} \sum_{i=1}^{\#r} (x_i - \mu)^2 = 0
 \;\;\Rightarrow\;\;
-\boxed{\hat{\sigma}^2 = \frac{1}{n} \sum_{i=1}^{n} (x_i - \hat{\mu})^2}
+\boxed{\hat{\sigma}^2 = \frac{1}{\#r} \sum_{i=1}^{\#r} (x_i - \hat{\mu})^2}
 $$
 
 Here \(\ell\) is the log-likelihood, and the hats mark the best values. So the plain mean isn't just a habit: it is the most likely center. For the eight points in the picture, \(\hat{\mu} = 32.1 / 8 = 4.01\).
@@ -777,7 +777,7 @@ $$
 With a **single feature** it becomes a formula you can work out on paper:
 
 $$
-\hat{\beta}_1 = \frac{\sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y})}{\sum_{i=1}^{n} (x_i - \bar{x})^2}
+\hat{\beta}_1 = \frac{\sum_{i=1}^{\#r} (x_i - \bar{x})(y_i - \bar{y})}{\sum_{i=1}^{\#r} (x_i - \bar{x})^2}
 \qquad
 \hat{\beta}_0 = \bar{y} - \hat{\beta}_1 \bar{x}
 $$
@@ -790,9 +790,9 @@ Here is the whole fit with four points that you can check by hand. Each step doe
 $$
 e_i = y_i - (\beta_0 + \beta_1 x_i)
 \qquad
-\frac{\partial\, \text{SSE}}{\partial \beta_1} = -2 \sum_{i=1}^{n} e_i x_i
+\frac{\partial\, \text{SSE}}{\partial \beta_1} = -2 \sum_{i=1}^{\#r} e_i x_i
 \qquad
-\frac{\partial\, \text{SSE}}{\partial \beta_0} = -2 \sum_{i=1}^{n} e_i
+\frac{\partial\, \text{SSE}}{\partial \beta_0} = -2 \sum_{i=1}^{\#r} e_i
 $$
 
 $$
@@ -804,7 +804,7 @@ $$
 | Symbol | Meaning |
 |---|---|
 | \(x_i, y_i\) | feature and true value of point \(i\) |
-| \(n\) | number of points, here 4 |
+| \(\#r\) | number of points, here 4 |
 | \(\beta_1, \beta_0\) | slope and intercept of the line; both start at 0 |
 | \(e_i\) | error of point \(i\): positive when the line is too low |
 | \(\frac{\partial\, \text{SSE}}{\partial \beta_1}, \frac{\partial\, \text{SSE}}{\partial \beta_0}\) | slope of the SSE when only \(\beta_1\), or only \(\beta_0\), changes |
@@ -847,14 +847,14 @@ The SSE is a bowl over all possible \(\beta\). At its bottom the ground is flat.
 | Symbol | Meaning |
 |---|---|
 | \(\hat{y}_i, y_i, e_i\) | prediction, true value and error of row \(i\) |
-| \(x_{i1}, \dots, x_{ip}\) | the \(p\) features of row \(i\) |
+| \(x_{i1}, \dots, x_{i\#c}\) | the \(\#c\) features of row \(i\) |
 | \(x_i^\top\) | row \(i\) lying on its side, with a 1 in front |
-| \(\beta_0, \dots, \beta_p\) | intercept and weights |
+| \(\beta_0, \dots, \beta_{\#c}\) | intercept and weights |
 | \(\beta, \hat{\beta}\) | all of them in one column; with the hat: the best ones |
-| \(n, p\) | number of rows, number of features |
+| \(\#r, \#c\) | number of rows, number of columns with features |
 | \(\text{SSE}(\beta)\) | sum of squared errors, for this choice of \(\beta\) |
 | \(y\) | (without \(i\)) column of all true values |
-| \(X\) | table of all rows \(x_i^\top\): \(n\) rows and \(p + 1\) columns |
+| \(X\) | table of all rows \(x_i^\top\): \(\#r\) rows and \(\#c + 1\) columns |
 | \(\lVert \cdot \rVert_2^2\) | squared length of a column: the sum of its squares |
 | \({}^\top\) | turned on its side: rows become columns |
 | \(\nabla_\beta\) | gradient: the slopes for all entries of \(\beta\), in one column |
@@ -883,7 +883,7 @@ $$
 
 | Symbol | Meaning |
 |---|---|
-| \(X^+\) | the pseudoinverse of \(X\): \(p + 1\) rows, \(n\) columns |
+| \(X^+\) | the pseudoinverse of \(X\): \(\#c + 1\) rows, \(\#r\) columns |
 | \(U, V\) | square tables that only turn things and change no length: \(U^\top U = I\), \(V^\top V = I\) |
 | \(I\) | identity matrix: ones on the diagonal, zeros elsewhere. It changes nothing |
 | \(\Sigma\) | the stretches: zeros everywhere, except on the diagonal |
@@ -914,12 +914,12 @@ Now every part stands alone. If \(\sigma_j > 0\), then \(g_j = c_j / \sigma_j\) 
 | Symbol | Meaning |
 |---|---|
 | \(P, Q\) | two tables that could both be the pseudoinverse |
-| \(c, c_j\) | the true values, turned; and number \(j\) of them. If \(j\) is larger than \(p + 1\), there is no \(\sigma_j\), and \(c_j^2\) always stays |
+| \(c, c_j\) | the true values, turned; and number \(j\) of them. If \(j\) is larger than \(\#c + 1\), there is no \(\sigma_j\), and \(c_j^2\) always stays |
 | \(g, g_j\) | the weights, turned; and number \(j\) of them |
 
 **By hand, for our four points:**
 """ + plot("pseudoinverse-by-hand") + r"""
-The bottom row of \(X^+\), divided by 20, is −0.3, −0.1, 0.1, 0.3. These are exactly \((x_i - \bar{x}) / 5\), the parts of the formula for one feature. So the short formula from the start of this part is just line 10 with \(p = 1\).
+The bottom row of \(X^+\), divided by 20, is −0.3, −0.1, 0.1, 0.3. These are exactly \((x_i - \bar{x}) / 5\), the parts of the formula for one feature. So the short formula from the start of this part is just line 10 with \(\#c = 1\).
 
 **What the pseudoinverse does:**
 """ + plot("pseudoinverse-projection") + r"""
@@ -956,10 +956,10 @@ np.linalg.lstsq(X, y)[0]                                  # [1.0, 1.8]: the one 
 ##### What it costs
 | Way | Time | Use it when |
 |---|---|---|
-| Closed-form solution | grows with \(n p^2\) | up to some thousand features. The default |
-| Gradient descent on mini-batches | grows with \(n p\) per epoch | the data doesn't fit into memory, or keeps coming |
+| Closed-form solution | grows with \(\#r \cdot \#c^2\) | up to some thousand features. The default |
+| Gradient descent on mini-batches | grows with \(\#r \cdot \#c\) per epoch | the data doesn't fit into memory, or keeps coming |
 
-Here \(n\) is the number of rows and \(p\) the number of features. There is no hyperparameter in the plain version. If no column can be built from the others, the SSE is a bowl with one bottom, so both ways end at the same place.
+Here \(\#r\) is the number of rows and \(\#c\) the number of columns with features. There is no hyperparameter in the plain version. If no column can be built from the others, the SSE is a bowl with one bottom, so both ways end at the same place.
 
 #### Assumptions & Inductive Biases
 It believes that the world is **straight** and that effects **add up**: one more kilometer costs the same number of minutes on a short and on a long way, in rain and in sunshine.
@@ -1050,7 +1050,7 @@ A computer draws a line through *any* points, even through random ones. So also 
 Put a cross through the middle of the points. Points in the upper right and lower left say "both go up together". Points in the other two corners say the opposite. Correlation is the balance of these votes, and far-out points count more.
 """ + plot("correlation") + r"""
 $$
-r = \frac{\sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y})}{\sqrt{\sum_{i=1}^{n} (x_i - \bar{x})^2} \, \sqrt{\sum_{i=1}^{n} (y_i - \bar{y})^2}}
+r = \frac{\sum_{i=1}^{\#r} (x_i - \bar{x})(y_i - \bar{y})}{\sqrt{\sum_{i=1}^{\#r} (x_i - \bar{x})^2} \, \sqrt{\sum_{i=1}^{\#r} (y_i - \bar{y})^2}}
 \qquad
 R^2 = r^2
 $$
@@ -1058,7 +1058,7 @@ $$
 | Symbol | Meaning |
 |---|---|
 | \(r\) | correlation, from −1 to +1 |
-| \(n\) | number of points |
+| \(\#r\) | number of points |
 | \(x_i, y_i\) | the two values of point \(i\) |
 | \(\bar{x}, \bar{y}\) | their means: the middle of the cross |
 | \(R^2\) | share of the variance of \(y\) that the best line explains. It equals \(r^2\) for a line with **one** feature, on the data it was fitted to |
@@ -1088,9 +1088,9 @@ Our slope is 3.32 minutes per km. Twelve other deliveries would have given anoth
 In real life you have only one sample. Luckily, its residuals are enough to *estimate* the width of that bell:
 
 $$
-s = \sqrt{\frac{\text{SSE}(\hat{\beta})}{n - 2}}
+s = \sqrt{\frac{\text{SSE}(\hat{\beta})}{\#r - 2}}
 \qquad
-\text{SE} = \frac{s}{\sqrt{\sum_{i=1}^{n} (x_i - \bar{x})^2}}
+\text{SE} = \frac{s}{\sqrt{\sum_{i=1}^{\#r} (x_i - \bar{x})^2}}
 $$
 
 $$
@@ -1101,12 +1101,12 @@ $$
 
 | Symbol | Meaning | Deliveries |
 |---|---|---|
-| \(n\) | number of rows | 12 |
+| \(\#r\) | number of rows | 12 |
 | \(x_i\) | feature of row \(i\) | |
 | \(\text{SSE}(\hat{\beta})\) | sum of squared errors of the fitted line | 319 |
 | \(\bar{x}\) | mean of the feature | 5.21 km |
 | \(s\) | typical size of an error | 5.65 min |
-| \(n - 2\) | "degrees of freedom": two rows' worth of information went into slope and intercept | 10 |
+| \(\#r - 2\) | "degrees of freedom": two rows' worth of information went into slope and intercept | 10 |
 | \(\hat{\beta}_1\) | fitted slope | 3.32 |
 | \(\text{SE}\) | standard error of the slope | 5.65 / √91.2 = 0.59 |
 | \(t\) | how many standard errors the slope is away from 0 | 3.32 / 0.59 = 5.6 |
@@ -1115,26 +1115,26 @@ $$
 **How we get the standard error.** Start from the formula for the slope. It is a weighted sum of the \(y_i\):
 
 $$
-\hat{\beta}_1 = \sum_{i=1}^{n} c_i y_i
+\hat{\beta}_1 = \sum_{i=1}^{\#r} c_i y_i
 \qquad
-c_i = \frac{x_i - \bar{x}}{\sum_{k=1}^{n} (x_k - \bar{x})^2}
+c_i = \frac{x_i - \bar{x}}{\sum_{k=1}^{\#r} (x_k - \bar{x})^2}
 $$
 
 Now put in where the data comes from, \(y_i = \beta_0 + \beta_1 x_i + \varepsilon_i\). Because \(\sum_i c_i = 0\) and \(\sum_i c_i x_i = 1\), the intercept disappears and the true slope is left, plus noise:
 
 $$
-\hat{\beta}_1 = \beta_1 + \sum_{i=1}^{n} c_i \varepsilon_i
+\hat{\beta}_1 = \beta_1 + \sum_{i=1}^{\#r} c_i \varepsilon_i
 $$
 
 The noise is 0 on average, so \(\hat{\beta}_1\) is **right on average** ("unbiased"). For independent errors variances add up, and a factor \(c_i\) counts squared:
 
 $$
-\text{Var}(\hat{\beta}_1) = \sigma^2 \sum_{i=1}^{n} c_i^2 = \frac{\sigma^2}{\sum_{i=1}^{n} (x_i - \bar{x})^2}
+\text{Var}(\hat{\beta}_1) = \sigma^2 \sum_{i=1}^{\#r} c_i^2 = \frac{\sigma^2}{\sum_{i=1}^{\#r} (x_i - \bar{x})^2}
 \;\;\Rightarrow\;\;
-\boxed{\text{SE} = \frac{s}{\sqrt{\sum_{i=1}^{n} (x_i - \bar{x})^2}}}
+\boxed{\text{SE} = \frac{s}{\sqrt{\sum_{i=1}^{\#r} (x_i - \bar{x})^2}}}
 $$
 
-The last step takes the square root and replaces the unknown \(\sigma\) by its estimate \(s\). Why \(n - 2\) in \(s\)? The line was chosen to lie close to exactly these points, so the residuals are a little too small. They must obey two equations (they add up to 0, also after multiplying by \(x_i\)), so only \(n - 2\) of them are free.
+The last step takes the square root and replaces the unknown \(\sigma\) by its estimate \(s\). Why \(\#r - 2\) in \(s\)? The line was chosen to lie close to exactly these points, so the residuals are a little too small. They must obey two equations (they add up to 0, also after multiplying by \(x_i\)), so only \(\#r - 2\) of them are free.
 
 | New symbol | Meaning |
 |---|---|
@@ -1160,11 +1160,11 @@ The last step takes the square root and replaces the unknown \(\sigma\) by its e
 "How long do 5 km take **on average**?" and "How long will **this** delivery take?" have the same best answer, 25 minutes. But the second one is much less certain, because every delivery has its own bad luck.
 """ + plot("two-intervals") + r"""
 $$
-\text{line: } \hat{y}_0 \pm t^{*} s \sqrt{\frac{1}{n} + \frac{(x_0 - \bar{x})^2}{\sum_{i=1}^{n} (x_i - \bar{x})^2}}
+\text{line: } \hat{y}_0 \pm t^{*} s \sqrt{\frac{1}{\#r} + \frac{(x_0 - \bar{x})^2}{\sum_{i=1}^{\#r} (x_i - \bar{x})^2}}
 $$
 
 $$
-\text{one new value: } \hat{y}_0 \pm t^{*} s \sqrt{1 + \frac{1}{n} + \frac{(x_0 - \bar{x})^2}{\sum_{i=1}^{n} (x_i - \bar{x})^2}}
+\text{one new value: } \hat{y}_0 \pm t^{*} s \sqrt{1 + \frac{1}{\#r} + \frac{(x_0 - \bar{x})^2}{\sum_{i=1}^{\#r} (x_i - \bar{x})^2}}
 $$
 
 | Symbol | Meaning |
@@ -1173,7 +1173,7 @@ $$
 | \(\hat{y}_0\) | the prediction for it |
 | \(t^{*}\) | about 2 (2.23 with 12 rows) |
 | \(s\) | typical size of an error |
-| \(n\) | number of rows: \(1/n\) shrinks when you collect more |
+| \(\#r\) | number of rows: \(1/\#r\) shrinks when you collect more |
 | \(x_i, \bar{x}\) | the known distances and their mean. Farther from the middle means less certain |
 | \(1\) | the extra 1 is the bad luck of the single delivery. It never shrinks |
 
