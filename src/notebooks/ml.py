@@ -658,10 +658,9 @@ $$
 | Symbol | Meaning |
 |---|---|
 | \(i, \#r\) | one row, and the number of rows |
-| \(j, \#c\) | one feature, and the number of columns with features |
+| \(\#c\) | number of columns with features |
 | \(y_i, \hat{y}_i\) | true value and prediction of row \(i\) |
-| \(x_{ij}\) | value of feature \(j\) in row \(i\) |
-| \(x_{i1}, \dots, x_{i\#c}\) | all features of row \(i\) |
+| \(x_{i1}, \dots, x_{i\#c}\) | the features of row \(i\) |
 | \(\beta_0\) | intercept: the prediction when all features are 0 |
 | \(\beta_1, \dots, \beta_{\#c}\) | weights: change of \(\hat{y}_i\) when this feature grows by 1 and the others stay |
 | \(\beta\) | \(\beta_0\) and all weights in one column |
@@ -671,23 +670,6 @@ $$
 | \(\text{SSE}(\beta)\) | sum of squared errors: one number for the whole model |
 
 Divided by \(\#r\), the SSE is the **MSE** of the chapter on regression metrics. Both are smallest at the same \(\beta\).
-
-##### The letters in a small table
-Five invented deliveries with three features each, so \(\#r = 5\) and \(\#c = 3\). Read them as "number of rows" and "number of columns", where only the feature columns count. The letter \(i\) picks one row and \(j\) picks one feature column.
-
-| Row \(i\) | \(j = 1\): distance in km | \(j = 2\): stops | \(j = 3\): parcels | \(y_i\): minutes | \(\hat{y}_i\) | \(e_i\) |
-|---|---|---|---|---|---|---|
-| 1 | 8 | 2 | 5 | 51 | 52 | −1 |
-| 2 | 4 | **3** | 3 | 41 | 40 | 1 |
-| 3 | 1 | 0 | 1 | 14 | 15 | −1 |
-| 4 | 5 | 1 | 2 | 35 | 33 | 2 |
-| 5 | 5 | 3 | 1 | 38 | 39 | −1 |
-
-- **One cell:** the bold 3 is \(x_{22}\), row \(i = 2\) and feature \(j = 2\). In \(x_{ij}\) the row always comes first, so \(x_{13} = 5\) is the parcels of delivery 1.
-- **Counting or pointing:** \(\#r\) and \(\#c\) stay 5 and 3 for the whole table. \(i\) runs from 1 to \(\#r\), and \(j\) runs from 1 to \(\#c\).
-- **One weight per feature, not per row:** the smallest SSE is at \(\beta_0 = 10\), \(\beta_1 = 3\), \(\beta_2 = 4\) and \(\beta_3 = 2\). That makes \(\#c + 1 = 4\) numbers to learn, because \(\beta_0\) belongs to no column.
-- **One prediction:** for row 2, \(\hat{y}_2 = 10 + 3 \cdot 4 + 4 \cdot 3 + 2 \cdot 3 = 40\). The truth is 41, so \(e_2 = 1\).
-- **The whole model:** \(\text{SSE} = 1 + 1 + 1 + 4 + 1 = 8\).
 
 **What if you swap the loss?**
 
