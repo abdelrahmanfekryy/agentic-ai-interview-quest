@@ -658,9 +658,10 @@ $$
 | Symbol | Meaning |
 |---|---|
 | \(i, n\) | number of one row, and how many rows there are |
-| \(p\) | number of features |
+| \(j, p\) | number of one feature, and how many features there are |
 | \(y_i, \hat{y}_i\) | true value and prediction of row \(i\) |
-| \(x_{i1}, \dots, x_{ip}\) | the features of row \(i\) |
+| \(x_{ij}\) | value of feature \(j\) in row \(i\) |
+| \(x_{i1}, \dots, x_{ip}\) | all features of row \(i\) |
 | \(\beta_0\) | intercept: the prediction when all features are 0 |
 | \(\beta_1, \dots, \beta_p\) | weights: change of \(\hat{y}_i\) when this feature grows by 1 and the others stay |
 | \(\beta\) | \(\beta_0\) and all weights in one column |
@@ -670,6 +671,23 @@ $$
 | \(\text{SSE}(\beta)\) | sum of squared errors: one number for the whole model |
 
 Divided by \(n\), the SSE is the **MSE** of the chapter on regression metrics. Both are smallest at the same \(\beta\).
+
+##### The letters in a small table
+Five invented deliveries with three features each, so \(n = 5\) and \(p = 3\). The letter \(i\) picks a row and \(j\) picks a feature column.
+
+| Row \(i\) | \(j = 1\): distance in km | \(j = 2\): stops | \(j = 3\): parcels | \(y_i\): minutes | \(\hat{y}_i\) | \(e_i\) |
+|---|---|---|---|---|---|---|
+| 1 | 8 | 2 | 5 | 51 | 52 | −1 |
+| 2 | 4 | **3** | 3 | 41 | 40 | 1 |
+| 3 | 1 | 0 | 1 | 14 | 15 | −1 |
+| 4 | 5 | 1 | 2 | 35 | 33 | 2 |
+| 5 | 5 | 3 | 1 | 38 | 39 | −1 |
+
+- **One cell:** the bold 3 is \(x_{22}\), row \(i = 2\) and feature \(j = 2\). In \(x_{ij}\) the row always comes first, so \(x_{13} = 5\) is the parcels of delivery 1.
+- **Counting or pointing:** \(n\) and \(p\) stay 5 and 3 for the whole table. \(i\) runs from 1 to \(n\), and \(j\) runs from 1 to \(p\).
+- **One weight per feature, not per row:** the smallest SSE is at \(\beta_0 = 10\), \(\beta_1 = 3\), \(\beta_2 = 4\) and \(\beta_3 = 2\). That makes \(p + 1 = 4\) numbers to learn, because \(\beta_0\) belongs to no column.
+- **One prediction:** for row 2, \(\hat{y}_2 = 10 + 3 \cdot 4 + 4 \cdot 3 + 2 \cdot 3 = 40\). The truth is 41, so \(e_2 = 1\).
+- **The whole model:** \(\text{SSE} = 1 + 1 + 1 + 4 + 1 = 8\).
 
 **What if you swap the loss?**
 
